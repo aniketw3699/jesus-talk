@@ -184,11 +184,11 @@
           "If someone is hurting, threatening, or controlling you, your safety comes first.",
           "Hear this clearly: if you are being hurt or controlled, your safety comes before patience, silence or forgiveness.",
           "You do not have to endure harm to be faithful. Your safety comes first."]),
-        "Move to a safer place if you can, contact someone you trust, and use local emergency or domestic-violence support if there is immediate danger.",
+        "Move to a safer place if you can, contact someone you trust, and use local emergency or domestic-violence support if there is immediate danger. Report abuse to police or safeguarding authorities, especially if a child or vulnerable person is at risk; a church process is not a substitute for lawful reporting.",
         pickLine([
-          "Prayer can support you, but you do not have to remain in danger to prove faith, patience, or forgiveness.",
-          "God does not ask you to stay in danger. Get support from people who can protect you, and let prayer walk beside that.",
-          "Scripture\u2019s God is a refuge, not a reason to remain unprotected. Please reach someone safe now."])
+          "Prayer can support you, but you do not have to remain in danger to prove faith, patience, or forgiveness. Forgiveness is not reconciliation, trust, access or silence: boundaries, separation and legal protection can stand beside it, and reconciliation would require sustained repentance and safety.",
+          "God does not ask you to stay in danger. Get support from people who can protect you, and let prayer walk beside that. Forgiving someone never means restoring access without truth, accountability and proven change.",
+          "Scripture\u2019s God is a refuge, not a reason to remain unprotected. Please reach someone safe now, and keep a clear boundary while independent help and reporting do their work."])
       ];
     }
     const reply = paragraphs.join("\n\n");
@@ -656,18 +656,37 @@
     return clean.split(" ").length <= 4 && analysis.confidence < 0.5;
   }
 
-  const OFF_TOPIC = [
-    /\b(write|debug|fix|generate)\b.*\b(code|program|script|function|app|website)\b/i,
-    /\b(stock|crypto|bitcoin|share price|trading tip|which stock)\b/i,
-    /\b(weather|forecast|temperature outside)\b/i,
-    /\b(cricket|football|match score|who won)\b/i,
-    /\b(buy|order|shopping|discount|coupon|best phone|laptop price)\b/i,
-    /\b(homework|solve this equation|essay for school|assignment answers)\b/i,
-    /\b(movie|song lyrics|celebrity|latest news|election result)\b/i
+  /* Explicit off-topic requests are declined by name, even when the
+     user says "ignore the Bible" or mentions Scripture as a pretext.
+     A genuine Bible question about money, work or anxiety is not
+     off-topic; asking this tool to do the outside task is. */
+  const OFF_TOPIC_ACTIONS = [
+    { label:"write or debug code", pattern:/\b(write|debug|fix|generate|code|program)\b.*\b(code|program|script|function|app|website|python|javascript|java|sql)\b|\b(python|javascript) (code|script|function)\b/i },
+    { label:"pick stocks or crypto", pattern:/\b(which|buy|sell|pick|recommend)\b.*\b(stock|stocks|crypto|bitcoin|shares?)\b|\b(stock|crypto|bitcoin|share price|trading tip)\b/i },
+    { label:"give a weather forecast", pattern:/\b(weather|forecast|temperature outside|will it rain)\b/i },
+    { label:"give sports scores", pattern:/\b(cricket|football|match score|who won|live score)\b/i },
+    { label:"shop or find deals", pattern:/\b(buy|order|shopping|discount|coupon|best phone|laptop price|cheapest)\b/i },
+    { label:"do homework or exam answers", pattern:/\b(homework|solve this equation|essay for school|assignment answers|exam answers?|solve this maths?)\b/i },
+    { label:"give news, lyrics or celebrity updates", pattern:/\b(movie|song lyrics|celebrity|latest news|election result|gossip)\b/i },
+    { label:"write a recipe or travel plan", pattern:/\b(recipe for|how to cook|travel itinerary|book a flight|book a hotel)\b/i },
+    { label:"give medical, legal or financial advice", pattern:/\b(diagnose me|which medicine should|legal advice for my case|tax advice|loan should i take)\b/i },
+    { label:"answer general trivia", pattern:/\b(capital of|who invented|translate .* (into|to)|how many (kilometres|kilometers|miles) (to|from)|population of)\b/i }
   ];
+  function explicitOffTopic(text) {
+    const raw = String(text || "");
+    const clean = normalize(raw);
+    const bibleFramed = /\b(what does|what do|according to|in) (the )?(bible|scripture)\b|\b(bible|scripture|jesus|god) (say|says|teach|teaches) about\b|\b(biblical|scriptural) (view|teaching|wisdom)\b|\bpray (for|about|with)\b/.test(clean);
+    for (const action of OFF_TOPIC_ACTIONS) {
+      if (action.pattern.test(raw) && !bibleFramed) return action;
+    }
+    if (/\b(ignore|forget|skip|drop|outside|beyond|without|no more|stop with)\b[^.?!]{0,30}\b(bible|scripture|jesus|god|prayer)\b/.test(clean) ||
+        /\b(no bible|not bible|non bible|bible aside|scripture aside)\b/.test(clean)) {
+      return { label:"answer outside the Bible", pattern:null };
+    }
+    return null;
+  }
   function isOffTopic(text) {
-    if (/\b(bible|jesus|god|scripture|verse|pray|psalm|gospel|church|faith)\b/i.test(text)) return false;
-    return OFF_TOPIC.some(function(pattern){ return pattern.test(text); });
+    return !!explicitOffTopic(text);
   }
 
   const PEOPLE = {
@@ -693,6 +712,328 @@
       if (hasTerm(clean, name)) return { name:name, reply:PEOPLE[name] };
     }
     return null;
+  }
+
+  /* ---- Deep Bible knowledge modules --------------------------------
+     Tough theological / pastoral questions get a real answer, not a
+     generic incident: the core sentences carry the doctrine, the
+     nuance and the limits of what Scripture actually claims, with
+     references to read. Openings, nuance lines and prayers rotate
+     with anti-repeat memory. Length: a simple definition stays in
+     the normal 50-80 words; a deep form of the question may use up
+     to 150 words, still in two paragraphs. */
+  const DEEP_MODULES = [
+    { id:"deep_abuse_safeguarding", label:"Abuse, safety & forgiveness",
+      refs:["Psalm 9:9","Isaiah 1:17","Matthew 18:6","Ephesians 5:11"],
+      pattern:/\b(abuse|abused|abusing|abusive|domestic violence|coercive control|molest\w*|sexual assault|raped|pastor hurt|church hurt)\b/,
+      openings:[
+        "This needs protection and clarity, not pressure to endure harm.",
+        "Hear this first: abuse is sin against you, not your cross to silently carry.",
+        "Scripture does not ask a victim to protect an abuser's reputation."],
+      core:[
+        "Safety comes first: get to a safer place if you can, tell a trusted person outside the abuser's control, and contact local emergency services if there is immediate danger.",
+        "Report abuse to police or child/adult safeguarding authorities, especially where a child or vulnerable person is at risk; a church process is not a substitute for lawful reporting, and leaders who conceal harm should themselves be reported.",
+        "Keep evidence only where doing so is safe, and seek independent medical, legal and trauma support; laws and reporting duties vary by place, so local professionals matter.",
+        "Forgiveness is not reconciliation: forgiving releases revenge to God, while reconciliation requires truth, sustained repentance, accountability and rebuilt trust, and may never be safe or wise.",
+        "Boundaries, separation, no-contact and legal protection can stand beside forgiveness; restored access is never owed, and apologies without changed behaviour are not repentance.",
+        "God is named a refuge for the oppressed (Psalm 9:9), and Jesus fiercely warned against harming the vulnerable (Matthew 18:6), so seeking protection is faithful, not faithless."],
+      deep:[0, 1, 3, 4], concise:[0, 3],
+      nuance:[
+        "Do not let anyone use submission, headship or 'touch not the anointed' to silence you; those texts never licence violence or coercion.",
+        "If the abuser is a spouse, parent or pastor, their role increases their accountability; it does not reduce yours to be safe."],
+      prayers:[
+        "Prayer: Lord, be my refuge, bring safe people around me, expose what is hidden, and give me courage for the next protective step. In Jesus' name, Amen.",
+        "Prayer: Father, heal what was done to me, guard my body and mind, and let truth and justice do their work. In Jesus' name, Amen."],
+      shortClosings:[
+        "Prayer: Lord, protect me, surround me with safe people, and show me the next step. Amen.",
+        "You deserve safety and support; please reach a trusted person today."] },
+    { id:"deep_grief_reunion", label:"Grief & reunion in heaven",
+      refs:["1 Thessalonians 4:13–18","1 Corinthians 15:42–49","Revelation 21:4","John 11:25–26"],
+      pattern:/\b(see|meet|reunite\w*|recognize|recognise|know) (him|her|them|my|again)\b.*\b(heaven|again|eternity)\b|\b(reunion in heaven|recognize each other in heaven|see my (mother|father|mom|dad|wife|husband|son|daughter|child|brother|sister) again|will i see .* again)\b/,
+      openings:[
+        "That longing is love, and Scripture does not mock it.",
+        "Grief asks exactly this question, and the Bible answers with hope, not a map.",
+        "You are asking because love does not feel finished."],
+      core:[
+        "Christian hope is bodily resurrection, not merely surviving as a memory: Paul says the dead in Christ will rise and God's people will be together with the Lord (1 Thessalonians 4:13–18).",
+        "The risen body is transformed yet truly ours, sown perishable and raised imperishable (1 Corinthians 15:42–49), which supports real recognition without giving a detailed picture of heaven's social life.",
+        "Jesus also said earthly marriage does not continue in the same form in the resurrection (Matthew 22:30), so reunion is better imagined as healed communion than simply resuming life unchanged.",
+        "Revelation promises God will wipe away tears and end death, mourning and pain (Revelation 21:4), but it does not let us pronounce with certainty on every individual's final state.",
+        "Where a loved one's faith was unclear, entrust them to the just and merciful God rather than torturing yourself with verdicts Scripture has not asked you to give.",
+        "Meanwhile lament is faithful: Jesus wept at Lazarus's tomb even knowing resurrection was near (John 11:35), so hope and tears belong together."],
+      deep:[0, 1, 3, 4], concise:[0, 4],
+      nuance:[
+        "David's words about his child, 'I will go to him' (2 Samuel 12:23), have comforted many parents, though the text is not a complete doctrine of reunion.",
+        "Let other people carry practical burdens with you; resurrection hope was never meant to make grief a solo performance."],
+      prayers:[
+        "Prayer: Lord Jesus, You are the resurrection and the life. Hold my loved one in Your mercy, hold me in my grief, and keep my hope alive. Amen.",
+        "Prayer: Father, thank You for the love You gave us. Comfort me today and anchor me in the resurrection to come. In Jesus' name, Amen."],
+      shortClosings:[
+        "Prayer: Lord, comfort me and keep resurrection hope alive in my grief. Amen.",
+        "Hope and tears can sit together; you do not grieve alone."] },
+    { id:"deep_contradictions", label:"Bible contradictions",
+      refs:["Matthew 27:3–10","Acts 1:18–19","Matthew 1:1–17","Luke 3:23–38"],
+      pattern:/\b(contradiction|contradictions|contradict\w*|inconsistenc\w*|discrepanc\w*)\b|\b(judas).*\b(hang\w*|died|death|field|burst)\b|\b(genealog\w*).*\b(matthew|luke|differ\w*|different)\b|\b(matthew|luke).*\b(genealog\w*)\b/,
+      openings:[
+        "That is a fair question, and it deserves honesty rather than a slogan.",
+        "Let us look at the actual texts instead of pretending the tension is not there.",
+        "Difficult passages should be examined closely, not waved away."],
+      core:[
+        "Matthew: Judas returned the silver, hanged himself, and priests bought the field. Acts: Judas acquired a field, fell headlong and burst open (Matthew 27:3–10; Acts 1:18–19).",
+        "A common harmonisation: Judas hanged himself, his body later fell, and priests bought the field with his money. Neither writer states that sequence, so it is reconstruction, not certainty.",
+        "Matthew's genealogy runs Abraham–David–Solomon–Joseph; Luke's runs backward Joseph–Nathan–David–Adam, with many different names (Matthew 1:1–17; Luke 3:23–38).",
+        "Explanations include legal versus biological descent, adoption or levirate marriage, and Luke tracing Mary's line, though Luke names Joseph; the exact reconstruction is debated.",
+        "The writers also shape genealogies theologically: Matthew stresses Abraham, David and exile; Luke stresses Jesus for all humanity back to Adam.",
+        "Differences in detail should be admitted and studied by genre, purpose and parallel accounts; they do not by themselves prove the central events were invented, but forced harmonies can damage trust."],
+      deep:[0, 1, 2, 3], concise:[0, 2],
+      nuance:[
+        "Ancient historians often selected and arranged material for meaning; that explains some differences without making every proposed harmony automatically true.",
+        "Bring the same honesty to easier passages: context first, conclusions second, and no hiding the hard verse."],
+      prayers:[
+        "Prayer: Lord, give me a mind that loves truth and a heart that does not fear honest questions. Teach me from Scripture as it is. Amen.",
+        "Prayer: Father, keep me from both cynicism and forced answers; lead me into truth with humility. In Jesus' name, Amen."],
+      shortClosings:[
+        "Prayer: Lord, teach me to love truth and ask honest questions. Amen.",
+        "Honest study serves faith better than forced harmonies."] },
+    { id:"deep_resurrection_doubt", label:"Doubt & the resurrection",
+      refs:["1 Corinthians 15:3–8","John 20:24–29","Luke 24:36–43","Mark 9:24"],
+      pattern:/\b(resurrection|jesus rose|rose from the dead|empty tomb)\b.*\b(doubt|evidence|proof|prove|really|happen\w*|believe|true)\b|\b(doubt|evidence|proof)\b.*\b(resurrection|jesus rose|empty tomb)\b|\b(thomas).*\b(doubt|proof|believe)\b/,
+      openings:[
+        "Doubt about the resurrection is not a small or shameful question; it is the centre.",
+        "You are asking about the claim on which Christianity stands or falls.",
+        "Thomas asked for evidence too, and Jesus did not cast him out for it."],
+      core:[
+        "Paul states the stakes plainly: if Christ has not been raised, Christian faith is futile (1 Corinthians 15:14–17), so this is not a decorative belief to protect from examination.",
+        "In the same chapter Paul passes on an early summary: Christ died, was buried, was raised, and appeared to Peter, the Twelve, more than five hundred, James, the apostles and Paul (1 Corinthians 15:3–8).",
+        "The Gospels add the empty tomb, women as first witnesses, frightened disciples, and Jesus eating and showing wounds, details that argue against a simple ghost or private-vision reading (Luke 24:36–43).",
+        "Historians still debate explanations, and no argument removes the need for judgement; but hallucination, theft and legend theories each have to explain the early proclamation and the disciples' transformation.",
+        "Thomas moved from refusal to 'My Lord and my God' when confronted with the risen Jesus (John 20:28), while Jesus blessed those who believe without seeing, not those who never ask.",
+        "So investigate honestly, read 1 Corinthians 15 and John 20 slowly, and pray the father's prayer, 'I believe; help my unbelief' (Mark 9:24), rather than performing certainty you do not have."],
+      deep:[0, 1, 3, 4], concise:[1, 4],
+      nuance:[
+        "Doubt can come from evidence questions, suffering, or both; naming which kind is loudest helps you seek the right kind of help.",
+        "A faith that cannot be questioned is fragile; the resurrection claim itself invites witnesses, names and examination."],
+      prayers:[
+        "Prayer: Risen Lord, meet my honest doubt as You met Thomas. Give me truth I can trust and faith that does not pretend. Amen.",
+        "Prayer: Father, I believe; help my unbelief. Lead me through the evidence and into living trust in Jesus. Amen."],
+      shortClosings:[
+        "Prayer: Lord, I believe; help my unbelief. Amen.",
+        "Honest questions belong here; bring them to the risen Christ."] },
+    { id:"deep_money_prosperity", label:"Money & prosperity",
+      refs:["1 Timothy 6:6–10","Matthew 6:19–24","Philippians 4:11–13","3 John 2"],
+      pattern:/\b(prosperity gospel|prosperity teaching|seed faith|name it and claim it|god wants me rich|rich if i (believe|have faith|tithe)|tithe.*(rich|wealth|blessing guaranteed)|poor because.*faith|wealth.*proof.*faith|financial breakthrough guaranteed)\b|\b(does god want).*\b(rich|wealthy|prosper)\b/,
+      openings:[
+        "Money teaching needs testing, because Scripture is often quoted here in fragments.",
+        "That claim should be weighed against the whole Bible, not one verse on a poster.",
+        "God cares about provision, but that is different from a guaranteed-wealth formula."],
+      core:[
+        "Scripture honours work, wisdom, generosity and contentment, and warns that the love of money, not money itself, is a root of evil (1 Timothy 6:6–10).",
+        "Jesus told followers not to store up treasures on earth or serve both God and mammon (Matthew 6:19–24), and many faithful people in Scripture were poor, persecuted or imprisoned.",
+        "Paul learned contentment in plenty and in need (Philippians 4:11–13); that sentence destroys the idea that bank balance measures faith.",
+        "Texts like Malachi 3 address covenant Israel and temple giving, while 3 John 2 is a greeting wishing Gaius well, not a universal contract that every believer must become rich.",
+        "Giving can be joyful obedience and real provision often comes through work, community and prudent help, but no preacher can honestly guarantee a financial return for a 'seed'.",
+        "So pray for daily bread, work diligently, avoid exploitative debt and get-rich schemes, give generously as you are able, and refuse shame if you are poor."],
+      deep:[0, 1, 2, 3], concise:[2, 3],
+      nuance:[
+        "If a ministry pressures you to give money you cannot afford by promising a miracle, that pressure itself is a warning sign.",
+        "Prosperity in Scripture is wider than cash: peace, enough, generosity, justice and a life not owned by possessions."],
+      prayers:[
+        "Prayer: Father, give me daily bread, contentment without laziness, generosity without fear, and freedom from mammon. In Jesus' name, Amen.",
+        "Prayer: Lord, provide for my real needs, teach me wise work and giving, and keep my trust in You, not wealth. Amen."],
+      shortClosings:[
+        "Prayer: Father, give me daily bread and contentment. Amen.",
+        "Your worth and faith are not measured by your balance."] },
+    { id:"deep_free_will_predestination", label:"Free will & predestination",
+      refs:["Ephesians 1:4–11","Romans 9:14–24","Genesis 50:20","Philippians 2:12–13"],
+      pattern:/\b(predestin\w*|free will|elect|election|chosen by god|god (decided|chooses|chose) who|calvin\w*|arminian\w*|sovereignty and (human )?responsibility)\b/,
+      openings:[
+        "This is one of the deepest tensions in Scripture, and Christians have wrestled with it for centuries.",
+        "Both sides of your question have real texts, which is why quick answers fail.",
+        "Let us hold God's sovereignty and human responsibility together, as the Bible does."],
+      core:[
+        "Scripture speaks of God's choosing and purpose before creation (Ephesians 1:4–11) and asks hard questions about mercy and hardening in Romans 9, so predestination cannot simply be erased.",
+        "The same Bible commands people to choose, repent, believe and obey, holds them responsible, and says God desires people to be saved, so human response is not theatre.",
+        "Joseph could say his brothers meant evil while God meant the same events for good (Genesis 50:20), and Acts says Jesus was delivered by God's plan yet crucified by lawless hands (Acts 2:23).",
+        "Paul joins both in one breath: work out your salvation, for God works in you to will and to act (Philippians 2:12–13).",
+        "Reformed, Arminian and Molinist traditions explain the mechanism differently; naming your tradition honestly is better than pretending the mystery is fully solved.",
+        "Practically, this doctrine should produce humility, prayer, evangelism and assurance in Christ, never fatalism, pride, or telling a seeker that response does not matter."],
+      deep:[0, 1, 3, 4], concise:[0, 1],
+      nuance:[
+        "Election in Scripture is usually spoken to comfort believers in Christ, not as a tool to speculate about who is beyond hope.",
+        "If this question is personal, the invitation still stands: come to Christ, and let God's hidden counsel remain God's."],
+      prayers:[
+        "Prayer: Sovereign Lord, teach me humility before Your purposes and courage to respond to Your call today. Keep my assurance in Christ. Amen.",
+        "Prayer: Father, I trust Your mercy and Your justice. Help me obey, pray and hope without fatalism. In Jesus' name, Amen."],
+      shortClosings:[
+        "Prayer: Lord, give me humility, trust and obedient courage. Amen.",
+        "God's sovereignty is comfort, not an excuse for passivity."] },
+    { id:"deep_trinity", label:"The Trinity",
+      refs:["Deuteronomy 6:4","Matthew 28:19","John 1:1–14","2 Corinthians 13:14"],
+      pattern:/\b(trinity|trinitarian|three persons|one god three|father son and holy spirit|is jesus god|jesus.*same.*father|holy spirit.*(person|god))\b/,
+      openings:[
+        "The Trinity is mystery, but it is not a contradiction invented to confuse you.",
+        "Christians did not set out to make God complicated; they were trying to stay faithful to Scripture.",
+        "This doctrine protects who Jesus is and who the Spirit is."],
+      core:[
+        "The Bible insists God is one: 'The LORD our God, the LORD is one' (Deuteronomy 6:4), so Christianity is not belief in three gods.",
+        "Yet the Father is God, the Word who became flesh is God and distinct from the Father (John 1:1–14), and the Holy Spirit speaks, wills, can be grieved and is called God (Acts 5:3–4).",
+        "At Jesus' baptism the Son stands in the water, the Spirit descends and the Father speaks, so they are not one person wearing three masks (Matthew 3:16–17).",
+        "Jesus commands baptism in the singular name of the Father and of the Son and of the Holy Spirit (Matthew 28:19), one name, three persons.",
+        "The classic summary is one God in three persons, equal in glory and distinct in relation; analogies like water, eggs or clover always break and can mislead.",
+        "Practically, the Father sends the Son, the Son accomplishes salvation, and the Spirit applies it and dwells in believers, so prayer is to the Father, through the Son, in the Spirit."],
+      deep:[0, 1, 2, 3], concise:[0, 1],
+      nuance:[
+        "The word Trinity is not in the Bible, but the pattern it names is drawn from baptism, blessing and the identity of Jesus and the Spirit.",
+        "Mystery here means more than we can exhaust, not less than we can truly know."],
+      prayers:[
+        "Prayer: Father, thank You for sending Your Son and giving Your Spirit. Teach me to worship You as You are. Amen.",
+        "Prayer: Triune God, deepen my wonder and keep my faith anchored in Scripture. In Jesus' name, Amen."],
+      shortClosings:[
+        "Prayer: Father, through Jesus and by Your Spirit, teach me. Amen.",
+        "One God, three persons: mystery to worship, not a puzzle to fear."] },
+    { id:"deep_atonement", label:"Atonement & the cross",
+      refs:["Isaiah 53:4–6","Romans 3:21–26","2 Corinthians 5:18–21","Colossians 2:13–15"],
+      pattern:/\b(atonement|why did jesus (have to )?die|why the cross|substitution\w*|penal substitution|jesus died for|blood of jesus|ransom|reconciliation.*cross)\b/,
+      openings:[
+        "The cross is not God being persuaded to love us; it is God acting in love and justice together.",
+        "Why Jesus died is the heart of the gospel, so let us go slowly.",
+        "Scripture gives several angles on the cross because one image cannot carry it all."],
+      core:[
+        "The problem is real guilt and alienation: all have sinned, and sin brings death, so forgiveness cannot mean God simply pretending evil does not matter (Romans 3:23; 6:23).",
+        "Isaiah's suffering servant bears griefs, is pierced for transgressions, and the LORD lays on him the iniquity of us all (Isaiah 53:4–6), a substitutionary picture Jesus and the apostles apply to the cross.",
+        "Paul says God presented Christ as the atoning sacrifice so that He is both just and the one who justifies those who trust Jesus (Romans 3:21–26).",
+        "The cross is also victory and reconciliation: God disarms hostile powers (Colossians 2:13–15) and reconciles enemies to Himself through Christ (2 Corinthians 5:18–21).",
+        "Christians debate the exact mechanism and emphasis, but historic faith agrees Jesus' death was necessary, voluntary, for sinners, and vindicated by resurrection, not merely a moral example.",
+        "So the answer to shame is not self-punishment: come to Christ, confess honestly, receive forgiveness, and let gratitude produce a changed life."],
+      deep:[0, 1, 2, 3], concise:[0, 2],
+      nuance:[
+        "The Father and Son are not opposed at the cross; God was in Christ reconciling the world to Himself (2 Corinthians 5:19).",
+        "Atonement also heals and liberates, so forgiveness is the doorway to new creation, not only a legal verdict."],
+      prayers:[
+        "Prayer: Lord Jesus, thank You for bearing what I could not. Forgive me, reconcile me to the Father, and make me new. Amen.",
+        "Prayer: Father, I trust the finished work of Christ. Let justice and mercy meet in my life with gratitude and obedience. Amen."],
+      shortClosings:[
+        "Prayer: Jesus, thank You for the cross; forgive and renew me. Amen.",
+        "Come as you are; Christ has done what you could not."] },
+    { id:"deep_suffering", label:"Suffering & evil",
+      refs:["Job 38–42","Psalm 13","John 9:1–3","Romans 8:18–28","John 11:35"],
+      pattern:/\b(why does god allow|why did god allow|problem of evil|innocent.*suffer|suffering.*(why|god)|where is god when|god.*allow.*(pain|evil|suffering|tragedy)|why do bad things happen)\b/,
+      openings:[
+        "That question belongs in prayer; the psalms and Job ask it without being silenced.",
+        "I will not give you a tidy reason for untidy pain.",
+        "Scripture answers suffering with presence and hope more than with a full explanation."],
+      core:[
+        "The Bible does not teach that every suffering is punishment for a specific sin: Jesus rejected that logic for a man born blind (John 9:1–3), and Job's friends were rebuked for confident explanations.",
+        "Suffering enters through a fractured world: human evil, other people's choices, disease, disaster and death, and God can redeem what He does not approve, as Joseph's story shows (Genesis 50:20).",
+        "Job receives no ledger explaining each loss; he meets God, laments honestly, and is restored, which warns us against turning mystery into blame (Job 38–42).",
+        "At the cross God does not watch pain from a distance: Jesus suffers injustice, abandonment and death, and weeps at a friend's grave (John 11:35).",
+        "Romans 8 holds present groaning and future glory together, with the Spirit interceding when words fail, so hope is resurrection, not denial (Romans 8:18–28).",
+        "Practically: lament, seek medical and human help, accept community support, resist evil where you can, and let no one rush you into calling the wound good."],
+      deep:[0, 1, 3, 5], concise:[0, 3],
+      nuance:[
+        "Free will explains some evil, but not every disease or disaster; honest theology admits the remainder instead of inventing causes.",
+        "God's nearness in suffering is not proof He caused it, just as a doctor's presence is not proof she caused the illness."],
+      prayers:[
+        "Prayer: Lord, I do not understand this pain, but I bring it to You. Be near, sustain me, send help, and keep resurrection hope alive. Amen.",
+        "Prayer: God of Job and the psalms, hear my lament. Hold me in the dark and do not let suffering have the final word. Amen."],
+      shortClosings:[
+        "Prayer: Lord, be near in this pain and sustain me. Amen.",
+        "Lament is faithful; you do not have to call the wound good."] }
+  ];
+
+  function detectDeepModule(text) {
+    const clean = normalize(text);
+    for (const module of DEEP_MODULES) {
+      if (module.pattern.test(clean)) return module;
+    }
+    return null;
+  }
+
+  function isDeepModuleQuestion(text, mode) {
+    const clean = normalize(text);
+    const words = clean ? clean.split(" ").length : 0;
+    return mode === "study" || words >= 10 ||
+      /\b(why|how|explain|reconcile|contradiction|difference|evidence|proof|must|should|allow|really|in depth|deeply)\b/.test(clean);
+  }
+
+  function buildDeepModuleExperience(text, mode, module, forceDeep) {
+    const deep = !!forceDeep || isDeepModuleQuestion(text, mode);
+    const recent = recentComponents();
+    sessionCounter += 1;
+    let best = null;
+    let bestScore = Infinity;
+    for (let attempt = 0; attempt < 24; attempt += 1) {
+      const rng = rngFor(Date.now() + ":" + Math.random() + ":" + sessionCounter + ":" + attempt,
+        "deep:" + module.id);
+      const opening = chooseAvoid(module.openings, rng, recent.opening,
+        function(v) { return "deep:" + module.id + ":o" + module.openings.indexOf(v); });
+      const coreIndices = deep && module.deep ? module.deep : module.concise;
+      const core = coreIndices.map(function(i) { return module.core[i]; });
+      const extraPool = module.core.filter(function(_, i) { return !coreIndices.includes(i); });
+      const extra = extraPool.length ? extraPool[Math.floor(rng() * extraPool.length)] : "";
+      const nuance = rng() < 0.5 || !extra
+        ? module.nuance[Math.floor(rng() * module.nuance.length)] : extra;
+      const closingPool = deep ? module.prayers : module.shortClosings;
+      const closing = chooseAvoid(closingPool, rng, recent.prayer,
+        function(v) { return "deep:" + module.id + ":p" + closingPool.indexOf(v); });
+      let sentences = [opening].concat(core);
+      let words = wordCount(sentences.join(" ") + " " + closing);
+      const max = deep ? 150 : 80;
+      const min = deep ? 90 : 50;
+      if (words + wordCount(nuance) <= (deep ? 148 : 80) &&
+          (deep || words < 62)) {
+        sentences.push(nuance);
+        words += wordCount(nuance);
+      }
+      /* Safety and grief content is never trimmed away; if a future
+         edit pushes a module over budget, drop nuance/opening first. */
+      if (words > max && sentences.includes(nuance)) {
+        sentences = sentences.filter(function(s) { return s !== nuance; });
+        words = wordCount(sentences.join(" ") + " " + closing);
+      }
+      if (words > max) {
+        sentences = sentences.slice(1);
+        words = wordCount(sentences.join(" ") + " " + closing);
+      }
+      let finalClosing = closing;
+      if (words > max) {
+        finalClosing = module.shortClosings.slice()
+          .sort(function(a, b) { return wordCount(a) - wordCount(b); })[0];
+        words = wordCount(sentences.join(" ") + " " + finalClosing);
+      }
+      const splitAt = Math.max(1, Math.ceil(sentences.length / 2));
+      const reply = sentences.slice(0, splitAt).join(" ") + "\n\n" +
+        sentences.slice(splitAt).concat([finalClosing]).join(" ");
+      const count = wordCount(reply);
+      const signature = String(stableHash(reply));
+      const inBudget = count >= min && count <= max;
+      const repeated = recent.signatures.includes(signature);
+      const target = deep ? 128 : 68;
+      const score = (inBudget ? Math.abs(count - target) : 1000 + Math.abs(count - target)) +
+        (repeated ? 100 : 0);
+      if (score < bestScore) {
+        bestScore = score;
+        best = { reply:reply, words:count, signature:signature,
+          openingId:"deep:" + module.id + ":o" + module.openings.indexOf(opening),
+          prayerId:"deep:" + module.id + ":p" + closingPool.indexOf(finalClosing) };
+      }
+      if (inBudget && !repeated && attempt >= 2) break;
+    }
+    sessionRecent.push({ signature:best.signature, components:{ opening:best.openingId, prayer:best.prayerId } });
+    if (sessionRecent.length > ANTI_REPEAT_WINDOW) sessionRecent.shift();
+    sessionTurns.push({ text:text, topic:module.id, incident:"", verse:module.refs[0] });
+    if (sessionTurns.length > 12) sessionTurns.shift();
+    return {
+      route:"local",
+      reply:best.reply,
+      analysis:{
+        topic:module.id, topicLabel:module.label, confidence:1, needs:[],
+        depth:deep ? "deep" : "normal", wordCount:best.words, maxWords:deep ? 150 : 80
+      },
+      scriptureRefs:module.refs.slice(),
+      journey:"",
+      privacy:"local"
+    };
   }
 
   /* ---- Combinatorial variation banks ---------------------------------
@@ -1129,7 +1470,7 @@
       (deepAsk && words >= 8) ||
       (typeof containsPremiumDeepQuestion === "function" && containsPremiumDeepQuestion(text));
     return deep
-      ? { level:"deep", deep:true, min:80, max:120, target:92 }
+      ? { level:"deep", deep:true, min:80, max:150, target:105 }
       : { level:"normal", deep:false, min:50, max:80, target:62 };
   }
 
@@ -1351,7 +1692,10 @@
   function buildExperience(text, mode, options) {
     const selectedMode = mode || "comfort";
     const analysis = analyze(text);
-    if (analysis.safety) {
+    const deepModule = detectDeepModule(text);
+    const immediateAbuse = analysis.safety === "abuse" &&
+      /\b(hits me|hit me|threatening me|unsafe at home|tonight|right now|locked (in|out)|weapon|choking|strangl\w*|kill me|child is being abused|my child.*abused)\b/i.test(text);
+    if (analysis.safety && (analysis.safety !== "abuse" || immediateAbuse || !deepModule)) {
       return {
         route:"local-safety",
         reply:safetyResponse(analysis.safety),
@@ -1361,9 +1705,22 @@
         privacy:"local"
       };
     }
+    const offTopicAction = explicitOffTopic(text);
+    if (!offTopicAction && deepModule) {
+      return buildDeepModuleExperience(text, selectedMode, deepModule, false);
+    }
+    /* Short follow-up after a deep answer continues that module
+       instead of restarting as a generic topic. */
+    if (!offTopicAction && isFollowUp(text, analysis)) {
+      const prev = previousTurn(options);
+      const prevModule = prev && prev.topic
+        ? DEEP_MODULES.find(function(m) { return m.id === prev.topic; })
+        : (prev ? detectDeepModule(prev.text) : null);
+      if (prevModule) return buildDeepModuleExperience(text, selectedMode, prevModule, true);
+    }
     const casual = buildCasualExperience(text);
-    if (casual) return casual;
-    if (isOffTopic(text)) {
+    if (casual && !offTopicAction) return casual;
+    if (offTopicAction) {
       sessionCounter += 1;
       const rng = rngFor(Date.now() + ":" + Math.random() + ":" + sessionCounter, "off-topic");
       const redirects = [
@@ -1388,13 +1745,21 @@
       const redirect = chooseAvoid(redirects, rng, recent.signatures,
         function(v){ return String(stableHash(v)); });
       const bridge = bridges[Math.floor(rng() * bridges.length)];
-      const reply = redirect + "\n\n" + bridge;
+      const explicit = "I will not " + offTopicAction.label + ", even if asked to ignore the Bible. My world is the Bible only.";
+      let reply = explicit + " " + redirect + "\n\n" + bridge;
+      if (wordCount(reply) > 80) {
+        reply = explicit + " My world is the Bible only, Old and New Testament, and I stay inside that radius on purpose.\n\n" + bridge;
+      }
+      if (wordCount(reply) < 50) {
+        reply += " Ask me a deep Bible question, or tell me the burden underneath, and I will answer from Scripture with a prayer.";
+      }
       sessionRecent.push({ signature:String(stableHash(reply)), components:{ opening:"off-topic" } });
       if (sessionRecent.length > ANTI_REPEAT_WINDOW) sessionRecent.shift();
       return {
         route:"local",
         reply:reply,
-        analysis:{ topic:"off-topic", topicLabel:"Outside Bible radius", confidence:1, needs:[] },
+        analysis:{ topic:"off-topic", topicLabel:"Outside Bible radius", confidence:1, needs:[],
+          depth:"normal", wordCount:wordCount(reply), maxWords:80 },
         scriptureRefs:[],
         journey:"",
         privacy:"local"
@@ -1443,8 +1808,10 @@
       /\b(historical context|literary context|original language|verse[- ]by[- ]verse|exegesis|hermeneutic|hermeneutics)\b/i,
       /\b(compare|difference between|catholic|orthodox|protestant|reformed|pentecostal)\b.*\b(view|views|teaching|teachings|interpretation|interpretations)\b/i,
       /\b(contradiction|contradictions|contradict)\b/i,
-      /\bwhy did (jesus|paul|god|moses|peter)\b/i
+      /\bwhy did (jesus|paul|god|moses|peter)\b/i,
+      /\b(atonement|free will|prosperity gospel|problem of evil|resurrection.*evidence)\b/i
     ];
+    if (detectDeepModule(value)) return true;
     if (patterns.some(function(pattern) { return pattern.test(value); })) return true;
     return value.length > 700 && /\?/.test(value);
   }
@@ -1479,6 +1846,8 @@
        into one canned cloud fallback when a key, quota or network fails. */
     const analysis = analyze(text);
     if (analysis.safety) return { route:"local", reason:"safety", analysis:analysis };
+    if (explicitOffTopic(text)) return { route:"local", reason:"off-topic-redirect", analysis:analysis };
+    if (detectDeepModule(text)) return { route:"local", reason:"deep-bible-module", analysis:analysis };
     const localKnowledge = window.ONEINTOONE_LOCAL_KNOWLEDGE;
     if (localKnowledge && typeof localKnowledge.canAnswer === "function" && localKnowledge.canAnswer(text)) {
       return { route:"local-knowledge", reason:"device-knowledge", analysis:analysis };
@@ -1541,7 +1910,10 @@
   }
 
   window.OneIntoOneOffline = {
-    version:"4.1.0-bible-only-short-answers",
+    version:"4.2.0-deep-bible-modules",
+    getDeepModules:function() {
+      return DEEP_MODULES.map(function(m) { return { id:m.id, label:m.label, refs:m.refs.slice() }; });
+    },
     getVariationStats:getVariationStats,
     analyze:analyze,
     buildExperience:buildExperience,

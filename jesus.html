@@ -3203,6 +3203,10 @@
     async function enrichReplyWithExactVerse(reply, refs) {
       const original = String(reply || "").trim();
       if (!original || !Array.isArray(refs) || !refs.length) return reply;
+      /* Deep answers (up to 150 words) already carry their references
+         inline; do not truncate their nuance to the normal budget. */
+      const originalWords = original.split(/\s+/).filter(Boolean).length;
+      if (originalWords > 80) return original;
 
       const MIN_WORDS = 50;
       const MAX_WORDS = 80;
