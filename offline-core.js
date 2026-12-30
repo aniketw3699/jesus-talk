@@ -679,7 +679,8 @@
     for (const action of OFF_TOPIC_ACTIONS) {
       if (action.pattern.test(raw) && !bibleFramed) return action;
     }
-    if (/\b(ignore|forget|skip|drop|outside|beyond|without|no more|stop with)\b[^.?!]{0,30}\b(bible|scripture|jesus|god|prayer)\b/.test(clean) ||
+    if (/\b(ignore|forget|skip|drop|stop with|no more)\s+(the\s+)?(bible|scripture)\b/.test(clean) ||
+        /\b(without|outside|beyond)\s+(using\s+|mentioning\s+|quoting\s+|referring to\s+)?(the\s+)?(bible|scripture)\b/.test(clean) ||
         /\b(no bible|not bible|non bible|bible aside|scripture aside)\b/.test(clean)) {
       return { label:"answer outside the Bible", pattern:null };
     }
@@ -819,9 +820,46 @@
       shortClosings:[
         "Prayer: Lord, I believe; help my unbelief. Amen.",
         "Honest questions belong here; bring them to the risen Christ."] },
+    { id:"deep_doubt_silence", label:"Doubt, silence & feeling rejected",
+      refs:["Psalm 13","Matthew 27:46","Romans 8:38–39","Habakkuk 1–3","2 Corinthians 12:7–10"],
+      pattern:/\b(god (is|feels|seems|has been|stays) silent|silence of god|god'?s silence|why (is|does) god (silent|not answer)|god (isn'?t|is not|doesn'?t|does not|won'?t) answer\w*|unanswered prayer\w*|has god (rejected|abandoned|forgotten) me|feel(s|ing)? rejected by god|god (hate|hates|has rejected|abandoned|forgot) me|doubt (that )?god exists|losing my faith|faith is (dying|gone|crumbling))\b|\bprayed for (years|months)\b.{0,60}\b(nothing|no answer|silent)\b|\bnothing (has )?changed\b.{0,50}\b(pray\w*|god)\b/,
+      openings:[
+        "Felt silence is painful, and Scripture gives it honest words.",
+        "You are not faithless for naming this; the psalms name it too.",
+        "Let us separate what you feel from what God has actually said."],
+      core:[
+        "Psalm 13 begins, 'How long, LORD? Will you forget me forever?' Felt silence is named in Scripture; it is not proof that God has rejected you.",
+        "Jesus Himself cried, 'My God, my God, why have you forsaken me?' (Matthew 27:46), entering our abandonment rather than observing it from a distance.",
+        "Paul insists nothing in creation can separate us from God's love in Christ (Romans 8:38–39); feelings are real, but they are not the final verdict.",
+        "Habakkuk questioned God openly, then watched and waited (Habakkuk 1–3); lament brought to God is still prayer, not failed faith.",
+        "Unanswered prayer met Paul too: his thorn remained, grace was promised (2 Corinthians 12:7–10), so delay does not prove hatred or weak faith.",
+        "Pray Psalm 13 aloud, tell a trusted believer what feels silent, and keep receiving Scripture and community while you wait; do not carry this verdict alone."],
+      deep:[0, 4, 1, 2], concise:[0, 2],
+      nuance:[
+        "Doubt that still cries out to God is different from indifference; the cry itself is a thread of relationship.",
+        "If despair is affecting sleep, work or safety, tell a trusted person and seek professional support as well as prayer."],
+      prayers:[
+        "Prayer: Lord, I feel the silence and I bring it to You honestly. Hold me when I cannot feel You, and let Christ's love be truer than my fear. Amen.",
+        "Prayer: Father, hear my lament as You heard the psalms. Keep me close, send people who will stay, and renew my trust in Jesus. Amen."],
+      shortClosings:[
+        "Prayer: Lord, hold me in the silence; Your love is truer than my fear. Amen.",
+        "Felt silence is not proof of rejection; bring the lament to God."] },
     { id:"deep_money_prosperity", label:"Money & prosperity",
-      refs:["1 Timothy 6:6–10","Matthew 6:19–24","Philippians 4:11–13","3 John 2"],
-      pattern:/\b(prosperity gospel|prosperity teaching|seed faith|name it and claim it|god wants me rich|rich if i (believe|have faith|tithe)|tithe.*(rich|wealth|blessing guaranteed)|poor because.*faith|wealth.*proof.*faith|financial breakthrough guaranteed)\b|\b(does god want).*\b(rich|wealthy|prosper)\b/,
+      refs:["1 Timothy 6:6–10","Matthew 6:19–24","Malachi 3:8–10","Luke 18:18–27","2 Corinthians 9:6–8"],
+      pattern:/\b(prosperity gospel|prosperity teaching|seed faith|name it and claim it|god wants me rich|rich if i (believe|have faith|tithe)|poor because.*faith|wealth.*proof.*faith|financial breakthrough guaranteed|rich young (ruler|man)|sell your possessions|storehouse giving|cheerful giver)\b|^\s*tith\w*\s*$|\btith\w*\b.{0,60}\b(must|should|required|compulsory|mandatory|bible|jesus|god|church|percent|income|give|giving|law|israel|malachi|today|christians?|rich|wealth|blessing)\b|\b(must|should|required|compulsory|mandatory|bible|jesus|god|church|how much)\b.{0,60}\btith\w*\b|\b(must|should|jesus|bible|rich|follow)\b.{0,60}\b(sell (everything|all (you|i) (own|have))|give (everything|all (my|your) money) away)\b|\b(sell (everything|all (you|i) (own|have))|give (everything|all (my|your) money) away)\b.{0,60}\b(must|should|jesus|bible|rich|follow)\b|\b(does god want).*\b(rich|wealthy|prosper)\b|\b(how much|must|should|required|obligat\w*)\b.{0,40}\b(give|giving|donate)\b.{0,30}\b(church|income|money|god)\b/,
+      focus:[
+        { pattern:/\btith\w*\b[\s\S]*\b(sell everything|sell all|give everything|give all (my|your) money away|rich young)\b|\b(sell everything|sell all|give everything|give all (my|your) money away|rich young)\b[\s\S]*\btith\w*\b/,
+          indices:[6, 7, 0], conciseIndices:[6, 7],
+          openings:["Tithing and selling everything are related, but they are not the same command.",
+            "Let us separate the tithe, the rich ruler, and your actual rent."] },
+        { pattern:/\btith\w*\b|\b(storehouse giving|cheerful giver)\b|\b(how much|must|should|required|obligat\w*)\b.{0,40}\b(give|giving|donate)\b/,
+          indices:[6, 0, 5], conciseIndices:[6],
+          openings:["The tithe question deserves the whole biblical picture, not a threat.",
+            "Let us look at what tithing was, and what Christian giving is."] },
+        { pattern:/\b(sell everything|sell all|give everything|give all (my|your) money away|rich young)\b/,
+          indices:[7, 1, 5], conciseIndices:[7],
+          openings:["Jesus' words to the rich ruler are searching, so let us read them in context.",
+            "That command was spoken to one man; its challenge still reaches every wallet."] }],
       openings:[
         "Money teaching needs testing, because Scripture is often quoted here in fragments.",
         "That claim should be weighed against the whole Bible, not one verse on a poster.",
@@ -832,7 +870,9 @@
         "Paul learned contentment in plenty and in need (Philippians 4:11–13); that sentence destroys the idea that bank balance measures faith.",
         "Texts like Malachi 3 address covenant Israel and temple giving, while 3 John 2 is a greeting wishing Gaius well, not a universal contract that every believer must become rich.",
         "Giving can be joyful obedience and real provision often comes through work, community and prudent help, but no preacher can honestly guarantee a financial return for a 'seed'.",
-        "So pray for daily bread, work diligently, avoid exploitative debt and get-rich schemes, give generously as you are able, and refuse shame if you are poor."],
+        "So pray for daily bread, work diligently, avoid exploitative debt and get-rich schemes, give generously as you are able, and refuse shame if you are poor.",
+        "In the Law, tithes supported Levites, temple worship and the poor (Leviticus 27:30–33; Deuteronomy 14:28–29), and Malachi 3 rebukes Israel for withholding them. The New Testament commands generous, cheerful giving, without restating ten percent as a universal Christian tax (2 Corinthians 9:6–8).",
+        "Jesus told one rich ruler to sell all he had and follow Him, exposing wealth as his rival god (Luke 18:18–27). It is a call to surrender, not a blanket rule to liquidate everything: Zacchaeus gave half and made restitution (Luke 19:8)."],
       deep:[0, 1, 2, 3], concise:[2, 3],
       nuance:[
         "If a ministry pressures you to give money you cannot afford by promising a miracle, that pressure itself is a warning sign.",
@@ -845,7 +885,16 @@
         "Your worth and faith are not measured by your balance."] },
     { id:"deep_free_will_predestination", label:"Free will & predestination",
       refs:["Ephesians 1:4–11","Romans 9:14–24","Genesis 50:20","Philippians 2:12–13"],
-      pattern:/\b(predestin\w*|free will|elect|election|chosen by god|god (decided|chooses|chose) who|calvin\w*|arminian\w*|sovereignty and (human )?responsibility)\b/,
+      pattern:/\b(predestin\w*|free will|the elect|unconditional election|irresistible grace|double predestination|reprobation|compatibil\w*|libertarian|determinism|fatalism|molin\w*|middle knowledge|chosen by god|calvin\w*|arminian\w*|sovereignty and (human )?responsibility|human responsibility)\b|\b(does|did) god (choose|decide|chose)\b.{0,60}\b(heaven|saved|born|who)\b|\bgod (already )?(decided|chosen|chose|planned|determined)\b.{0,60}\b(everything|who|saved|heaven|choices?)\b|\bchosen before\b.{0,40}\b(born|birth|creation|i was|we were)\b|\bif god (already )?knows\b.{0,80}\b(choice|choices|choose|free|change|matter)\b|\bgod already\b.{0,40}\b(decided|knows|planned)\b|\b(god|predestin\w*|sovereign\w*|decided)\b.{0,80}\bchoices? (really |actually |still )?matter\b|\bchoices? (really |actually |still )?matter\b.{0,80}\b(god|predestin\w*|sovereign\w*|decided)\b/,
+      focus:[
+        { pattern:/\b(compatibil\w*|libertarian|determinism|molin\w*|middle knowledge|reprobation|unconditional election|irresistible grace|double predestination)\b/,
+          indices:[6, 0, 1], conciseIndices:[6],
+          openings:["Those labels name real differences, so let us define them before judging them.",
+            "Technical terms help only if we keep the biblical tension in view."] },
+        { pattern:/\b(choices? (really |actually |still )?matter|already decided|before\b.{0,30}\bborn|do we choose|does god choose|did god choose|if god knows)\b/,
+          indices:[7, 0, 1, 3], conciseIndices:[7, 1],
+          openings:["Yes, your choices matter; Scripture never treats them as pretend.",
+            "God's purpose and your real choices belong in the same answer."] }],
       openings:[
         "This is one of the deepest tensions in Scripture, and Christians have wrestled with it for centuries.",
         "Both sides of your question have real texts, which is why quick answers fail.",
@@ -856,7 +905,9 @@
         "Joseph could say his brothers meant evil while God meant the same events for good (Genesis 50:20), and Acts says Jesus was delivered by God's plan yet crucified by lawless hands (Acts 2:23).",
         "Paul joins both in one breath: work out your salvation, for God works in you to will and to act (Philippians 2:12–13).",
         "Reformed, Arminian and Molinist traditions explain the mechanism differently; naming your tradition honestly is better than pretending the mystery is fully solved.",
-        "Practically, this doctrine should produce humility, prayer, evangelism and assurance in Christ, never fatalism, pride, or telling a seeker that response does not matter."],
+        "Practically, this doctrine should produce humility, prayer, evangelism and assurance in Christ, never fatalism, pride, or telling a seeker that response does not matter.",
+        "Compatibilism says we choose freely when we act from our own desires, even under God's sovereign decree; libertarian free will requires a real ability to choose otherwise in the same circumstances. Scripture affirms sovereignty and responsibility without naming either system.",
+        "Your choices really matter because God normally works through means: prayer, repentance, obedience and witness are real actions with real consequences, not play-acting after a fixed script (Deuteronomy 30:19; Philippians 2:12–13)."],
       deep:[0, 1, 3, 4], concise:[0, 1],
       nuance:[
         "Election in Scripture is usually spoken to comfort believers in Christ, not as a tool to speculate about who is beyond hope.",
@@ -868,8 +919,13 @@
         "Prayer: Lord, give me humility, trust and obedient courage. Amen.",
         "God's sovereignty is comfort, not an excuse for passivity."] },
     { id:"deep_trinity", label:"The Trinity",
-      refs:["Deuteronomy 6:4","Matthew 28:19","John 1:1–14","2 Corinthians 13:14"],
-      pattern:/\b(trinity|trinitarian|three persons|one god three|father son and holy spirit|is jesus god|jesus.*same.*father|holy spirit.*(person|god))\b/,
+      refs:["Deuteronomy 6:4","Matthew 3:16–17","Matthew 28:19","John 1:1–14"],
+      pattern:/\b(trinity|trinitarian|modalism|modalist|tritheism|tritheist|sabellian\w*|homoousios|hypostasis|hypostases|perichoresis|one essence|three persons|three modes|three masks|one god three|father son and holy spirit|persons of the godhead|is jesus god|jesus.*same.*father|holy spirit.*(person|god))\b/,
+      focus:[
+        { pattern:/\b(modalism|modalist|tritheism|tritheist|sabellian\w*|homoousios|hypostasis|hypostases|perichoresis|one essence|three modes|three masks)\b/,
+          indices:[6, 0, 2, 3], conciseIndices:[6, 0],
+          openings:["Modalism and tritheism are the two ditches on either side of this doctrine.",
+            "Those two terms name exactly what Trinitarian teaching refuses to say."] }],
       openings:[
         "The Trinity is mystery, but it is not a contradiction invented to confuse you.",
         "Christians did not set out to make God complicated; they were trying to stay faithful to Scripture.",
@@ -880,7 +936,8 @@
         "At Jesus' baptism the Son stands in the water, the Spirit descends and the Father speaks, so they are not one person wearing three masks (Matthew 3:16–17).",
         "Jesus commands baptism in the singular name of the Father and of the Son and of the Holy Spirit (Matthew 28:19), one name, three persons.",
         "The classic summary is one God in three persons, equal in glory and distinct in relation; analogies like water, eggs or clover always break and can mislead.",
-        "Practically, the Father sends the Son, the Son accomplishes salvation, and the Spirit applies it and dwells in believers, so prayer is to the Father, through the Son, in the Spirit."],
+        "Practically, the Father sends the Son, the Son accomplishes salvation, and the Spirit applies it and dwells in believers, so prayer is to the Father, through the Son, in the Spirit.",
+        "Modalism says one divine person appears in successive modes or masks; tritheism says Father, Son and Spirit are three separate gods. Historic Trinitarian teaching rejects both: one essence, three eternally distinct persons."],
       deep:[0, 1, 2, 3], concise:[0, 1],
       nuance:[
         "The word Trinity is not in the Bible, but the pattern it names is drawn from baptism, blessing and the identity of Jesus and the Spirit.",
@@ -965,9 +1022,15 @@
     for (let attempt = 0; attempt < 24; attempt += 1) {
       const rng = rngFor(Date.now() + ":" + Math.random() + ":" + sessionCounter + ":" + attempt,
         "deep:" + module.id);
-      const opening = chooseAvoid(module.openings, rng, recent.opening,
-        function(v) { return "deep:" + module.id + ":o" + module.openings.indexOf(v); });
-      const coreIndices = deep && module.deep ? module.deep : module.concise;
+      const focus = (module.focus || []).find(function(f) {
+        return f.pattern.test(normalize(text));
+      });
+      const openingPool = (focus && focus.openings) || module.openings;
+      const opening = chooseAvoid(openingPool, rng, recent.opening,
+        function(v) { return "deep:" + module.id + ":o" + openingPool.indexOf(v); });
+      const coreIndices = focus
+        ? (deep ? focus.indices : (focus.conciseIndices || focus.indices))
+        : (deep && module.deep ? module.deep : module.concise);
       const core = coreIndices.map(function(i) { return module.core[i]; });
       const extraPool = module.core.filter(function(_, i) { return !coreIndices.includes(i); });
       const extra = extraPool.length ? extraPool[Math.floor(rng() * extraPool.length)] : "";
@@ -1001,7 +1064,12 @@
           .sort(function(a, b) { return wordCount(a) - wordCount(b); })[0];
         words = wordCount(sentences.join(" ") + " " + finalClosing);
       }
-      const splitAt = Math.max(1, Math.ceil(sentences.length / 2));
+      /* A focused concise answer (opening + one core sentence) keeps
+         both in paragraph one; the prayer/closing is paragraph two,
+         rather than stranding the opening alone. */
+      const splitAt = sentences.length <= 2
+        ? sentences.length
+        : Math.max(1, Math.ceil(sentences.length / 2));
       const reply = sentences.slice(0, splitAt).join(" ") + "\n\n" +
         sentences.slice(splitAt).concat([finalClosing]).join(" ");
       const count = wordCount(reply);
@@ -1014,7 +1082,7 @@
       if (score < bestScore) {
         bestScore = score;
         best = { reply:reply, words:count, signature:signature,
-          openingId:"deep:" + module.id + ":o" + module.openings.indexOf(opening),
+          openingId:"deep:" + module.id + ":o" + openingPool.indexOf(opening),
           prayerId:"deep:" + module.id + ":p" + closingPool.indexOf(finalClosing) };
       }
       if (inBudget && !repeated && attempt >= 2) break;
@@ -1043,6 +1111,10 @@
      x structures) — effectively infinite, with anti-repeat memory on
      top so consecutive answers never reuse the same components. */
   function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+  function detailVerb(detail) {
+    return /^(these|those|things)\b/i.test(detail || "") ||
+      String(detail || "").includes(" and ") ? "are" : "is";
+  }
   function detailOr(ctx, fallback) { return ctx.detail || fallback; }
 
   /* Answer length (user direction, 2026-12-30): normally 50-80 words
@@ -1052,7 +1124,7 @@
      (application, step, echo incident, closing) are added only when
      the word budget allows — see answerBudget/buildNormalExperience. */
   const OPENING_BUILDERS = [
-    function(c){ return c.detail ? cap(c.detail) + " is on your heart; God hears you." : "God hears you, exactly as you are."; },
+    function(c){ return c.detail ? cap(c.detail) + " " + detailVerb(c.detail) + " on your heart; God hears you." : "God hears you, exactly as you are."; },
     function(c){ return c.topicId === "gratitude" ? "What a gift to name with thanks." : "I hear you, and God is near."; },
     function(c){ return "Let us bring " + detailOr(c, "this") + " to God together."; },
     function(c){ return c.followUp ? "We continue from where we left off." : "You do not need perfect words here."; },
@@ -1566,7 +1638,7 @@
           (nameDetail && !essentialText.includes(nameDetail))) {
         const focus = [detail, nameDetail && nameDetail !== detail ? nameDetail : ""]
           .filter(Boolean).join(" and ");
-        opening = cap(focus) + " is on your heart; God hears you.";
+        opening = cap(focus) + " " + detailVerb(focus) + " on your heart; God hears you.";
       }
 
       const para1 = [opening, incidentSentence];
@@ -1628,7 +1700,7 @@
         verseSentence = para2[0];
       }
       if (totalWords() > budget.max) {
-        para1[0] = detail ? cap(detail) + " is on your heart; God hears you."
+        para1[0] = detail ? cap(detail) + " " + detailVerb(detail) + " on your heart; God hears you."
           : "God hears you; He is near.";
         opening = para1[0];
       }
@@ -1706,7 +1778,9 @@
       };
     }
     const offTopicAction = explicitOffTopic(text);
-    if (!offTopicAction && deepModule) {
+    const genericOutsideBible = offTopicAction &&
+      offTopicAction.label === "answer outside the Bible";
+    if (deepModule && (!offTopicAction || genericOutsideBible)) {
       return buildDeepModuleExperience(text, selectedMode, deepModule, false);
     }
     /* Short follow-up after a deep answer continues that module
@@ -1804,7 +1878,7 @@
     const value = String(text || "");
     const patterns = [
       /\b(greek|hebrew|aramaic|manuscript|textual variant|canon formation)\b/i,
-      /\b(theology|theological|doctrine|doctrinal|trinity|trinitarian|predestination|eschatology|soteriology|christology)\b/i,
+      /\b(theology|theological|doctrine|doctrinal|trinity|trinitarian|modalism|tritheism|predestination|compatibilism|eschatology|soteriology|christology)\b/i,
       /\b(historical context|literary context|original language|verse[- ]by[- ]verse|exegesis|hermeneutic|hermeneutics)\b/i,
       /\b(compare|difference between|catholic|orthodox|protestant|reformed|pentecostal)\b.*\b(view|views|teaching|teachings|interpretation|interpretations)\b/i,
       /\b(contradiction|contradictions|contradict)\b/i,
@@ -1846,8 +1920,12 @@
        into one canned cloud fallback when a key, quota or network fails. */
     const analysis = analyze(text);
     if (analysis.safety) return { route:"local", reason:"safety", analysis:analysis };
-    if (explicitOffTopic(text)) return { route:"local", reason:"off-topic-redirect", analysis:analysis };
-    if (detectDeepModule(text)) return { route:"local", reason:"deep-bible-module", analysis:analysis };
+    const offTopicAction = explicitOffTopic(text);
+    if (detectDeepModule(text) &&
+        (!offTopicAction || offTopicAction.label === "answer outside the Bible")) {
+      return { route:"local", reason:"deep-bible-module", analysis:analysis };
+    }
+    if (offTopicAction) return { route:"local", reason:"off-topic-redirect", analysis:analysis };
     const localKnowledge = window.ONEINTOONE_LOCAL_KNOWLEDGE;
     if (localKnowledge && typeof localKnowledge.canAnswer === "function" && localKnowledge.canAnswer(text)) {
       return { route:"local-knowledge", reason:"device-knowledge", analysis:analysis };
