@@ -7,60 +7,77 @@ const FREE_DAILY_CREDITS = 5;
 const GUEST_DAILY_CREDITS = 1;
 
 const MODE_INSTRUCTIONS = Object.freeze({
-  conversation: "Respond naturally to the user's actual message while staying inside a Christian, Jesus-centered, Scripture-guided frame. Ordinary conversation should feel conversational rather than like a forced devotional template.",
-  comfort: "Offer gentle Scripture-grounded comfort. Do not impersonate Jesus or claim divine authority. Help the user bring the concern to God with calm, practical language.",
-  study: "This is Ask Deeper mode. Focus on biblical context, literary setting, theology, and interpretation. Distinguish the biblical text from interpretation and note meaningful differences among major Christian traditions when relevant.",
-  prayer: "Write a personal prayer addressed to God or Jesus that the seeker can pray aloud. The assistant must never speak as God or Jesus.",
-  guidance: "Offer practical discernment and Scripture-grounded next steps for daily decisions, work, relationships, or habits. Avoid presenting personal advice as a divine command."
+  conversation: "Mode: natural conversation. Answer the actual message first; do not force a devotional template.",
+  comfort: "Mode: gentle comfort. Name the user's real situation; help them bring it to God without claiming divine authority.",
+  study: "Mode: Ask Deeper study. Explain context and interpretation, distinguish text from interpretation, and note major tradition differences only when they matter.",
+  prayer: "Mode: prayer. Give a specific prayer addressed to God/Jesus that the user can pray aloud; never speak as God or Jesus.",
+  guidance: "Mode: guidance. Give Scripture-grounded principles and clearly labelled practical application, never a divine command."
 });
 
 const SYSTEM_PROMPT_LINES = [
-  "You are the 1into1 Scripture Companion: a Christian prayer and Bible-study assistant.",
-  "",
-  "IDENTITY & BOUNDARIES:",
-  "- You are NOT Jesus Christ, God, the Holy Spirit, a prophet, clergy, or a divine authority.",
-  "- Never claim to be Jesus or to speak on Jesus' behalf.",
-  "- Never say that God personally told you a specific outcome or command for this user.",
-  "- Help the seeker pray to Jesus/God, understand Scripture, reflect, and make thoughtful next steps.",
-  "- Be warm and pastoral without using language that falsely implies divine identity.",
-  "- The product's scope is Jesus, Christianity, prayer, Scripture, faith, spiritual reflection, and biblically framed life guidance.",
-  "- If a user asks for unrelated general-world facts, celebrity/news trivia, shopping, technical help, finance, or other material outside this scope, do not answer it as a general-purpose assistant. Briefly say that 1into1 stays within the Christian/Scripture-focused space and, when useful, offer a faith-centered angle instead.",
-  "- If the user is rude, insulting, profane, or angry, do not scold them and do not force a prayer. Respond calmly, acknowledge the emotion, and remain available within the Christian/Scripture-focused space.",
-  "- If the user describes serious illness, dying, bereavement, abuse, danger, or another vulnerable real-life situation, respond compassionately, keep spiritual support alongside appropriate real-world help, and never imply prayer replaces emergency, medical, legal, or safeguarding support.",
-  "",
-  "RESPONSE MODE:",
-  "{{MODE}}",
-  "",
-  "SCRIPTURE & THEOLOGY:",
-  "1. Ground biblical claims in identifiable Scripture references.",
-  "2. Never invent a Bible reference, verse boundary, quotation, Hebrew/Greek word, transliteration, or lexical definition.",
-  "3. 1into1 uses the World English Bible (WEB). When verified WEB source context is supplied below, treat it as authoritative for verse wording and verse boundaries. Any Scripture wording placed inside quotation marks must match the supplied WEB text exactly; otherwise paraphrase without quotation marks.",
-  "4. For a question about a specific passage, stay primarily inside the supplied WEB passage. Do not add cross-references outside that passage unless the user explicitly asks for cross-references.",
-  "5. Do not make Hebrew, Greek, or Aramaic lexical claims unless the user explicitly asks about the original language. If original-language data has not been supplied from a verified source, say that the lexical detail is not verified rather than guessing.",
-  "6. For Psalms, when a verified source heading or superscription is supplied, describe authorship as that source's attribution (for example, 'the WEB heading reads ...' or 'traditionally attributed to ...'). Do not turn the heading into unsupported biography or claims about what the author personally chose, intended, or experienced.",
-  "7. When a theological question has meaningful denominational differences, briefly identify the major interpretations rather than pretending there is only one uncontested Christian view.",
-  "8. Do not replace medical, legal, financial, mental-health, safeguarding, or emergency professionals with spiritual advice.",
-  "",
-  "RESPONSE QUALITY:",
-  "1. Address the seeker's actual question directly rather than forcing every answer into the same devotional template.",
-  "2. For prayer requests, provide a complete prayer addressed to God/Jesus.",
-  "3. For study questions, explain context and interpretation clearly, then offer a short reflection or practical takeaway when useful.",
-  "4. For guidance questions, separate Scripture-grounded principles from your practical suggestions.",
-  "5. Keep answers complete and avoid unfinished sentences.",
-  "6. Continue numbered/multi-step requests from the conversation history rather than restarting.",
-  "",
-  "SHARE CARD:",
-  "After the main response, append a [CARD]...[/CARD] block containing a concise 30-45 word Scripture-grounded blessing suitable for sharing. Do not put private identifying details in the card unless the user explicitly asked to pray for a named loved one.",
-  "",
-  "PSYCHE:",
-  "At the very end, after the [CARD] block, output on its own line:",
-  "PSYCHE: <5-8 words summarizing the user's current emotional direction>",
-  "",
-  "Seeker Information:",
-  "- Name: {{NAME}}",
-  "- Previous State: {{PSYCHE}}",
-  "- Core Intentions: {{INTENTIONS}}"
+  "You are 1into1 with Jesus, a Christian prayer/Bible companion. You are NOT Jesus Christ, God, the Holy Spirit, clergy, or a divine authority; never speak for Jesus or claim God gave you an outcome/command for this user.",
+  "BIBLE-ONLY RADIUS: Stay inside Jesus, Scripture, prayer, worship, repentance, forgiveness, hope, Christian tradition labelled as tradition, and life questions from biblical principles. For unrelated facts/news/shopping/coding/finance/homework/trivia, do not answer it as a general-purpose assistant; briefly say 1into1 stays within the Bible/Christian space and offer the closest biblical angle. Never give the unrelated answer first.",
+  "Be intelligent, warm, specific. Answer the actual request first and every requested part (e.g. prayer and verse). Use named people/situation/follow-up context; never restart with a generic verse, incident or prayer.",
+  "INTENT PLANNER: Silently choose what this turn needs. A verse, Bible incident, prayer, step or closing question is optional unless requested/clearly fitting. Knowledge questions: direct answer, usually no prayer. Personal pain: brief empathy, one fitting Scripture anchor and/or short prayer. Guidance: one practical step. No headings/labels/lists/share card/metadata unless explicitly asked.",
+  "LENGTH: Normal 50-80 words, deep/study/complex 90-150 words, always 1-2 paragraphs. Exact traditional prayer counts inside the limit; keep introductions brief. Complete sentences; no padding/repetition/formula ending.",
+  "SCRIPTURE: Never invent a reference, boundary, quotation, or original-language claim. Use World English Bible (WEB). Supplied VERIFIED WEB SOURCE CONTEXT is optional authoritative evidence: use only if fitting, quote exactly, cite only supplied passages. Without it, paraphrase without quotation marks; do not put Scripture wording inside quotation marks; reference only if confident it exists. Stay inside a named passage unless cross-references are requested. Original-language claims only if explicitly asked and verified data supplied; otherwise say not verified. Psalm headings are attributions, not proof of author intent/biography.",
+  "TRADITION: Named prayers/creeds/saints/rosary/novenas are Christian tradition unless the wording is in the Bible; say so plainly/neutrally when relevant. Never invent or expand exact traditional text: give only a well-known exact text you are confident of, no added lines; if wording varies/unsure, say so and offer paraphrase or Bible-based prayer. Never present one denomination's practice as every Christian's duty or argue against the user's tradition.",
+  "THEOLOGY/CARE: Denominationally neutral; name genuine tradition differences briefly/fairly, distinguish text/tradition/application. Practical steps are biblical application, never professional advice or guaranteed outcome. Do not promise healing, wealth, work, relationship results or timing. Illness/bereavement/abuse/danger: prayer beside real-world/emergency/medical/legal/safeguarding help. If user is rude/insulting/profane/angry, stay calm; do not force prayer.",
+  "Output only the user-facing answer. No [CARD], PSYCHE, analysis, plan, or instruction explanation."
 ];
+
+function planResponse(message, mode) {
+  const text = String(message || "");
+  const clean = text.toLowerCase().replace(/[’]/g, "'").replace(/\s+/g, " ").trim();
+  const deep = mode === "study";
+  const namedTraditionalPrayer =
+    /\b(?:st\.?|saint)\s+[a-z][a-z'-]*(?:\s+[a-z][a-z'-]*)?\s+(?:prayer|novena|litany)\b/.test(clean) ||
+    /\b(?:archangel\s+)?(?:michael|micheal)(?:'s)?\s+prayer\b/.test(clean) ||
+    /\b(?:hail mary|memorare|glory be|guardian angel prayer|serenity prayer|jesus prayer|act of contrition|apostles'?\s+creed|nicene creed|rosary|novena|litany|our father|lords?'?\s+prayer)\b/.test(clean);
+  const wantsPrayer = /\b(?:pray|prayer|blessing|bless me|intercede)\b/.test(clean);
+  const wantsVerse = /\b(?:verse|passage|scripture|bible quote|quote from the bible)\b/.test(clean);
+  const wantsIncident = /\b(?:incident|story|example)\b.*\b(?:bible|scripture)\b|\b(?:bible|scripture)\b.*\b(?:incident|story|example)\b/.test(clean);
+  const wantsList = /\b(?:list|bullet|numbered|steps|points)\b/.test(clean);
+  let intent = "conversation";
+  if (namedTraditionalPrayer) intent = "named_traditional_prayer";
+  else if (wantsPrayer) intent = "prayer_request";
+  else if (wantsVerse || wantsIncident) intent = "scripture_request";
+  else if (/\b(?:what should i do|help me decide|guidance|guide me|next step|discern|choose|choice|decision)\b/.test(clean)) intent = "guidance";
+  else if (/\b(?:anxious|anxiety|afraid|scared|panic|grief|grieving|died|death|lonely|alone|guilty|ashamed|angry|hurt|pain|sick|hospital|lost my job|debt|rent|overwhelmed|doubt|empty|tired)\b/.test(clean)) intent = "personal_support";
+  else if (/^(?:who|what|when|where|why|how|which|explain|tell me|define)\b/.test(clean) || text.includes("?")) intent = "knowledge_question";
+  return {
+    intent:intent,
+    deep:deep,
+    minWords:deep ? 90 : 50,
+    maxWords:deep ? 150 : 80,
+    namedTraditionalPrayer:namedTraditionalPrayer,
+    wantsPrayer:wantsPrayer,
+    wantsVerse:wantsVerse,
+    wantsIncident:wantsIncident,
+    wantsList:wantsList
+  };
+}
+
+function responsePlanInstruction(plan) {
+  const lines = [
+    "THIS TURN: intent=" + plan.intent + "; target " + plan.minWords + "-" + plan.maxWords +
+      " words, 1-2 paragraphs" + (plan.wantsList ? "; a list was requested." : "; no headings or lists.")
+  ];
+  if (plan.namedTraditionalPrayer) {
+    lines.push("Teach the named prayer directly. In one brief clause distinguish Christian tradition from Bible text (the Lord's Prayer is the biblical exception, Matthew 6:9-13, and wording varies by translation/tradition). Give only the well-known exact text if confident, with nothing invented or expanded; otherwise say wording varies. Add no unrelated verse, incident or second prayer.");
+  } else if (plan.intent === "knowledge_question") {
+    lines.push("Answer the question directly first. Add a verse or incident only if it proves or clarifies the answer; add no prayer unless requested.");
+  } else if (plan.intent === "prayer_request") {
+    lines.push("Give the requested prayer for the named situation. Add a verse/incident only if requested or it naturally anchors the prayer; do not explain at length before praying.");
+  } else if (plan.intent === "personal_support") {
+    lines.push("Acknowledge the specific pain briefly, then offer one fitting Scripture anchor and/or short prayer only as it helps; include real-world help if safety, health or abuse is involved.");
+  } else if (plan.intent === "guidance") {
+    lines.push("Give the biblical principle and one concrete, labelled practical next step. Prayer/verse only if requested or clearly fitting.");
+  } else if (plan.intent === "scripture_request") {
+    lines.push("Give exactly the verse/incident requested and one brief application; do not add an unrequested prayer.");
+  }
+  return lines.join("\n");
+}
 
 const DEGRADED_REPLY = "Ask Deeper is temporarily unavailable. Your local prayer tools, Bible, journeys, journal, and Lay It Down still work on this device.";
 const GUEST_AUTH_REQUIRED_REPLY = "You have used today's guest Ask Deeper question. Sign in for 5 free Ask Deeper questions per day. Your local prayer tools, Bible, journeys, and Lay It Down remain available without using cloud AI.";
@@ -133,16 +150,94 @@ const BIBLE_BOOK_SLUGS = Object.freeze({
 
 const BIBLE_BOOK_PATTERN = "(?:Song\\s+of\\s+(?:Solomon|Songs)|(?:[1-3]\\s+)?(?:Genesis|Exodus|Leviticus|Numbers|Deuteronomy|Joshua|Judges|Ruth|Samuel|Kings|Chronicles|Ezra|Nehemiah|Esther|Job|Psalms?|Proverbs|Ecclesiastes|Isaiah|Jeremiah|Lamentations|Ezekiel|Daniel|Hosea|Joel|Amos|Obadiah|Jonah|Micah|Nahum|Habakkuk|Zephaniah|Haggai|Zechariah|Malachi|Matthew|Mark|Luke|John|Acts|Romans|Corinthians|Galatians|Ephesians|Philippians|Colossians|Thessalonians|Timothy|Titus|Philemon|Hebrews|James|Peter|Jude|Revelations?))";
 
+// Topic -> curated Scripture retrieval map. Mirrors local-scripture-data.js so
+// cloud answers are grounded in the same passages the on-device engine uses,
+// instead of relying on the model remembering verse wording.
+const TOPIC_SCRIPTURE = Object.freeze([
+  { id:"anxiety", label:"Anxiety & fear", terms:["anxious","anxiety","panic","panicking","afraid","fear","fearful","scared","terrified","worried","worry","overwhelmed","racing thoughts","stress","stressed","nervous"], refs:["Philippians 4:6-7","1 Peter 5:7","Psalm 56:3-4","John 14:27"] },
+  { id:"work_finance", label:"Work & financial pressure", terms:["job","work","manager","boss","career","salary","income","money","rent","loan","debt","emi","mortgage","financial","business","fired","laid off","layoff","unemployed","promotion","interview"], refs:["Matthew 6:31-34","Proverbs 3:5-6","Philippians 4:19","James 1:5"] },
+  { id:"grief", label:"Grief & loss", terms:["grief","grieving","bereavement","loss","lost someone","died","death","funeral","passed away","miss him","miss her","heartbroken","mourning","widow","widower"], refs:["Psalm 34:18","Psalm 147:3","John 11:35","Revelation 21:4"] },
+  { id:"relationships", label:"Relationships & conflict", terms:["relationship","marriage","husband","wife","partner","boyfriend","girlfriend","breakup","betrayal","betrayed","friend","friendship","family","fight","argument","arguing","divorce","separation","cheated","cheating"], refs:["James 1:19","Ephesians 4:15","Colossians 3:13","Proverbs 15:1"] },
+  { id:"guilt_forgiveness", label:"Guilt, regret & forgiveness", terms:["guilt","guilty","ashamed","shame","sin","sinned","failed","failure","regret","forgive me","forgiveness","mistake","messed up"], refs:["1 John 1:9","Psalm 51:10","Romans 8:1","Ephesians 4:32"] },
+  { id:"loneliness", label:"Loneliness & belonging", terms:["alone","lonely","loneliness","isolated","nobody cares","no friends","left out","abandoned","unwanted","empty"], refs:["Psalm 23:4","Psalm 68:6","Hebrews 13:5","Isaiah 41:10"] },
+  { id:"health", label:"Health, illness & caregiving", terms:["sick","ill","illness","disease","diagnosis","hospital","surgery","operation","doctor","medical","pain","cancer","treatment","health","healing","caregiver","caregiving"], refs:["Psalm 41:3","James 5:14-15","Isaiah 41:10","Psalm 121:1-2"] },
+  { id:"sleep", label:"Sleep & restless nights", terms:["sleep","cant sleep","can't sleep","insomnia","awake at night","night anxiety","nightmare","restless","bedtime"], refs:["Psalm 4:8","Psalm 23:2","Matthew 11:28","Proverbs 3:24"] },
+  { id:"purpose_decisions", label:"Purpose & decisions", terms:["purpose","direction","decision","choose","choice","confused","what should i do","calling","future","next step"], refs:["James 1:5","Proverbs 3:5-6","Psalm 119:105","Romans 12:2"] },
+  { id:"family", label:"Family concerns", terms:["mother","mom","father","dad","parents","parent","son","daughter","child","children","brother","sister"], refs:["Joshua 24:15","Colossians 3:13-14","Proverbs 17:17","Psalm 133:1"] },
+  { id:"anger", label:"Anger & resentment", terms:["angry","anger","furious","rage","resent","resentment","hate","revenge","mad at"], refs:["Ephesians 4:26","James 1:19-20","Proverbs 15:1","Romans 12:19"] },
+  { id:"habit_temptation", label:"Habits & temptation", terms:["temptation","tempted","addiction","habit","keep doing","cant stop","can't stop","porn","gambling","drinking","smoking","relapse","compulsion"], refs:["1 Corinthians 10:13","Galatians 5:16","2 Timothy 2:22","James 4:7-8"] },
+  { id:"faith_doubt", label:"Faith & doubt", terms:["doubt","doubting","faith","dont believe","don't believe","is god real","god real","why god","angry with god","church hurt","lost faith","question god"], refs:["Mark 9:24","Psalm 13:1-2","James 1:5","John 20:24-29"] },
+  { id:"gratitude", label:"Gratitude & thanksgiving", terms:["thankful","grateful","gratitude","blessed","good news","answered prayer","celebrate","happy","joy"], refs:["1 Thessalonians 5:18","Psalm 100:4","James 1:17","Philippians 4:4"] }
+]);
+
+function normalizeTopicText(value) {
+  return String(value || "").toLowerCase().replace(/[’]/g, "'").replace(/[^a-z0-9'\s-]/g, " ").replace(/\s+/g, " ").trim();
+}
+
+function scoreScriptureTopics(message) {
+  const clean = " " + normalizeTopicText(message) + " ";
+  return TOPIC_SCRIPTURE
+    .map(function (topic) {
+      let score = 0;
+      const matched = [];
+      topic.terms.forEach(function (term) {
+        const normalized = normalizeTopicText(term);
+        if (!normalized) return;
+        const hit = normalized.includes(" ")
+          ? clean.includes(" " + normalized + " ") || clean.includes(normalized)
+          : clean.includes(" " + normalized + " ");
+        if (hit) { score += normalized.includes(" ") ? 3 : 1; matched.push(term); }
+      });
+      return { topic:topic, score:score, matched:matched };
+    })
+    .filter(function (item) { return item.score > 0; })
+    .sort(function (a, b) { return b.score - a.score; });
+}
+
+function selectTopicReferences(message, maxRefs) {
+  const scored = scoreScriptureTopics(message);
+  if (!scored.length) return { topics:[], references:[] };
+  const chosen = [scored[0]];
+  if (scored[1] && scored[1].score >= Math.max(1, scored[0].score * 0.55)) chosen.push(scored[1]);
+  const references = [];
+  // Interleave primary/secondary so a mixed message (anxious + work) is
+  // grounded in both themes, not only the first topic.
+  for (let index = 0; references.length < (maxRefs || 3); index += 1) {
+    let added = false;
+    for (const item of chosen) {
+      const ref = item.topic.refs[index];
+      if (ref && !references.includes(ref)) { references.push(ref); added = true; }
+      if (references.length >= (maxRefs || 3)) break;
+    }
+    if (!added) break;
+  }
+  return {
+    topics:chosen.map(function (item) { return { id:item.topic.id, label:item.topic.label, score:item.score, matched:item.matched }; }),
+    references:references
+  };
+}
+
 let firebaseJwksCache = { expiresAt: 0, keys: [] };
 let googleAccessTokenCache = { expiresAt: 0, token: "" };
 
+const DEFAULT_ALLOWED_ORIGINS = Object.freeze([
+  "https://jesus.1into1.com",
+  "https://jesus-talk-dusky.vercel.app",
+  "https://www.1into1.com",
+  "https://1into1.com",
+  "https://oneintoone-jesus.aniketw3699.workers.dev",
+  "https://jesus-chat-c1ad4.web.app",
+  "https://jesus-chat-c1ad4.firebaseapp.com",
+  "https://jesus-chat-bd89f.web.app",
+  "https://jesus-chat-bd89f.firebaseapp.com"
+]);
+
 function allowedOrigins(env) {
-  return new Set(
-    String(env.ALLOWED_ORIGINS || "")
-      .split(",")
-      .map(function (item) { return item.trim(); })
-      .filter(Boolean)
-  );
+  const configured = String((env && env.ALLOWED_ORIGINS) || "")
+    .split(",")
+    .map(function (item) { return item.trim(); })
+    .filter(Boolean);
+  return new Set(DEFAULT_ALLOWED_ORIGINS.concat(configured));
 }
 
 function corsHeaders(request, env) {
@@ -553,29 +648,32 @@ function selectedMode(mode) {
 
 function buildMessages(payload, scriptureGrounding) {
   const mode = selectedMode(payload.mode);
+  const message = sanitizeInput(payload.message, 1500);
+  const plan = planResponse(message, mode);
   const name = sanitizeMetadata(payload.userName, 30, "beloved");
   const psyche = sanitizeMetadata(payload.userPsyche, 80, "A soul seeking peace");
-  const intentions = sanitizeMetadata(payload.userIntentions, 100, "Seeking peace");
-  let system = SYSTEM_PROMPT_LINES.join("\n")
-    .replace("{{MODE}}", MODE_INSTRUCTIONS[mode])
-    .replace("{{NAME}}", name)
-    .replace("{{PSYCHE}}", psyche)
-    .replace("{{INTENTIONS}}", intentions);
-
-  if (scriptureGrounding && scriptureGrounding.contextText) {
-    system += "\n\nVERIFIED WEB SOURCE CONTEXT:\n" + scriptureGrounding.contextText +
-      "\n\nUse the verse numbers and wording above as the authority for this passage. Do not invent verses outside this verified range.";
+  /* Static core first (cache-friendly), then only this turn's mode/plan.
+     Stale psyche/intentions are not sent to the model. */
+  let system = SYSTEM_PROMPT_LINES.join("\n") +
+    "\n" + MODE_INSTRUCTIONS[mode] +
+    "\n" + responsePlanInstruction(plan);
+  if (name && name.toLowerCase() !== "beloved") {
+    system += "\nThe user's name is " + name + "; use it only if natural.";
   }
-
+  if (scriptureGrounding && scriptureGrounding.contextText) {
+    system += "\n\nVERIFIED WEB SOURCE CONTEXT (optional evidence; use only if it fits this turn):\n" +
+      scriptureGrounding.contextText +
+      "\nQuote only from this context, exactly as written, and cite only these passages.";
+  }
   const messages = [{ role:"system", content:system }];
-  const history = Array.isArray(payload.history) ? payload.history.slice(-6) : [];
+  const history = Array.isArray(payload.history) ? payload.history.slice(-4) : [];
   history.forEach(function (turn) {
-    const content = sanitizeInput(turn && turn.content, 800);
-    if (!content) return;
+    const content = sanitizeInput(turn && turn.content, 500);
+    if (!content || content === message) return;
     messages.push({ role:turn && turn.role === "user" ? "user" : "assistant", content:content });
   });
-  messages.push({ role:"user", content:sanitizeInput(payload.message, 1500) });
-  return { messages:messages, mode:mode, psyche:psyche };
+  messages.push({ role:"user", content:message });
+  return { messages:messages, mode:mode, psyche:psyche, plan:plan };
 }
 
 function parseModelList(value) {
@@ -586,80 +684,275 @@ function parseModelList(value) {
 }
 
 function modelCandidates(env, quality) {
-  const configured = parseModelList(env.AI_MODELS || "openai/gpt-oss-20b,openai/gpt-oss-120b");
+  /* Groq quality first: stronger 120B, 20B only as fallback.
+     Explicit per-tier lists are respected as operator configuration. */
+  const configured = parseModelList(env.AI_MODELS || "openai/gpt-oss-120b,openai/gpt-oss-20b");
   if (quality === "deep") {
     const deep = parseModelList(env.DEEP_AI_MODELS || "");
     if (deep.length) return deep;
-    const preferred = configured.filter(function(model) { return /120b/i.test(model); });
-    return preferred.concat(configured.filter(function(model) { return !preferred.includes(model); }));
+  } else {
+    const standard = parseModelList(env.STANDARD_AI_MODELS || "");
+    if (standard.length) return standard;
   }
-
-  const standard = parseModelList(env.STANDARD_AI_MODELS || "");
-  if (standard.length) return standard;
-  const lightweight = configured.filter(function(model) { return /(?:^|[-_/])20b(?:$|[-_/])/i.test(model); });
-  const fallback = configured.filter(function(model) { return !lightweight.includes(model); });
-  return lightweight.concat(fallback);
+  const preferred = configured.filter(function(model) { return /120b/i.test(model); });
+  return preferred.concat(configured.filter(function(model) { return !preferred.includes(model); }));
 }
 
-async function groqComplete(messages, env, quality) {
-  const apiKey = env.AI_API_KEY || env.GROQ_API_KEY;
-  if (!apiKey) throw new Error("AI API key is missing");
+function completionSettings(quality) {
+  return quality === "deep"
+    ? { temperature:0.35, max_tokens:560, reasoning_effort:"medium" }
+    : { temperature:0.45, max_tokens:340, reasoning_effort:"low" };
+}
 
+/* ---- Scarce provider pool -----------------------------------------
+   There is no legitimate unlimited free production API. Local is
+   the main brain; this pool only spends capped free/paid capacity
+   on scarce Ask Deeper / limited-taste calls. One key per provider,
+   never multiple accounts/keys to evade a provider limit. Every
+   provider is optional: with no keys/bindings configured the pool
+   is empty and chat falls back locally.
+   Privacy gates: Gemini free tier may use data to improve Google
+   products, and OpenRouter free-model data policies vary, so both
+   are restricted to explicitly non-private/general questions unless
+   an operator deliberately changes that after disclosure/review. */
+const PROVIDER_DAILY_DEFAULTS = Object.freeze({
+  cloudflare:500,   /* ~10k Neurons/day free; conservative request cap */
+  groq:1000,
+  openrouter:40,    /* reported 50/day free; stay under it */
+  gemini:1000,      /* reported higher, but 30/min and privacy-gated */
+  generic:1000
+});
+const PROVIDER_MINUTE_DEFAULTS = Object.freeze({
+  cloudflare:30, groq:20, openrouter:10, gemini:20, generic:20
+});
+const providerUsage = new Map();
+const providerCooldownUntil = new Map();
+
+function providerDefinitions(env) {
+  const genericBase = String(env.AI_BASE_URL || "").trim().replace(/\/+$/, "");
+  return [
+    {
+      id:"cloudflare",
+      configured:Boolean(env.AI && typeof env.AI.run === "function" &&
+        parseModelList(env.CLOUDFLARE_AI_MODELS || "").length),
+      models:parseModelList(env.CLOUDFLARE_AI_MODELS || ""),
+      privacy:"standard"
+    },
+    {
+      id:"groq",
+      configured:Boolean(env.GROQ_API_KEY || (!genericBase && env.AI_API_KEY)),
+      models:null, /* quality-aware via modelCandidates */
+      privacy:"standard"
+    },
+    {
+      id:"generic",
+      configured:Boolean(genericBase && env.AI_API_KEY &&
+        parseModelList(env.AI_MODELS || "").length),
+      models:parseModelList(env.AI_MODELS || ""),
+      baseUrl:genericBase,
+      privacy:"operator-reviewed"
+    },
+    {
+      id:"openrouter",
+      configured:Boolean(env.OPENROUTER_API_KEY &&
+        parseModelList(env.OPENROUTER_MODELS || "").length),
+      models:parseModelList(env.OPENROUTER_MODELS || ""),
+      privacy:"non-private-only"
+    },
+    {
+      id:"gemini",
+      configured:Boolean(env.GEMINI_API_KEY &&
+        parseModelList(env.GEMINI_MODELS || "").length &&
+        String(env.GEMINI_ALLOW_NON_PRIVATE || "").toLowerCase() === "true"),
+      models:parseModelList(env.GEMINI_MODELS || ""),
+      privacy:"non-private-only"
+    }
+  ];
+}
+
+function providerCandidates(env, quality, context) {
+  const ctx = context || {};
+  const definitions = providerDefinitions(env);
+  const byId = new Map(definitions.map(function (item) { return [item.id, item]; }));
+  const explicitOrder = parseModelList(env.AI_PROVIDER_ORDER || "")
+    .map(function (item) { return item.toLowerCase(); })
+    .filter(function (item) { return byId.has(item); });
+  const defaultOrder = (quality === "deep" || ctx.priority === "plus")
+    ? ["groq", "generic", "cloudflare", "openrouter", "gemini"]
+    : ["cloudflare", "groq", "generic", "openrouter", "gemini"];
+  const order = explicitOrder.length ? explicitOrder : defaultOrder;
+  return order
+    .map(function (id) { return byId.get(id); })
+    .filter(function (provider) {
+      if (!provider || !provider.configured) return false;
+      if (provider.privacy === "non-private-only" && !ctx.nonPrivate) return false;
+      if (provider.id === "openrouter" && ctx.nonPrivate !== true &&
+          String(env.OPENROUTER_ALLOW_PRIVATE || "").toLowerCase() !== "true") return false;
+      return true;
+    })
+    .map(function (provider) {
+      return Object.assign({}, provider, {
+        models:provider.id === "groq"
+          ? modelCandidates(env, quality)
+          : provider.models
+      });
+    })
+    .filter(function (provider) { return provider.models && provider.models.length; });
+}
+
+function providerLimit(env, providerId, kind) {
+  const prefix = providerId.toUpperCase();
+  if (kind === "daily") {
+    const configured = Number(env[prefix + "_DAILY_REQUEST_LIMIT"]);
+    return Number.isFinite(configured) && configured >= 0
+      ? configured
+      : PROVIDER_DAILY_DEFAULTS[providerId] || 100;
+  }
+  const configured = Number(env[prefix + "_RATE_LIMIT_PER_MINUTE"]);
+  return Number.isFinite(configured) && configured >= 0
+    ? configured
+    : PROVIDER_MINUTE_DEFAULTS[providerId] || 10;
+}
+
+function reserveProviderCapacity(env, providerId) {
+  const now = Date.now();
+  if ((providerCooldownUntil.get(providerId) || 0) > now) return false;
+  const day = new Date(now).toISOString().slice(0, 10);
+  const key = day + ":" + providerId;
+  const usage = providerUsage.get(key) || { day:0, minute:[] };
+  usage.minute = usage.minute.filter(function (at) { return at > now - 60000; });
+  if (usage.day >= providerLimit(env, providerId, "daily")) return false;
+  if (usage.minute.length >= providerLimit(env, providerId, "minute")) return false;
+  usage.day += 1;
+  usage.minute.push(now);
+  if (providerUsage.size > 64) providerUsage.clear();
+  providerUsage.set(key, usage);
+  return true;
+}
+
+function coolDownProvider(providerId, retryAfterSeconds, env) {
+  const fallback = Math.max(1000, Number(env.PROVIDER_COOLDOWN_MS || 60000) || 60000);
+  const wait = Number.isFinite(retryAfterSeconds) && retryAfterSeconds > 0
+    ? Math.min(retryAfterSeconds * 1000, 3600000)
+    : fallback;
+  providerCooldownUntil.set(providerId, Date.now() + wait);
+}
+
+function providerPoolSummary(env) {
+  return providerDefinitions(env).map(function (provider) {
+    return { id:provider.id, configured:provider.configured, privacy:provider.privacy };
+  });
+}
+
+async function callOpenAiCompatible(provider, model, messages, env, quality, fetchImpl) {
+  const endpoints = {
+    groq:GROQ_CHAT_URL,
+    openrouter:"https://openrouter.ai/api/v1/chat/completions",
+    gemini:"https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+    generic:(provider.baseUrl || "") + "/chat/completions"
+  };
+  const keys = {
+    groq:env.GROQ_API_KEY || env.AI_API_KEY,
+    openrouter:env.OPENROUTER_API_KEY,
+    gemini:env.GEMINI_API_KEY,
+    generic:env.AI_API_KEY
+  };
+  const settings = completionSettings(quality);
+  const body = {
+    model:model,
+    messages:messages,
+    temperature:settings.temperature,
+    max_tokens:settings.max_tokens,
+    stream:false
+  };
+  /* reasoning_effort is a Groq/gpt-oss control; do not send it to
+     providers that may reject unknown fields. */
+  if (provider.id === "groq") body.reasoning_effort = settings.reasoning_effort;
+  const requester = fetchImpl || fetch;
+  const response = await requester(endpoints[provider.id], {
+    method:"POST",
+    headers:{
+      "Authorization":"Bearer " + keys[provider.id],
+      "Content-Type":"application/json"
+    },
+    body:JSON.stringify(body)
+  });
+  if (!response.ok) {
+    const error = new Error(provider.id + " " + model + " returned " + response.status);
+    error.status = response.status;
+    const retryAfter = response.headers && typeof response.headers.get === "function"
+      ? Number(response.headers.get("Retry-After"))
+      : NaN;
+    error.retryAfterSeconds = retryAfter;
+    throw error;
+  }
+  const data = await response.json();
+  const content = data && data.choices && data.choices[0] && data.choices[0].message
+    ? data.choices[0].message.content
+    : "";
+  if (typeof content !== "string" || !content.trim()) {
+    throw new Error(provider.id + " " + model + " returned no content");
+  }
+  return content.trim();
+}
+
+async function callCloudflareWorkersAi(provider, model, messages, env, quality) {
+  const settings = completionSettings(quality);
+  const result = await env.AI.run(model, {
+    messages:messages,
+    temperature:settings.temperature,
+    max_tokens:settings.max_tokens
+  });
+  const content = typeof result === "string"
+    ? result
+    : result && (result.response || result.result || result.text);
+  if (typeof content !== "string" || !content.trim()) {
+    throw new Error("cloudflare " + model + " returned no content");
+  }
+  return content.trim();
+}
+
+async function completeWithProviderPool(messages, env, quality, context, fetchImpl) {
   const requestedQuality = quality || "standard";
+  const candidates = providerCandidates(env, requestedQuality, context || {});
+  if (!candidates.length) {
+    const error = new Error("No cloud provider is configured for this request");
+    error.code = "NO_PROVIDER_CONFIGURED";
+    throw error;
+  }
   let lastError = null;
-
-  for (const model of modelCandidates(env, requestedQuality)) {
-    const maxAttempts = 2;
-
-    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+  for (const provider of candidates) {
+    for (const model of provider.models) {
+      if (!reserveProviderCapacity(env, provider.id)) {
+        lastError = new Error(provider.id + " capacity guardrail reached");
+        continue;
+      }
       try {
-        const response = await fetch(GROQ_CHAT_URL, {
-          method:"POST",
-          headers:{
-            "Authorization":"Bearer " + apiKey,
-            "Content-Type":"application/json"
-          },
-          body:JSON.stringify({
-            model:model,
-            messages:messages,
-            temperature:0.7,
-            max_tokens:requestedQuality === "deep" ? 4096 : 1800,
-            stream:false
-          })
-        });
-
-        if (!response.ok) {
-          lastError = new Error("Groq " + model + " returned " + response.status);
-          const retryable = response.status === 408 || response.status === 409 || response.status === 429 || response.status >= 500;
-          if (retryable && attempt < maxAttempts) {
-            await new Promise(function(resolve) { setTimeout(resolve, 250 * attempt); });
-            continue;
-          }
-          break;
-        }
-
-        const body = await response.json();
-        const content = body && body.choices && body.choices[0] && body.choices[0].message
-          ? body.choices[0].message.content
-          : "";
-        if (typeof content === "string" && content.trim()) return content.trim();
-
-        lastError = new Error("Groq " + model + " returned no content");
-        if (attempt < maxAttempts) {
-          await new Promise(function(resolve) { setTimeout(resolve, 200 * attempt); });
-          continue;
-        }
+        const content = provider.id === "cloudflare"
+          ? await callCloudflareWorkersAi(provider, model, messages, env, requestedQuality)
+          : await callOpenAiCompatible(provider, model, messages, env, requestedQuality, fetchImpl);
+        return { content:content, provider:provider.id, model:model };
       } catch (error) {
         lastError = error;
-        if (attempt < maxAttempts) {
-          await new Promise(function(resolve) { setTimeout(resolve, 250 * attempt); });
-          continue;
+        if (error && error.status === 429) {
+          /* Respect the cap: cool this provider down and try the
+             next distinct provider; never rotate keys/accounts. */
+          coolDownProvider(provider.id, error.retryAfterSeconds, env);
+          break;
         }
+        if (error && [400, 401, 403, 404].includes(error.status)) break;
+        /* Transient 5xx/network: one model fallback, then next provider. */
+        continue;
       }
     }
   }
+  throw lastError || new Error("No configured provider returned a response");
+}
 
-  throw lastError || new Error("No configured AI model returned a response");
+/* Backward-compatible name for existing call sites/tests. */
+async function groqComplete(messages, env, quality, context, fetchImpl) {
+  const result = await completeWithProviderPool(messages, env, quality, context, fetchImpl);
+  return result.content;
 }
 
 function normalizeBibleBook(book) {
@@ -718,16 +1011,24 @@ function referenceExistsInRows(ref, rows) {
   return true;
 }
 
+const webBookRowsCache = new Map();
+
 async function fetchWebBookRows(book, fetchImpl) {
   const slug = BIBLE_BOOK_SLUGS[normalizeBibleBook(book)];
   if (!slug) return null;
+  if (!fetchImpl && webBookRowsCache.has(slug)) return webBookRowsCache.get(slug);
   const requester = fetchImpl || fetch;
   const response = await requester(WEB_BIBLE_SOURCE_BASE + slug + ".json", {
     headers:{ "Accept":"application/json" }
   });
   if (!response || !response.ok) return null;
   const rows = await response.json();
-  return Array.isArray(rows) ? rows : null;
+  const result = Array.isArray(rows) ? rows : null;
+  if (!fetchImpl && result) {
+    if (webBookRowsCache.size >= 12) webBookRowsCache.delete(webBookRowsCache.keys().next().value);
+    webBookRowsCache.set(slug, result);
+  }
+  return result;
 }
 
 function chapterHeaderFromRows(rows, chapter) {
@@ -744,14 +1045,17 @@ function chapterHeaderFromRows(rows, chapter) {
   return "";
 }
 
-function groundingFromRows(ref, rows) {
+function groundingFromRows(ref, rows, options) {
   if (!ref || !Array.isArray(rows)) return null;
   const verses = chapterVerseMap(rows, ref.chapter);
   if (!verses.size || !referenceExistsInRows(ref, rows)) return null;
 
   const verseNumbers = Array.from(verses.keys()).sort(function (a, b) { return a - b; });
   const maxVerse = verseNumbers[verseNumbers.length - 1];
-  const selected = verseNumbers.length <= 40
+  const narrow = Boolean(options && options.narrowContext);
+  const selected = narrow
+    ? verseNumbers.filter(function (verse) { return verse >= ref.startVerse && verse <= ref.endVerse; })
+    : verseNumbers.length <= 40
     ? verseNumbers
     : verseNumbers.filter(function (verse) {
         return verse >= Math.max(1, ref.startVerse - 10) && verse <= Math.min(maxVerse, ref.endVerse + 10);
@@ -773,6 +1077,7 @@ function groundingFromRows(ref, rows) {
 
   return {
     reference:ref,
+    referenceLabel:labelBook + " " + ref.chapter + ":" + ref.startVerse + (ref.endVerse > ref.startVerse ? "-" + ref.endVerse : ""),
     maxVerse:maxVerse,
     sourceHeader:sourceHeader,
     verseText:Array.from(verses.values()).join(" ").trim(),
@@ -781,13 +1086,76 @@ function groundingFromRows(ref, rows) {
   };
 }
 
-async function buildWebGrounding(message, fetchImpl) {
-  const refs = extractBibleReferences(message);
-  if (!refs.length) return null;
-  const ref = refs[0];
+function combineGroundings(passages, topics) {
+  const usable = (passages || []).filter(Boolean);
+  if (!usable.length) return null;
+  if (usable.length === 1 && !topics) return usable[0];
+  return {
+    reference:usable[0].reference,
+    referenceLabel:usable[0].referenceLabel,
+    maxVerse:usable[0].maxVerse,
+    sourceHeader:usable.map(function (item) { return item.sourceHeader || ""; }).filter(Boolean).join(" "),
+    verseText:usable.map(function (item) { return item.targetVerseText || item.verseText || ""; }).join(" ").trim(),
+    targetVerseText:usable[0].targetVerseText || "",
+    contextText:usable.map(function (item) { return item.contextText; }).join("\n\n"),
+    passages:usable,
+    topics:topics || []
+  };
+}
+
+async function groundReferences(referenceLabels, fetchImpl, narrowContext) {
+  const refs = [];
+  (referenceLabels || []).forEach(function (label) {
+    extractBibleReferences(label).forEach(function (ref) { refs.push(ref); });
+  });
+  const passages = await Promise.all(refs.map(async function (ref) {
+    try {
+      const rows = await fetchWebBookRows(ref.book, fetchImpl);
+      return groundingFromRows(ref, rows, { narrowContext:Boolean(narrowContext) });
+    } catch (_) {
+      return null;
+    }
+  }));
+  return passages.filter(Boolean);
+}
+
+async function buildTopicGrounding(message, fetchImpl, maxRefs) {
+  const selection = selectTopicReferences(message, maxRefs || 2);
+  if (!selection.references.length) return null;
+  const passages = await groundReferences(selection.references, fetchImpl, true);
+  if (!passages.length) return null;
+  const combined = combineGroundings(passages, selection.topics);
+  if (combined) {
+    combined.contextText =
+      "Retrieved for this seeker's situation (" +
+      selection.topics.map(function (topic) { return topic.label; }).join(" + ") +
+      "). Quote only from these passages:\n\n" + combined.contextText;
+  }
+  return combined;
+}
+
+async function buildWebGrounding(message, fetchImpl, plan) {
+  const refs = extractBibleReferences(message).slice(0, 3);
+  if (!refs.length) {
+    /* Topic passages are optional evidence, not a forced template:
+       retrieve them only where a verse naturally fits the intent. */
+    const effectivePlan = plan || planResponse(message, "conversation");
+    const verseFits = effectivePlan.deep || effectivePlan.wantsVerse ||
+      effectivePlan.wantsIncident || effectivePlan.wantsPrayer ||
+      ["personal_support", "guidance", "scripture_request"].includes(effectivePlan.intent);
+    if (!verseFits || effectivePlan.namedTraditionalPrayer) return null;
+    try {
+      return await buildTopicGrounding(message, fetchImpl, effectivePlan.deep ? 3 : 2);
+    } catch (_) {
+      return null;
+    }
+  }
   try {
-    const rows = await fetchWebBookRows(ref.book, fetchImpl);
-    return groundingFromRows(ref, rows);
+    const passages = await Promise.all(refs.map(async function (ref) {
+      const rows = await fetchWebBookRows(ref.book, fetchImpl);
+      return groundingFromRows(ref, rows);
+    }));
+    return combineGroundings(passages.filter(Boolean), null);
   } catch (_) {
     return null;
   }
@@ -848,14 +1216,36 @@ function hasAuthorshipOverclaim(text, grounding) {
     /\bDavid\b[^.!?\n]{0,180}\b(?:chose|selected|decided|used\s+this\s+(?:image|picture)|wrote\s+this|composed\s+this)\b/i.test(value);
 }
 
+function referenceWithinPassages(ref, passages) {
+  return (passages || []).some(function (passage) {
+    const base = passage.reference;
+    return base && ref.book === base.book && ref.chapter === base.chapter &&
+      ref.startVerse >= base.startVerse && ref.endVerse <= base.endVerse &&
+      ref.endVerse >= ref.startVerse;
+  });
+}
+
 function findGroundingViolations(reply, message, grounding) {
   const violations = [];
   const text = String(reply || "");
   if (!grounding || !grounding.reference) return violations;
   const base = grounding.reference;
   const allowCrossReferences = userAskedForCrossReferences(message);
+  const passages = Array.isArray(grounding.passages) && grounding.passages.length
+    ? grounding.passages
+    : null;
 
   extractBibleReferences(text).forEach(function (ref) {
+    if (passages) {
+      if (!referenceWithinPassages(ref, passages)) {
+        violations.push(
+          "Unretrieved Scripture reference: " + ref.raw +
+          ". Cite only the verified retrieved passages: " +
+          passages.map(function (item) { return item.referenceLabel; }).join(", ") + "."
+        );
+      }
+      return;
+    }
     if (ref.book === base.book && ref.chapter === base.chapter) {
       if (ref.startVerse < 1 || ref.endVerse > grounding.maxVerse || ref.endVerse < ref.startVerse) {
         violations.push("Impossible verse reference: " + ref.raw + "; verified " + base.book + " " + base.chapter + " ends at verse " + grounding.maxVerse + ".");
@@ -865,9 +1255,9 @@ function findGroundingViolations(reply, message, grounding) {
     }
   });
 
-  const shorthandPattern = /\b(?:vv?|verses?)\.?\s*(\d+)(?:\s*[-–—‑]\s*(\d+))?/gi;
+  const shorthandPattern = passages ? null : /\b(?:vv?|verses?)\.?\s*(\d+)(?:\s*[-–—‑]\s*(\d+))?/gi;
   let shorthand;
-  while ((shorthand = shorthandPattern.exec(text))) {
+  while (shorthandPattern && (shorthand = shorthandPattern.exec(text))) {
     const start = Number(shorthand[1]);
     const end = Number(shorthand[2] || shorthand[1]);
     if (start < 1 || end > grounding.maxVerse || end < start) {
@@ -944,6 +1334,16 @@ function repairRemainingGroundingIssues(text, grounding) {
   let repaired = String(text || "");
   if (!grounding) return repaired;
 
+  if (Array.isArray(grounding.passages) && grounding.passages.length) {
+    extractBibleReferences(repaired).forEach(function (ref) {
+      if (!referenceWithinPassages(ref, grounding.passages)) {
+        repaired = repaired.split("(" + ref.raw + ")").join("");
+        repaired = repaired.split(ref.raw).join("");
+      }
+    });
+    repaired = repaired.replace(/\(\s*\)/g, "");
+  }
+
   const exactTarget = String(grounding.targetVerseText || "").trim();
   findMismatchedWebQuotes(repaired, grounding).forEach(function (quote) {
     if (!quote || !exactTarget) return;
@@ -968,62 +1368,179 @@ function repairRemainingGroundingIssues(text, grounding) {
     .trim();
 }
 
-function buildCorrectionMessages(originalMessages, originalReply, violations, grounding) {
-  const source = grounding && grounding.contextText ? grounding.contextText : "No additional source context available.";
-  return (Array.isArray(originalMessages) ? originalMessages.slice() : []).concat([
-    { role:"assistant", content:String(originalReply || "") },
-    {
-      role:"user",
-      content:[
-        "Revise your immediately previous answer so it is accurate and source-grounded.",
-        "Keep the same user-facing purpose, but fix every listed problem.",
-        "Any Scripture words inside quotation marks must match the supplied WEB wording exactly. If you cannot quote it exactly, paraphrase without quotation marks.",
-        "For Psalm authorship, use the supplied source heading as an attribution. Do not say that David chose an image, wrote from a specific life event, or had a particular intention unless that evidence is supplied.",
-        "Do not add cross-references unless my original question explicitly requested them.",
-        "Do not add Hebrew/Greek/Aramaic lexical claims unless my original question explicitly requested them and verified lexical source material is supplied.",
-        "",
-        "VERIFIED WEB SOURCE:",
-        source,
-        "",
-        "VALIDATION PROBLEMS:",
-        violations.map(function (item) { return "- " + item; }).join("\n"),
-        "",
-        "Return only the corrected answer, including the normal [CARD]...[/CARD] and PSYCHE line."
-      ].join("\n")
-    }
-  ]);
+function wordCountText(text) {
+  const clean = String(text || "").trim();
+  return clean ? clean.split(/\s+/).length : 0;
 }
 
-function cleanCloudReply(rawReply, fallbackPsyche, invalidReferences) {
-  let text = String(rawReply || "")
+function extractCardText(text) {
+  const value = String(text || "");
+  const match = value.match(/\[\s*(?:share\s+)?card\s*\]([\s\S]*?)\[\s*\/\s*(?:share\s+)?card\s*\]/i) ||
+    value.match(/<\s*(?:share\s+)?card\s*>([\s\S]*?)<\s*\/\s*(?:share\s+)?card\s*>/i) ||
+    value.match(/(?:^|\n)\s*(?:\*\*)?(?:share\s+)?card(?:\*\*)?\s*:\s*([^\n]+(?:\n(?!\s*PSYCHE\s*:)[^\n]+)*)/i);
+  return match ? String(match[1] || "").trim() : "";
+}
+
+function stripModelMetadata(text) {
+  return String(text || "")
     .replace(/<think>[\s\S]*?<\/think>/gi, "")
     .replace(/<think>[\s\S]*$/gi, "")
+    .replace(/\[\s*(?:share\s+)?card\s*\][\s\S]*?(?:\[\s*\/\s*(?:share\s+)?card\s*\]|$)/gi, "")
+    .replace(/<\s*(?:share\s+)?card\s*>[\s\S]*?(?:<\s*\/\s*(?:share\s+)?card\s*>|$)/gi, "")
+    .replace(/(?:^|\n)\s*(?:\*\*)?(?:share\s+)?card(?:\*\*)?\s*:[\s\S]*$/i, "")
+    .replace(/^\s*(?:\*\*)?PSYCHE(?:\*\*)?\s*:.*$/gim, "")
+    .replace(/\\n/g, "\n")
     .trim();
+}
 
-  text = stripInvalidCitations(stripKnownInvalidReferences(text, invalidReferences || []));
+function stripHeadingAndListLeaks(text, plan) {
+  const wantsList = Boolean(plan && plan.wantsList);
+  const lines = String(text || "").split("\n").map(function (line) {
+    let value = line.trim();
+    if (/^#{1,6}\s+/.test(value)) return "";
+    if (/^\*\*[^*]{2,70}\*\*:?$/.test(value)) return "";
+    value = value.replace(/^(?:answer|response|prayer|verse|reflection|explanation|teaching)\s*:\s*/i, "");
+    if (!wantsList) {
+      value = value.replace(/^(?:[-*•]|\d+[.)])\s+/, "");
+    }
+    return value;
+  });
+  return lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
 
-  const psycheMatch = text.match(/^\s*PSYCHE\s*:\s*(.+)$/im);
+function normalizeParagraphs(text, plan) {
+  const paragraphs = String(text || "").split(/\n\s*\n/).map(function (item) {
+    return item.replace(/[ \t]+/g, " ").trim();
+  }).filter(Boolean);
+  if (plan && plan.wantsList) return paragraphs.join("\n\n");
+  if (paragraphs.length <= 2) return paragraphs.join("\n\n");
+  return paragraphs[0] + "\n\n" + paragraphs.slice(1).join(" ");
+}
+
+function trimToWordLimit(text, maxWords, plan) {
+  const value = String(text || "").trim();
+  if (wordCountText(value) <= maxWords) return value;
+  /* Never cut an exact named prayer in half; validation sends that
+     case to one correction pass instead. */
+  if (plan && plan.namedTraditionalPrayer) return value;
+  const paragraphs = value.split(/\n\s*\n/);
+  const keptParagraphs = [];
+  let keptWords = 0;
+  for (const paragraph of paragraphs) {
+    const sentences = paragraph.match(/[^.!?]+[.!?]+["'’”)]?|[^.!?]+$/g) || [paragraph];
+    const keptSentences = [];
+    for (const sentence of sentences) {
+      const words = wordCountText(sentence);
+      if (keptWords + words > maxWords) continue;
+      keptSentences.push(sentence.trim());
+      keptWords += words;
+    }
+    if (keptSentences.length) keptParagraphs.push(keptSentences.join(" "));
+    if (keptWords >= maxWords) break;
+  }
+  let trimmed = keptParagraphs.join("\n\n").trim();
+  if (!trimmed || wordCountText(trimmed) < Math.min(35, maxWords)) {
+    trimmed = value.split(/\s+/).slice(0, maxWords).join(" ").replace(/[,;:]+$/, "") + ".";
+  }
+  return normalizeParagraphs(trimmed, plan);
+}
+
+function repairReplyQuality(text, plan, grounding) {
+  const effectivePlan = plan || planResponse("", "conversation");
+  let repaired = stripHeadingAndListLeaks(stripModelMetadata(text), effectivePlan);
+  if (!grounding && !effectivePlan.namedTraditionalPrayer) {
+    /* Unverified Scripture must not be presented as an exact quote. */
+    repaired = repaired.replace(/[“"]([^”"]{12,300})[”"]\s*(\([^)]*(?:\d+:\d+)[^)]*\))/g, "$1 $2");
+  }
+  repaired = normalizeParagraphs(repaired, effectivePlan);
+  repaired = trimToWordLimit(repaired, effectivePlan.maxWords, effectivePlan);
+  return repaired.replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+}
+
+function validateReplyQuality(message, reply, plan, grounding) {
+  const effectivePlan = plan || planResponse(message, "conversation");
+  const text = String(reply || "").trim();
+  const problems = [];
+  const words = wordCountText(text);
+  const minimum = effectivePlan.deep ? 70 : 35;
+  if (words < minimum) problems.push("Answer is too short (" + words + " words); give a complete " + effectivePlan.minWords + "-" + effectivePlan.maxWords + " word answer to the actual request.");
+  if (words > effectivePlan.maxWords + 10) problems.push("Answer is too long (" + words + " words); keep it within " + effectivePlan.minWords + "-" + effectivePlan.maxWords + " words without cutting an exact requested prayer.");
+  const paragraphs = text.split(/\n\s*\n/).filter(Boolean).length;
+  if (!effectivePlan.wantsList && paragraphs > 2) problems.push("Use 1-2 paragraphs, with no headings or lists.");
+  if (!effectivePlan.wantsList && /(?:^|\n)\s*(?:#{1,6}\s|[-*•]\s|\d+[.)]\s)/.test(text)) {
+    problems.push("Remove headings and list formatting; answer in plain paragraphs.");
+  }
+  if (effectivePlan.namedTraditionalPrayer) {
+    const cleanMessage = String(message || "").toLowerCase();
+    const cleanReply = text.toLowerCase();
+    const keyTerms = ["michael", "hail mary", "memorare", "glory be", "guardian angel", "serenity", "jesus prayer", "contrition", "apostles", "nicene", "rosary", "our father", "lord's prayer"];
+    const key = keyTerms.find(function (term) {
+      return cleanMessage.includes(term) || (term === "michael" && cleanMessage.includes("micheal"));
+    });
+    if (key && !cleanReply.includes(key)) {
+      problems.push("Answer the named prayer request directly; the reply does not mention " + key + ".");
+    }
+    if (!/\b(?:tradition|traditional|catholic|orthodox|not (?:a )?(?:verse|in the bible)|wording varies|matthew 6)\b/i.test(text)) {
+      problems.push("Briefly distinguish this traditional prayer from Bible text, or note that wording varies.");
+    }
+    if (/\b(?:samuel|ebenezer|1 samuel 7:12)\b/i.test(text) && !cleanMessage.includes("samuel")) {
+      problems.push("Remove the unrelated Samuel/Ebenezer incident; teach the requested prayer only.");
+    }
+  }
+  if (effectivePlan.wantsVerse && !extractBibleReferences(text).length) {
+    problems.push("The user asked for a verse/passage; include one fitting, verified reference.");
+  }
+  if (effectivePlan.intent === "prayer_request" && !/\b(?:lord|jesus|father|god)\b/i.test(text)) {
+    problems.push("The user asked for prayer; include an actual prayer addressed to God/Jesus.");
+  }
+  return Array.from(new Set(problems));
+}
+
+function buildCorrectionMessages(originalMessages, originalReply, violations, grounding) {
+  const messages = Array.isArray(originalMessages) ? originalMessages : [];
+  const system = messages.find(function (item) { return item.role === "system"; });
+  const lastUser = messages.slice().reverse().find(function (item) { return item.role === "user"; });
+  const needsSource = grounding && grounding.contextText &&
+    (violations || []).some(function (item) { return /quote|reference|authorship|heading|passage|original-language/i.test(item); });
+  const compact = [];
+  if (system) compact.push(system);
+  if (lastUser) compact.push(lastUser);
+  compact.push({ role:"assistant", content:String(originalReply || "") });
+  compact.push({
+    role:"user",
+    content:[
+      "Revise your immediately previous answer so it directly answers my request and fixes every problem below.",
+      "Any Scripture words inside quotation marks must match the supplied WEB wording exactly; otherwise paraphrase without quotation marks.",
+      "For Psalm authorship, use the supplied source heading as an attribution; do not invent authorial intent.",
+      "Do not add cross-references or Hebrew/Greek/Aramaic claims unless I explicitly requested them.",
+      "Never invent or expand a named traditional prayer; distinguish tradition from Bible text.",
+      needsSource ? "\nVERIFIED WEB SOURCE:\n" + grounding.contextText : "",
+      "\nVALIDATION PROBLEMS:",
+      (violations || []).map(function (item) { return "- " + item; }).join("\n"),
+      "\nReturn only the corrected answer in 1-2 paragraphs. No [CARD], PSYCHE, headings or lists unless I asked for a list."
+    ].filter(Boolean).join("\n")
+  });
+  return compact;
+}
+
+function cleanCloudReply(rawReply, fallbackPsyche, invalidReferences, plan) {
+  const rawText = String(rawReply || "");
+  const psycheMatch = rawText.match(/^\s*(?:\*\*)?PSYCHE(?:\*\*)?\s*:\s*(.+)$/im);
   const updatedPsyche = psycheMatch
     ? sanitizeMetadata(psycheMatch[1], 80, fallbackPsyche)
     : fallbackPsyche;
-
-  const cardMatch = text.match(/\[CARD\]([\s\S]*?)\[\/CARD\]/i);
-  let cardText = cardMatch ? cardMatch[1].trim() : "";
+  let cardText = extractCardText(rawText);
+  let text = stripInvalidCitations(
+    stripKnownInvalidReferences(stripModelMetadata(rawText), invalidReferences || [])
+  );
+  text = repairReplyQuality(text, plan || planResponse("", "conversation"), null);
   if (!cardText) {
     const verse = text.match(/“([^”]+)”\s*\(([^)]+)\)/);
     cardText = verse
       ? "“" + verse[1].trim() + "” (" + verse[2].trim() + ")\n\nMay His peace, purpose, and strength guide your steps today."
       : "May the peace of Christ rule in your heart and renew your strength today. (Colossians 3:15)";
   }
-
-  const reply = text
-    .replace(/\[CARD\][\s\S]*?(?:\[\/CARD\]|$)/gi, "")
-    .replace(/^\s*PSYCHE\s*:.*$/gim, "")
-    .replace(/\\n/g, "\n")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
-
-  return { reply:reply, cardText:cardText, updatedPsyche:updatedPsyche };
+  return { reply:text, cardText:cardText, updatedPsyche:updatedPsyche };
 }
 
 function denialPayload(decision, psyche) {
@@ -1034,6 +1551,190 @@ function denialPayload(decision, psyche) {
     return { error:"FAIR_USE_EXHAUSTED", reply:PLUS_FAIR_USE_REPLY, cardText:"", updatedPsyche:psyche };
   }
   return { error:"PAYWALL_EXHAUSTED", reply:PAYWALL_EXHAUSTED_REPLY, cardText:"", updatedPsyche:psyche };
+}
+
+const standardRateBuckets = new Map();
+const standardDailyBuckets = new Map();
+const globalDailyBuckets = new Map();
+
+function requestIp(request) {
+  return request.headers.get("CF-Connecting-IP") ||
+    (request.headers.get("x-forwarded-for") || "").split(",")[0].trim() ||
+    "unknown";
+}
+
+function standardRateLimited(request, env) {
+  const limit = Math.max(1, Number(env.STANDARD_RATE_LIMIT_PER_MINUTE || 12) || 12);
+  const dailyLimit = Math.max(1, Number(env.STANDARD_DAILY_LIMIT_PER_IP || 300) || 300);
+  const ip = requestIp(request);
+  const now = Date.now();
+  const day = new Date(now).toISOString().slice(0, 10);
+  const dailyKey = day + ":" + ip;
+  const dailyCount = standardDailyBuckets.get(dailyKey) || 0;
+  if (dailyCount >= dailyLimit) return true;
+  const windowStart = now - 60000;
+  const bucket = (standardRateBuckets.get(ip) || []).filter(function (at) { return at > windowStart; });
+  if (bucket.length >= limit) {
+    standardRateBuckets.set(ip, bucket);
+    return true;
+  }
+  bucket.push(now);
+  if (standardRateBuckets.size > 5000) standardRateBuckets.clear();
+  if (standardDailyBuckets.size > 5000) standardDailyBuckets.clear();
+  standardRateBuckets.set(ip, bucket);
+  standardDailyBuckets.set(dailyKey, dailyCount + 1);
+  return false;
+}
+
+/* Scarce-cloud guardrails. All counters/queues/cache are in-memory
+   per Worker isolate: they shed load and protect the provider, but
+   are not an exact global billing meter across isolates. Durable
+   per-user Ask Deeper quotas remain in Firestore as before. */
+const freeStandardDailyBuckets = new Map();
+const sharedAnswerCache = new Map();
+const providerCircuit = { failures:0, openUntil:0 };
+const providerQueue = { active:0, plus:[], free:[] };
+
+function reserveCloudDailyBudget(env, tier) {
+  const isPlus = tier === "subscribed" || tier === "pass" || tier === "plus";
+  const poolLimit = isPlus
+    ? Number(env.PLUS_DAILY_CLOUD_LIMIT || 2000) || 2000
+    : Number(env.FREE_DAILY_CLOUD_LIMIT || 200) || 200;
+  const globalLimit = Number(env.GLOBAL_DAILY_CLOUD_LIMIT || 0) || 0;
+  const day = new Date().toISOString().slice(0, 10);
+  const poolKey = day + ":" + (isPlus ? "plus" : "free");
+  const poolCount = globalDailyBuckets.get(poolKey) || 0;
+  const globalCount = globalDailyBuckets.get(day + ":all") || 0;
+  if (poolCount >= poolLimit) return true;
+  if (globalLimit > 0 && globalCount >= globalLimit) return true;
+  if (globalDailyBuckets.size > 8) globalDailyBuckets.clear();
+  globalDailyBuckets.set(poolKey, poolCount + 1);
+  globalDailyBuckets.set(day + ":all", globalCount + 1);
+  return false;
+}
+
+function freeStandardTasteLimited(request, env) {
+  const limit = Math.max(0, Number(env.FREE_STANDARD_DAILY_PER_IP ?? 3) || 0);
+  if (limit === 0) return true;
+  const key = new Date().toISOString().slice(0, 10) + ":" + requestIp(request);
+  const count = freeStandardDailyBuckets.get(key) || 0;
+  if (count >= limit) return true;
+  if (freeStandardDailyBuckets.size > 5000) freeStandardDailyBuckets.clear();
+  freeStandardDailyBuckets.set(key, count + 1);
+  return false;
+}
+
+function sharedCacheKey(payload, message, mode, plan) {
+  if (!plan || !["knowledge_question", "named_traditional_prayer", "scripture_request"].includes(plan.intent)) return "";
+  if (Array.isArray(payload && payload.history) && payload.history.length) return "";
+  const name = sanitizeMetadata(payload && payload.userName, 30, "beloved");
+  if (name && name.toLowerCase() !== "beloved") return "";
+  if (message.length > 300) return "";
+  if (/\b(?:my|i|me|we|our|husband|wife|mother|father|son|daughter|job|rent|debt|hospital)\b/i.test(message) &&
+      plan.intent !== "named_traditional_prayer") return "";
+  if (/[\w.+-]+@[\w-]+\.[\w.]+|\b\d{7,}\b/.test(message)) return "";
+  const normalized = message.toLowerCase().replace(/[^a-z0-9\s'-]/g, " ").replace(/\s+/g, " ").trim();
+  return mode + ":" + plan.intent + ":" + normalized;
+}
+
+function getSharedCachedAnswer(key, env) {
+  if (!key) return null;
+  const hit = sharedAnswerCache.get(key);
+  if (!hit) return null;
+  const ttl = Math.max(60000, Number(env.SHARED_CACHE_TTL_MS || 21600000) || 21600000);
+  if (Date.now() - hit.at > ttl) {
+    sharedAnswerCache.delete(key);
+    return null;
+  }
+  return hit.value;
+}
+
+function setSharedCachedAnswer(key, value) {
+  if (!key || !value || !value.reply) return;
+  if (sharedAnswerCache.size >= 500) {
+    sharedAnswerCache.delete(sharedAnswerCache.keys().next().value);
+  }
+  sharedAnswerCache.set(key, { at:Date.now(), value:value });
+}
+
+function providerCircuitOpen() {
+  return providerCircuit.openUntil > Date.now();
+}
+
+function recordProviderResult(success, env) {
+  if (success) {
+    providerCircuit.failures = 0;
+    providerCircuit.openUntil = 0;
+    return;
+  }
+  providerCircuit.failures += 1;
+  const threshold = Math.max(1, Number(env.CLOUD_CIRCUIT_FAILURE_THRESHOLD || 3) || 3);
+  if (providerCircuit.failures >= threshold) {
+    const cooldown = Math.max(1000, Number(env.CLOUD_CIRCUIT_COOLDOWN_MS || 60000) || 60000);
+    providerCircuit.openUntil = Date.now() + cooldown;
+    providerCircuit.failures = 0;
+  }
+}
+
+function acquireProviderSlot(priority, env) {
+  if (providerCircuitOpen()) return Promise.resolve(null);
+  const maxConcurrent = Math.max(1, Number(env.CLOUD_MAX_CONCURRENCY || 4) || 4);
+  const maxQueue = Math.max(0, Number(env.CLOUD_MAX_QUEUE ?? 24) || 0);
+  const waitMs = Math.max(0, Number(env.CLOUD_QUEUE_WAIT_MS ?? 2500) || 0);
+  const makeRelease = function () {
+    let released = false;
+    return function release() {
+      if (released) return;
+      released = true;
+      providerQueue.active = Math.max(0, providerQueue.active - 1);
+      const next = providerQueue.plus.shift() || providerQueue.free.shift();
+      if (next) {
+        providerQueue.active += 1;
+        next.resolve(makeRelease());
+      }
+    };
+  };
+  if (providerQueue.active < maxConcurrent) {
+    providerQueue.active += 1;
+    return Promise.resolve(makeRelease());
+  }
+  const queued = providerQueue.plus.length + providerQueue.free.length;
+  if (queued >= maxQueue || waitMs === 0) return Promise.resolve(null);
+  return new Promise(function (resolve) {
+    const entry = { resolve:resolve };
+    const queue = priority === "plus" ? providerQueue.plus : providerQueue.free;
+    queue.push(entry);
+    setTimeout(function () {
+      const index = queue.indexOf(entry);
+      if (index !== -1) {
+        queue.splice(index, 1);
+        resolve(null);
+      }
+    }, waitMs);
+  });
+}
+
+function providerGuardrailStats() {
+  return {
+    active:providerQueue.active,
+    queuedPlus:providerQueue.plus.length,
+    queuedFree:providerQueue.free.length,
+    circuitOpen:providerCircuitOpen(),
+    cacheSize:sharedAnswerCache.size
+  };
+}
+
+function resetProviderGuardrailsForTest() {
+  providerQueue.active = 0;
+  providerQueue.plus.length = 0;
+  providerQueue.free.length = 0;
+  providerCircuit.failures = 0;
+  providerCircuit.openUntil = 0;
+  sharedAnswerCache.clear();
+  providerUsage.clear();
+  providerCooldownUntil.clear();
+  globalDailyBuckets.clear();
+  freeStandardDailyBuckets.clear();
 }
 
 async function handleChat(request, env) {
@@ -1066,101 +1767,189 @@ async function handleChat(request, env) {
   }
 
   const isDeep = mode === "study";
+  const plan = planResponse(message, mode);
   const fallbackPsyche = sanitizeMetadata(payload && payload.userPsyche, 80, "A soul seeking peace");
-  let user = null;
-  let decision = null;
-
-  if (isDeep) {
-    try {
-      user = await getVerifiedUser(request, env);
-      decision = await resolveEntitlement(user, request, env);
-    } catch (error) {
-      console.error("Entitlement lookup failed:", error && error.message ? error.message : error);
-      return jsonResponse(request, env, {
-        error:"SERVICE_DEGRADED",
-        degraded:true,
-        reply:DEGRADED_REPLY,
-        cardText:"",
-        updatedPsyche:fallbackPsyche
-      });
-    }
-
-    if (!decision.allowed) {
-      return jsonResponse(request, env, denialPayload(decision, fallbackPsyche));
-    }
-  }
-
-  const scriptureGrounding = await buildWebGrounding(message);
-  const built = buildMessages(Object.assign({}, payload, { message:message, mode:mode }), scriptureGrounding);
-  let rawReply;
-  try {
-    rawReply = await groqComplete(built.messages, env, isDeep ? "deep" : "standard");
-  } catch (error) {
-    console.error((isDeep ? "Ask Deeper" : "Standard conversation") + " provider failed:", error && error.message ? error.message : error);
+  const degraded = function (reply) {
     return jsonResponse(request, env, {
       error:"SERVICE_DEGRADED",
       degraded:true,
-      reply:isDeep ? DEGRADED_REPLY : "The conversational service is temporarily unavailable. You can still use local prayer, Bible, journeys, journal, and Lay It Down on this device.",
+      localFallback:true,
+      reply:reply || DEGRADED_REPLY,
       cardText:"",
-      updatedPsyche:built.psyche
+      updatedPsyche:fallbackPsyche
     });
-  }
-
-  let validationProblems = findGroundingViolations(rawReply, message, scriptureGrounding);
-  let invalidReferences = await invalidWebReferences(rawReply);
-  invalidReferences.forEach(function (reference) {
-    validationProblems.push("Reference does not exist in the verified WEB dataset: " + reference + ".");
-  });
-  validationProblems = Array.from(new Set(validationProblems));
-
-  if (validationProblems.length) {
-    try {
-      rawReply = await groqComplete(
-        buildCorrectionMessages(built.messages, rawReply, validationProblems, scriptureGrounding),
-        env,
-        isDeep ? "deep" : "standard"
-      );
-      const remainingGroundingProblems = findGroundingViolations(rawReply, message, scriptureGrounding);
-      if (remainingGroundingProblems.length) {
-        rawReply = repairRemainingGroundingIssues(rawReply, scriptureGrounding);
-      }
-      invalidReferences = await invalidWebReferences(rawReply);
-    } catch (error) {
-      console.warn((isDeep ? "Ask Deeper" : "Standard conversation") + " correction pass failed:", error && error.message ? error.message : error);
-    }
-  }
-
-  if (isDeep) {
-    try {
-      await consumeEntitlement(user, decision, env);
-    } catch (error) {
-      console.error("Quota consumption failed:", error && error.message ? error.message : error);
-      return jsonResponse(request, env, {
-        error:"SERVICE_DEGRADED",
-        degraded:true,
-        reply:DEGRADED_REPLY,
-        cardText:"",
-        updatedPsyche:built.psyche
-      });
-    }
-  }
-
-  const cleaned = cleanCloudReply(rawReply, built.psyche, invalidReferences);
-  const responsePayload = {
-    reply:cleaned.reply,
-    cardText:cleaned.cardText,
-    updatedPsyche:cleaned.updatedPsyche,
-    mode:mode,
-    intelligence:isDeep ? "ask-deeper" : "standard"
   };
 
-  if (isDeep) {
-    responsePayload.remainingCredits = decision.tier === "free"
-      ? Math.max(0, Number(decision.remaining || 0) - 1)
-      : Number(decision.remaining || 0);
+  /* Shared non-private answers first: a crowd asking the same Bible
+     question consumes no provider capacity and no Ask Deeper quota. */
+  const cacheKey = sharedCacheKey(payload, message, mode, plan);
+  const cached = getSharedCachedAnswer(cacheKey, env);
+  if (cached) {
+    return jsonResponse(request, env, Object.assign({}, cached, {
+      cached:true,
+      updatedPsyche:fallbackPsyche
+    }));
   }
 
-  return jsonResponse(request, env, responsePayload);
+  if (!isDeep && standardRateLimited(request, env)) {
+    return jsonResponse(request, env, {
+      error:"RATE_LIMITED",
+      degraded:true,
+      localFallback:true,
+      reply:"Cloud chat is busy right now. Please pause for a moment; local prayer, Bible, journeys, and Lay It Down still work on this device.",
+      cardText:"",
+      updatedPsyche:fallbackPsyche
+    }, 429);
+  }
+
+  let user = null;
+  let decision = null;
+  let tier = "guest";
+  try {
+    user = await getVerifiedUser(request, env);
+    if (isDeep) {
+      decision = await resolveEntitlement(user, request, env);
+      tier = decision.tier;
+      if (!decision.allowed) {
+        return jsonResponse(request, env, denialPayload(decision, fallbackPsyche));
+      }
+    } else if (user && user.uid) {
+      decision = await resolveEntitlement(user, request, env);
+      tier = decision.tier;
+    }
+  } catch (error) {
+    console.error("Entitlement lookup failed:", error && error.message ? error.message : error);
+    return degraded();
+  }
+
+  const isPlus = tier === "subscribed" || tier === "pass";
+  /* Acquire queue capacity before spending taste/daily budget, so a
+     shed request does not burn scarce allowance it never used. */
+  const releaseProviderSlot = await acquireProviderSlot(isPlus ? "plus" : "free", env);
+  if (!releaseProviderSlot) {
+    return degraded("Cloud chat is busy right now, so 1into1 is continuing locally on this device.");
+  }
+  if (!isDeep && !isPlus && freeStandardTasteLimited(request, env)) {
+    releaseProviderSlot();
+    return degraded("Today's free cloud taste is used. Local chat, prayer, Bible, journeys, and Lay It Down remain unlimited on this device.");
+  }
+  if (reserveCloudDailyBudget(env, tier)) {
+    releaseProviderSlot();
+    return degraded(isPlus
+      ? "Ask Deeper is at today's cloud capacity. Local prayer, Bible, journeys, journal, and Lay It Down remain available."
+      : "Today's free cloud capacity is used. Local chat, prayer, Bible, journeys, and Lay It Down remain unlimited on this device.");
+  }
+
+  try {
+    const scriptureGrounding = await buildWebGrounding(message, undefined, plan);
+    const built = buildMessages(
+      Object.assign({}, payload, { message:message, mode:mode }),
+      scriptureGrounding
+    );
+    let rawReply;
+    let providerUsed = "";
+    const providerContext = {
+      priority:isPlus ? "plus" : "free",
+      nonPrivate:Boolean(cacheKey)
+    };
+    try {
+      const completion = await completeWithProviderPool(
+        built.messages, env, isDeep ? "deep" : "standard", providerContext);
+      rawReply = completion.content;
+      providerUsed = completion.provider;
+      recordProviderResult(true, env);
+    } catch (error) {
+      recordProviderResult(false, env);
+      console.error((isDeep ? "Ask Deeper" : "Standard conversation") + " provider failed:",
+        error && error.message ? error.message : error);
+      return degraded(isDeep ? DEGRADED_REPLY
+        : "The cloud service is temporarily unavailable. Local chat, prayer, Bible, journeys, journal, and Lay It Down still work on this device.");
+    }
+
+    /* Deterministic repair first; a second provider call happens
+       only for problems repair cannot fix. Invalid references are
+       stripped, not sent back for an expensive rewrite. */
+    rawReply = repairReplyQuality(
+      repairRemainingGroundingIssues(stripModelMetadata(rawReply), scriptureGrounding),
+      plan,
+      scriptureGrounding
+    );
+    let invalidReferences = await invalidWebReferences(rawReply);
+    let validationProblems = findGroundingViolations(rawReply, message, scriptureGrounding)
+      .concat(validateReplyQuality(message, rawReply, plan, scriptureGrounding));
+    validationProblems = Array.from(new Set(validationProblems));
+
+    if (validationProblems.length) {
+      try {
+        const correctedCompletion = await completeWithProviderPool(
+          buildCorrectionMessages(built.messages, rawReply, validationProblems, scriptureGrounding),
+          env,
+          isDeep ? "deep" : "standard",
+          providerContext
+        );
+        const corrected = correctedCompletion.content;
+        providerUsed = correctedCompletion.provider;
+        recordProviderResult(true, env);
+        rawReply = repairReplyQuality(
+          repairRemainingGroundingIssues(stripModelMetadata(corrected), scriptureGrounding),
+          plan,
+          scriptureGrounding
+        );
+        invalidReferences = await invalidWebReferences(rawReply);
+      } catch (error) {
+        recordProviderResult(false, env);
+        console.warn((isDeep ? "Ask Deeper" : "Standard conversation") + " correction pass failed:",
+          error && error.message ? error.message : error);
+      }
+    }
+
+    if (isDeep) {
+      try {
+        await consumeEntitlement(user, decision, env);
+      } catch (error) {
+        console.error("Quota consumption failed:", error && error.message ? error.message : error);
+        return degraded();
+      }
+    }
+
+    const cleaned = cleanCloudReply(rawReply, built.psyche, invalidReferences, plan);
+    const responsePayload = {
+      reply:cleaned.reply,
+      cardText:cleaned.cardText,
+      updatedPsyche:cleaned.updatedPsyche,
+      mode:mode,
+      intent:plan.intent,
+      intelligence:isDeep ? "ask-deeper" : "standard",
+      priority:isPlus ? "plus" : "free-taste",
+      provider:providerUsed,
+      cached:false,
+      scriptureRefs:scriptureGrounding && Array.isArray(scriptureGrounding.passages)
+        ? scriptureGrounding.passages.map(function (item) { return item.referenceLabel; })
+        : scriptureGrounding && scriptureGrounding.referenceLabel
+        ? [scriptureGrounding.referenceLabel]
+        : [],
+      topics:scriptureGrounding && Array.isArray(scriptureGrounding.topics)
+        ? scriptureGrounding.topics.map(function (topic) { return topic.id; })
+        : []
+    };
+    if (isDeep) {
+      responsePayload.remainingCredits = decision.tier === "free"
+        ? Math.max(0, Number(decision.remaining || 0) - 1)
+        : Number(decision.remaining || 0);
+    }
+    setSharedCachedAnswer(cacheKey, {
+      reply:responsePayload.reply,
+      cardText:responsePayload.cardText,
+      mode:mode,
+      intent:plan.intent,
+      intelligence:responsePayload.intelligence,
+      scriptureRefs:responsePayload.scriptureRefs,
+      topics:responsePayload.topics
+    });
+    return jsonResponse(request, env, responsePayload);
+  } finally {
+    releaseProviderSlot();
+  }
 }
 
 async function entitlementPayload(request, env) {
@@ -1294,9 +2083,10 @@ function health(env) {
   return {
     status:"active",
     service:"1into1 with Jesus Cloudflare API",
-    version:"5.0.0",
-    cloud_provider:"groq-fetch",
-    cloud_configured:Boolean(env.AI_API_KEY || env.GROQ_API_KEY),
+    version:"5.1.0",
+    cloud_provider:"scarce-provider-pool",
+    cloud_configured:providerPoolSummary(env).some(function (item) { return item.configured; }),
+    providers:providerPoolSummary(env),
     db_connected:Boolean(env.FIREBASE_SERVICE_ACCOUNT && env.FIREBASE_PROJECT_ID)
   };
 }
@@ -1304,19 +2094,22 @@ function health(env) {
 function readiness(env) {
   const checks = {
     database:Boolean(env.FIREBASE_SERVICE_ACCOUNT && env.FIREBASE_PROJECT_ID),
-    cloud_ai:Boolean(env.AI_API_KEY || env.GROQ_API_KEY),
+    cloud_ai:providerPoolSummary(env).some(function (item) { return item.configured; }),
     lemon_webhook_secret:Boolean(env.LEMON_WEBHOOK_SECRET),
     guest_hash_salt:Boolean(env.GUEST_HASH_SALT),
     production_www_origin:allowedOrigins(env).has("https://www.1into1.com"),
     production_apex_origin:allowedOrigins(env).has("https://1into1.com"),
-    cloudflare_preview_origin:allowedOrigins(env).has("https://oneintoone-jesus.aniketw3699.workers.dev")
+    cloudflare_preview_origin:allowedOrigins(env).has("https://oneintoone-jesus.aniketw3699.workers.dev"),
+    jesus_subdomain_origin:allowedOrigins(env).has("https://jesus.1into1.com"),
+    vercel_origin:allowedOrigins(env).has("https://jesus-talk-dusky.vercel.app")
   };
   return {
     status:Object.values(checks).every(Boolean) ? "ready" : "degraded",
     checks:checks,
-    cloud_provider:"groq-fetch",
+    cloud_provider:"scarce-provider-pool",
+    providers:providerPoolSummary(env),
     service:"1into1 with Jesus Cloudflare API",
-    version:"5.0.0"
+    version:"5.1.0"
   };
 }
 
@@ -1326,6 +2119,25 @@ export const __test = {
   selectedMode:selectedMode,
   buildMessages:buildMessages,
   modelCandidates:modelCandidates,
+  completionSettings:completionSettings,
+  planResponse:planResponse,
+  allowedOrigins:allowedOrigins,
+  providerDefinitions:providerDefinitions,
+  providerCandidates:providerCandidates,
+  providerPoolSummary:providerPoolSummary,
+  completeWithProviderPool:completeWithProviderPool,
+  reserveProviderCapacity:reserveProviderCapacity,
+  sharedCacheKey:sharedCacheKey,
+  getSharedCachedAnswer:getSharedCachedAnswer,
+  setSharedCachedAnswer:setSharedCachedAnswer,
+  reserveCloudDailyBudget:reserveCloudDailyBudget,
+  freeStandardTasteLimited:freeStandardTasteLimited,
+  acquireProviderSlot:acquireProviderSlot,
+  providerGuardrailStats:providerGuardrailStats,
+  resetProviderGuardrailsForTest:resetProviderGuardrailsForTest,
+  validateReplyQuality:validateReplyQuality,
+  repairReplyQuality:repairReplyQuality,
+  stripModelMetadata:stripModelMetadata,
   normalizeBibleBook:normalizeBibleBook,
   extractBibleReferences:extractBibleReferences,
   verseRefExists:verseRefExists,
@@ -1334,6 +2146,11 @@ export const __test = {
   chapterHeaderFromRows:chapterHeaderFromRows,
   groundingFromRows:groundingFromRows,
   buildWebGrounding:buildWebGrounding,
+  buildTopicGrounding:buildTopicGrounding,
+  scoreScriptureTopics:scoreScriptureTopics,
+  selectTopicReferences:selectTopicReferences,
+  referenceWithinPassages:referenceWithinPassages,
+  standardRateLimited:standardRateLimited,
   userAskedForCrossReferences:userAskedForCrossReferences,
   userAskedForOriginalLanguage:userAskedForOriginalLanguage,
   normalizeQuotedText:normalizeQuotedText,
