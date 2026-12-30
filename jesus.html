@@ -73,7 +73,8 @@
   <script defer src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
-  <script defer src="https://jesus-chat-bd89f.firebaseapp.com/__/firebase/init.js"></script>
+  <script defer src="https://jesus-chat-c1ad4.firebaseapp.com/__/firebase/init.js"></script>
+  <script defer src="/firebase-config.js"></script>
 
   <style>
     :root {
@@ -1339,7 +1340,9 @@
       <div style="background:#f8f6f1;border:1px solid var(--gold-border);border-radius:16px;padding:13px 14px;margin-bottom:12px;">
         <div style="font-weight:800;color:var(--gold-deep);margin-bottom:5px;">FREE FOREVER · $0</div>
         <div style="font-size:12px;line-height:1.55;color:var(--text-muted);">
-          Unlimited local prayer, Holy Bible, Scripture search, Lay It Down, guided journeys, journal, loved-one prayers, and 5 daily Ask Deeper questions after sign-in. No account is required for the core local experience.
+          Unlimited local prayer, Holy Bible, Scripture search, Lay It Down, guided journeys, journal and loved-one prayers — free, no account required.
+          Ask Deeper (cloud Bible study) is separate: 1 free question as a guest, then 5 free questions per day after sign-in, renewing daily.
+          Plus raises that Ask Deeper allowance for normal personal use (fair-use anti-abuse limit applies; it is not a limit on local prayer).
         </div>
       </div>
 
@@ -1349,8 +1352,10 @@
         <span class="holy-cross-icon" style="filter: brightness(2); margin-right: 4px;">✝</span> Continue to Secure Checkout
       </button>
 
-      <p class="billing-trust-caption">
-        🔒 Secure 256-bit encrypted checkout via Lemon Squeezy • Cancel anytime
+      <p class="billing-trust-caption" id="billingTermsCaption">
+        🔒 Secure checkout via Lemon Squeezy · Prices in USD; taxes may be added at checkout where applicable ·
+        Monthly renews at $2.99/month and Annual renews at $19.99/year until cancelled · Cancel anytime in Lemon Squeezy ·
+        No free trial is included unless the checkout page itself says so · <a href="refund.html" style="color:inherit;">14-day refund policy</a>
       </p>
     </div>
   </div>
@@ -1369,7 +1374,7 @@
         ...(BILLING_CONFIG.plusMonthly || {}),
         id: (BILLING_CONFIG.plusMonthly && BILLING_CONFIG.plusMonthly.id) || "plus_monthly",
         name: (BILLING_CONFIG.plusMonthly && BILLING_CONFIG.plusMonthly.name) || "1into1 Plus Monthly",
-        desc: "Ask Deeper cloud reasoning for normal personal use. Unlimited local prayer remains free; fair-use limits protect the cloud service from automated abuse.",
+        desc: "Billed monthly, renews automatically until cancelled. Ask Deeper cloud Bible study for normal personal use. Unlimited local prayer remains free either way.",
         price: (BILLING_CONFIG.plusMonthly && BILLING_CONFIG.plusMonthly.price) || "$2.99",
         subPrice: (BILLING_CONFIG.plusMonthly && BILLING_CONFIG.plusMonthly.subPrice) || "per month",
         checkoutUrl: (BILLING_CONFIG.plusMonthly && BILLING_CONFIG.plusMonthly.checkoutUrl) || "",
@@ -1379,7 +1384,7 @@
         ...(BILLING_CONFIG.plusAnnual || {}),
         id: (BILLING_CONFIG.plusAnnual && BILLING_CONFIG.plusAnnual.id) || "plus_annual",
         name: (BILLING_CONFIG.plusAnnual && BILLING_CONFIG.plusAnnual.name) || "1into1 Plus Annual",
-        desc: "Ask Deeper cloud reasoning for normal personal use at the lowest effective monthly price, plus future Plus features. Fair-use limits apply to cloud requests.",
+        desc: "Billed once a year, renews automatically until cancelled. Same Ask Deeper allowance as Monthly at the lowest effective monthly price.",
         price: (BILLING_CONFIG.plusAnnual && BILLING_CONFIG.plusAnnual.price) || "$19.99",
         subPrice: (BILLING_CONFIG.plusAnnual && BILLING_CONFIG.plusAnnual.subPrice) || "$1.67/month equivalent · billed yearly",
         checkoutUrl: (BILLING_CONFIG.plusAnnual && BILLING_CONFIG.plusAnnual.checkoutUrl) || "",
@@ -1444,7 +1449,8 @@
       return GREETING_VERSE_POOL[nextIdx];
     }
 
-    let selectedPlanBaseUrl = LEMON_SQUEEZY_PLANS.find(p => p.featured)?.checkoutUrl || LEMON_SQUEEZY_PLANS[0].checkoutUrl;
+    let selectedPlanId = "plus_monthly";
+    let selectedPlanBaseUrl = (LEMON_SQUEEZY_PLANS.find(p => p.id === selectedPlanId) || LEMON_SQUEEZY_PLANS[0]).checkoutUrl;
     let currentUser = null;
     let currentUserName = "beloved";
     let userCredits = 5;
@@ -1467,6 +1473,36 @@
     let quizBurden = localStorage.getItem("jesus_quiz_burden") || "Financial Pressure & Uncertainty";
     let quizTime = localStorage.getItem("jesus_quiz_time") || "late night racing thoughts";
     let quizNeed = localStorage.getItem("jesus_quiz_need") || "Peace & Stillness";
+
+
+    /* MODAL MANAGER — exactly one modal open at a time. Auto prompts
+       (quiz/blessing) must never stack over a modal the user opened. */
+    const MODAL_IDS = ["journeysModal","stillnessModal","intercessoryModal","confessionalModal","privacyModal","blessingModal","journalModal","privateSyncModal","shareCardModal","plansModal"];
+    function modalElement(id) { return document.getElementById(id); }
+    function isModalOpen(id) { const el = modalElement(id); return Boolean(el && el.style.display === "flex"); }
+    function anyModalOpen() { return MODAL_IDS.some(isModalOpen); }
+    function closeAllModals(exceptId) {
+      MODAL_IDS.forEach(function(id) {
+        if (id === exceptId) return;
+        const el = modalElement(id);
+        if (el) el.style.display = "none";
+      });
+    }
+    function openModal(id) {
+      closeAllModals(id);
+      const el = modalElement(id);
+      if (el) { el.style.display = "flex"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); }
+      return el;
+    }
+    function closeModal(id) { const el = modalElement(id); if (el) el.style.display = "none"; }
+    document.addEventListener("keydown", function(event) {
+      if (event.key !== "Escape") return;
+      const openId = MODAL_IDS.find(isModalOpen);
+      if (!openId) return;
+      if (openId === "blessingModal") closeBlessingModal();
+      else if (openId === "confessionalModal") closeConfessionalModal();
+      else closeModal(openId);
+    });
 
     function trackSanctuaryEvent(eventName, params = {}) {
       if (typeof gtag === 'function') {
@@ -1506,9 +1542,7 @@
         : `jesus_blessing_seen_guest_${slotKey}`;
 
       if (!localStorage.getItem(storageKey) || force) {
-        const isBusy = (shareCardModal && shareCardModal.style.display === "flex") ||
-                       (confessionalModal && confessionalModal.style.display === "flex");
-        if (!isBusy) {
+        if (!anyModalOpen() && !sessionStorage.getItem("jesus_blessing_dismissed")) {
           openTimeAwareBlessingModal(false);
           localStorage.setItem(storageKey, "true");
         }
@@ -1579,12 +1613,15 @@
 
       if (!currentUser) {
         const guestUsed = localStorage.getItem("jesus_guest_interaction_used");
-        badge.textContent = guestUsed ? "✨ Sign in · 5 Ask Deeper/day" : "✨ 1 Ask Deeper free";
+        badge.textContent = guestUsed
+          ? "✨ Local prayer free · Sign in for 5 Ask Deeper/day"
+          : "✨ 1 free Ask Deeper · local prayer unlimited";
       } else if (isSubscribed) {
-        badge.textContent = "✦ Plus · Ask Deeper included";
+        badge.textContent = "✦ Plus · Ask Deeper included (fair use)";
       } else {
-        badge.textContent = `✨ ${userCredits} Ask Deeper today`;
+        badge.textContent = `✨ ${Math.max(0, userCredits)} of 5 Ask Deeper left today`;
       }
+      badge.title = "Local prayer, Bible, journeys and journal are free without limit. Ask Deeper is the cloud Bible-study path: 1 free question as guest, 5 per day signed in, more with Plus.";
     }
 
     function handleCreditPillAction() {
@@ -1842,7 +1879,7 @@
     }
 
     /* STILLNESS & DYNAMIC WORDLESS PRAYER */
-    function openStillnessModal() { stopAllAudio(); stillnessModal.style.display = "flex"; }
+    function openStillnessModal() { stopAllAudio(); openModal("stillnessModal"); }
     function closeStillnessModal() { stillnessModal.style.display = "none"; }
 
     function prayWordlessSigh() {
@@ -1901,7 +1938,7 @@
     function openJourneysModal() {
       stopAllAudio();
       refreshJourneyProgress();
-      journeysModal.style.display = "flex";
+      openModal("journeysModal");
     }
 
     function closeJourneysModal() { journeysModal.style.display = "none"; }
@@ -1940,7 +1977,7 @@
       stopAllAudio();
       document.getElementById("lovedOneName").value = "";
       document.getElementById("lovedOneNote").value = "";
-      intercessoryModal.style.display = "flex";
+      openModal("intercessoryModal");
       setTimeout(() => document.getElementById("lovedOneName").focus(), 150);
     }
     function closeIntercessoryModal() { intercessoryModal.style.display = "none"; }
@@ -2140,7 +2177,7 @@
           </div>
         `).join('');
       }
-      journalModal.style.display = "flex";
+      openModal("journalModal");
     }
     function closeJournalModal() { journalModal.style.display = "none"; }
 
@@ -2202,7 +2239,7 @@
         : "No automatic sync. You decide when to back up or restore."
       );
 
-      document.getElementById("privateSyncModal").style.display = "flex";
+      openModal("privateSyncModal");
     }
 
     function applyLaunchFeatureGates() {
@@ -2505,7 +2542,7 @@
       surrenderBtn.disabled = false;
       surrenderBtn.onclick = executeSacredSurrender;
       surrenderBtn.innerHTML = '<span class="holy-cross-icon" style="filter: brightness(2);">✝</span> Lay It Down';
-      confessionalModal.style.display = "flex";
+      openModal("confessionalModal");
       setTimeout(() => confessionInput.focus(), 150);
     }
 
@@ -2620,7 +2657,7 @@
           `).join('')}
         </div>
       `;
-      blessingModal.style.display = "flex";
+      openModal("blessingModal");
     }
 
     function selectQuizBurden(val) {
@@ -2721,7 +2758,7 @@
       `;
 
       area.innerHTML = html;
-      blessingModal.style.display = "flex";
+      openModal("blessingModal");
     }
 
     /* 2. "1 FREE BLESSING" CARD FOR GUESTS */
@@ -2746,7 +2783,7 @@
       `;
 
       area.innerHTML = html;
-      blessingModal.style.display = "flex";
+      openModal("blessingModal");
     }
 
     /* 3. TIME-SLOT BLESSING CARDS */
@@ -2792,6 +2829,7 @@
     }
 
     function openTimeAwareBlessingModal(isManual = false) {
+      if (isManual) sessionStorage.removeItem("jesus_blessing_dismissed");
       stopAllAudio();
       const slotData = getAccurateTimeSlotData();
 
@@ -2811,12 +2849,20 @@
         </div>
       `;
 
-      blessingModal.style.display = "flex";
+      openModal("blessingModal");
     }
 
-    function closeBlessingModal() { 
-      blessingModal.style.display = "none"; 
+    function closeBlessingModal() {
+      blessingModal.style.display = "none";
+      sessionStorage.setItem("jesus_blessing_dismissed", "true");
+      if (!localStorage.getItem("jesus_quiz_completed")) {
+        localStorage.setItem("jesus_quiz_dismissed_at", String(Date.now()));
+      }
       stopAllAudio();
+    }
+    function quizRecentlyDismissed() {
+      const dismissedAt = parseInt(localStorage.getItem("jesus_quiz_dismissed_at") || "0", 10);
+      return dismissedAt > 0 && (Date.now() - dismissedAt) < 7 * 24 * 60 * 60 * 1000;
     }
     
     function enterSanctuaryFromBlessing() { 
@@ -2876,8 +2922,12 @@
       btn.disabled = !ready;
       btn.style.opacity = ready ? "1" : "0.58";
       btn.style.cursor = ready ? "pointer" : "not-allowed";
+      const selectedPlan = LEMON_SQUEEZY_PLANS.find(plan => plan.id === selectedPlanId);
+      const priceLabel = selectedPlan
+        ? selectedPlan.price + (selectedPlan.id === "plus_annual" ? "/year" : "/month")
+        : "";
       btn.innerHTML = ready
-        ? '<span class="holy-cross-icon" style="filter:brightness(2);margin-right:4px;">✝</span> Continue to Secure Checkout'
+        ? '<span class="holy-cross-icon" style="filter:brightness(2);margin-right:4px;">✝</span> Continue to Secure Checkout · ' + priceLabel
         : (FEATURE_FLAGS.plusCheckoutEnabled
           ? 'Checkout configuration unavailable'
           : 'Plus checkout coming soon');
@@ -2885,7 +2935,7 @@
 
     function renderPlans() {
       plansContainer.innerHTML = LEMON_SQUEEZY_PLANS.map((plan) => `
-        <div class="plan-box ${plan.featured ? 'selected' : ''}" data-plan-id="${plan.id}">
+        <div class="plan-box ${plan.id === selectedPlanId ? 'selected' : ''}" data-plan-id="${plan.id}" role="radio" aria-checked="${plan.id === selectedPlanId}">
           ${plan.ribbon ? `<div class="featured-ribbon ${plan.isPopular ? 'flicker-popular' : ''}">${plan.ribbon}</div>` : ''}
           <div class="plan-left-wrap">
             <div class="plan-radio-circle"><div class="plan-radio-dot"></div></div>
@@ -2908,14 +2958,16 @@
         });
       });
 
-      const featuredPlan = LEMON_SQUEEZY_PLANS.find(plan => plan.featured) || LEMON_SQUEEZY_PLANS[0];
-      selectedPlanBaseUrl = featuredPlan ? featuredPlan.checkoutUrl : "";
+      const selectedPlan = LEMON_SQUEEZY_PLANS.find(plan => plan.id === selectedPlanId) || LEMON_SQUEEZY_PLANS[0];
+      selectedPlanBaseUrl = selectedPlan ? selectedPlan.checkoutUrl : "";
       updateCheckoutButton();
     }
 
     function selectPlan(element, url) {
-      document.querySelectorAll('.plan-box').forEach(el => el.classList.remove('selected'));
+      document.querySelectorAll('.plan-box').forEach(el => { el.classList.remove('selected'); el.setAttribute("aria-checked", "false"); });
       element.classList.add('selected');
+      element.setAttribute("aria-checked", "true");
+      selectedPlanId = element.dataset.planId || selectedPlanId;
       selectedPlanBaseUrl = url || "";
       updateCheckoutButton();
     }
@@ -2941,7 +2993,7 @@
     function openPlansModal() {
       stopAllAudio();
       renderPlans();
-      plansModal.style.display = "flex";
+      openModal("plansModal");
     }
     function closePlansModal() { plansModal.style.display = "none"; }
 
@@ -3060,7 +3112,26 @@
       }
     }
 
-    function answerWithPrivateLocalMode(text, recipient = '', reason = 'offline', turnMode = 'comfort') {
+    async function enrichReplyWithExactVerse(reply, refs) {
+      const bible = window.ONEINTOONE_BIBLE;
+      if (!bible || typeof bible.getReference !== "function" || !Array.isArray(refs) || !refs.length) return reply;
+      try {
+        const hit = await Promise.race([
+          bible.getReference(String(refs[0]).replace(/[\u2013\u2014]/g, "-")),
+          new Promise(function(resolve) { setTimeout(function() { resolve(null); }, 2500); })
+        ]);
+        if (!hit || !hit.text) return reply;
+        const quoted = "\u201C" + hit.text.trim() + "\u201D (" + refs[0] + ", WEB)";
+        if (/Scripture anchors:/.test(reply)) {
+          return reply.replace(/Scripture anchors:.*/, quoted + "\n\nMore Scripture: " + refs.join(" \u00B7 "));
+        }
+        return reply + "\n\n" + quoted;
+      } catch (_) {
+        return reply;
+      }
+    }
+
+    async function answerWithPrivateLocalMode(text, recipient = '', reason = 'offline', turnMode = 'comfort') {
       const engine = window.OneIntoOneOffline;
       let experience = null;
       if (engine && typeof engine.buildExperience === 'function') {
@@ -3071,6 +3142,8 @@
         : engine && typeof engine.buildResponse === 'function'
         ? engine.buildResponse(text, turnMode)
         : 'You are offline. Your journal, prayer history, surrender space and cached pages are still available. Reconnect for open-ended conversation or Ask Deeper.';
+
+      reply = await enrichReplyWithExactVerse(reply, experience && experience.scriptureRefs);
 
       if (reason === 'network-fallback') {
         reply = 'The cloud conversation path is unavailable right now, so 1into1 is continuing on this device.\n\n' + reply;
@@ -3223,6 +3296,12 @@
           return;
         }
 
+        if (data.error === "RATE_LIMITED") {
+          const handled = await answerWithDeviceKnowledge(text, turnRecipient);
+          if (!handled) answerWithPrivateLocalMode(text, turnRecipient, 'network-fallback', turnMode);
+          return;
+        }
+
         if (data.error === "FAIR_USE_EXHAUSTED") {
           appendBotBubble(data.reply, turnRecipient, data.cardText || "");
           return;
@@ -3338,7 +3417,7 @@
         ? `† A BLESSING FOR ${recipient.toUpperCase()} †` 
         : `† WORDS OF PEACE †`;
       
-      shareCardModal.style.display = "flex";
+      openModal("shareCardModal");
     }
     function closeShareModal() { shareCardModal.style.display = "none"; }
 
@@ -3534,7 +3613,7 @@
         btn.disabled = false;
         btn.textContent = "Continue to Secure Sign In";
       }
-      privacyModal.style.display = "flex";
+      openModal("privacyModal");
     }
 
     function closePrivacyModal() { privacyModal.style.display = "none"; }
@@ -3720,7 +3799,7 @@
             updateCreditUI();
             updateAuthDiscoveryUI();
 
-            if (!quizDone && !pendingBiblePrompt) {
+            if (!quizDone && !pendingBiblePrompt && !quizRecentlyDismissed() && !anyModalOpen()) {
               startOnboardingQuiz();
             } else if (!pendingBiblePrompt) {
               checkAndTriggerTimeSlotBlessing(false);
@@ -3750,7 +3829,7 @@
           pendingBibleMode = null;
           if (modeToUse) setPastoralMode(modeToUse);
           sendQuickPrompt(promptToSent);
-        } else if (!quizDone) {
+        } else if (!quizDone && !quizRecentlyDismissed() && !anyModalOpen()) {
           startOnboardingQuiz();
         }
       }

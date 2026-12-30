@@ -251,14 +251,22 @@
     saveMemory(memory);
   }
 
-  function scriptureLine(analysis) {
-    const refs = [].concat(analysis.primary.verses || []);
-    if (analysis.secondary && Array.isArray(analysis.secondary.verses)) {
-      for (const ref of analysis.secondary.verses) {
-        if (!refs.includes(ref)) refs.push(ref);
-      }
+  function scriptureRefs(analysis) {
+    const primary = [].concat(analysis.primary.verses || []);
+    const secondary = analysis.secondary && Array.isArray(analysis.secondary.verses)
+      ? analysis.secondary.verses : [];
+    const refs = [];
+    for (let i = 0; refs.length < 3; i += 1) {
+      let added = false;
+      if (primary[i] && !refs.includes(primary[i])) { refs.push(primary[i]); added = true; }
+      if (refs.length < 3 && secondary[i] && !refs.includes(secondary[i])) { refs.push(secondary[i]); added = true; }
+      if (!added) break;
     }
-    return refs.slice(0, 3).join(" · ");
+    return refs;
+  }
+
+  function scriptureLine(analysis) {
+    return scriptureRefs(analysis).join(" · ");
   }
 
   function modeHeading(mode) {
@@ -313,6 +321,14 @@
       ];
     }
 
+    if (analysis.secondary && mode !== "study") {
+      const secondaryReflection = pick(analysis.secondary.reflections, seed, 5);
+      if (secondaryReflection) {
+        paragraphs.splice(Math.min(3, paragraphs.length), 0,
+          "This also touches " + String(analysis.secondary.label || "another part of life").toLowerCase() + ". " + secondaryReflection);
+      }
+    }
+
     if (continuity) paragraphs.splice(Math.min(3, paragraphs.length), 0, continuity);
 
     if (analysis.intensity === "high" && mode !== "study") {
@@ -333,7 +349,7 @@
         confidence:analysis.confidence,
         needs:analysis.needs
       },
-      scriptureRefs:[].concat(topic.verses || []).slice(0, 3),
+      scriptureRefs:scriptureRefs(analysis),
       journey:topic.journey || "",
       privacy:"local"
     };

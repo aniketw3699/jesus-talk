@@ -71,7 +71,7 @@
   }
 
   function parseReference(reference) {
-    const match = String(reference || "").trim().match(/^(.+?)\s+(\d+):(\d+)(?:-(\d+))?$/);
+    const match = String(reference || "").trim().replace(/[\u2013\u2014]/g, "-").match(/^(.+?)\s+(\d+):(\d+)(?:-(\d+))?$/);
     if (!match) return null;
     const book = normalizeBookName(match[1]);
     if (!getBook(book)) return null;
