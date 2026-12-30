@@ -754,12 +754,18 @@
         border-bottom:1px solid rgba(143,101,28,.16);
       }
       .nav-scroll-strip { display:none; }
-      .header-titles { text-align:left; padding-right:90px; position:relative; }
+      .header-titles { text-align:left; padding-right:178px; position:relative; }
       .title-main { font-size:18px; letter-spacing:0; line-height:1.1; }
       .subtitle-grace { font-size:10.5px; margin-top:3px; max-width:260px; }
       .connection-status { font-size:9px; padding:2px 7px; }
       .mobile-header-actions {
         display:flex; position:absolute; top:max(9px,env(safe-area-inset-top)); right:12px; gap:6px; z-index:3;
+      }
+      .mobile-plans-btn {
+        height:36px; padding:0 11px; border-radius:999px; border:1.5px solid rgba(217,4,41,.4);
+        background:#fff; color:var(--text-main); font-family:'Plus Jakarta Sans',sans-serif;
+        font-size:11px; font-weight:800; cursor:pointer; white-space:nowrap;
+        box-shadow:0 2px 8px rgba(217,4,41,.14);
       }
       .mobile-icon-btn {
         width:36px; height:36px; border-radius:50%; border:1px solid rgba(143,101,28,.25);
@@ -874,6 +880,9 @@
     <header class="sacred-header">
       <div class="nav-scroll-strip">
         <button class="credit-pill action-btn" id="creditBadge" onclick="handleCreditPillAction()" style="visibility:hidden;">✨ Ask Deeper</button>
+        <button class="action-btn plans-btn" type="button" onclick="openPlansModal()" aria-label="Plans and pricing: Plus $2.99 per month or $19.99 per year">
+          <span class="holy-cross-icon">✝</span> Plans · $2.99
+        </button>
         <button class="action-btn music-toggle-btn" id="musicToggleBtn" onclick="toggleMusicSetting()">🎵 Music: ON</button>
         <button class="action-btn" onclick="openStillnessModal()">🕊️ Can't Pray?</button>
         <button class="action-btn" onclick="openJourneysModal()">📜 Journeys</button>
@@ -882,14 +891,12 @@
         <button class="action-btn" onclick="openIntercessoryModal()">🙏 Pray for Others</button>
         <button class="action-btn" onclick="window.location.href='bible.html'">📖 Holy Bible</button>
         <button class="action-btn" onclick="window.location.href='prayer-guides.html'">📚 Prayer Guides</button>
-        <button class="action-btn plans-btn" onclick="openPlansModal()">
-          <span class="holy-cross-icon">✝</span> Plus
-        </button>
         <button class="action-btn" onclick="openJournalModal()">📜 Journal</button>
         <button class="action-btn" onclick="startNewPrayer(true)">🕊️ New Prayer</button>
         <button class="action-btn auth-btn" id="authBtn" onclick="handleAuthAction()">Account</button>
       </div>
       <div class="mobile-header-actions" aria-label="Quick actions">
+        <button class="mobile-plans-btn" type="button" onclick="openPlansModal()" aria-label="Plans and pricing: Plus $2.99 per month or $19.99 per year">Plans $2.99</button>
         <button class="mobile-icon-btn" type="button" onclick="openConfessionalModal()" aria-label="Lay it down">✝</button>
         <button class="mobile-icon-btn" type="button" onclick="handleAuthAction()" aria-label="Account">👤</button>
       </div>
@@ -1333,8 +1340,8 @@
     <div class="modal-card">
       <button class="modal-close" onclick="closePlansModal()">✕</button>
       <div class="modal-header">
-        <h3 class="modal-title">1INTO1 PLUS</h3>
-        <p class="modal-desc">Unlimited local prayer stays free. Plus adds Ask Deeper cloud reasoning for normal personal use.</p>
+        <h3 class="modal-title">PLANS &amp; PRICING</h3>
+        <p class="modal-desc">Unlimited local prayer stays free. Plus is $2.99/month or $19.99/year and adds Ask Deeper cloud reasoning for normal personal use.</p>
       </div>
 
       <div style="background:#f8f6f1;border:1px solid var(--gold-border);border-radius:16px;padding:13px 14px;margin-bottom:12px;">
@@ -1346,7 +1353,10 @@
         </div>
       </div>
 
-      <div class="plans-grid" id="plansContainer"></div>
+      <div class="plans-grid" id="plansContainer">
+        <div class="plan-box selected"><div class="plan-left-wrap"><div class="plan-info"><h4>1into1 Plus Monthly</h4><p>Billed monthly, renews automatically until cancelled.</p></div></div><div class="plan-price"><div class="amount">$2.99</div><span class="sub-amount">per month</span></div></div>
+        <div class="plan-box"><div class="featured-ribbon flicker-popular">★ BEST VALUE</div><div class="plan-left-wrap"><div class="plan-info"><h4>1into1 Plus Annual<span class="save-tag-pill popular-pill">SAVE 44%</span></h4><p>Billed once a year, renews automatically until cancelled.</p></div></div><div class="plan-price"><div class="amount">$19.99</div><span class="sub-amount">$1.67/month equivalent · billed $19.99 yearly</span></div></div>
+      </div>
 
       <button class="billing-checkout-btn" id="billingCheckoutBtn" onclick="executeCheckout()">
         <span class="holy-cross-icon" style="filter: brightness(2); margin-right: 4px;">✝</span> Continue to Secure Checkout
@@ -1503,6 +1513,35 @@
       else if (openId === "confessionalModal") closeConfessionalModal();
       else closeModal(openId);
     });
+
+    /* ONBOARDING DELAY — the quiz/blessing must not interrupt arrival.
+       It waits, and is cancelled entirely once the user starts chatting. */
+    const ONBOARDING_DELAY_MS = 20000;
+    let onboardingTimer = null;
+    let userHasStartedChatting = false;
+    function cancelOnboardingPrompt() {
+      userHasStartedChatting = true;
+      if (onboardingTimer) { clearTimeout(onboardingTimer); onboardingTimer = null; }
+    }
+    function scheduleOnboardingQuiz(delayMs = ONBOARDING_DELAY_MS) {
+      if (userHasStartedChatting || onboardingTimer) return;
+      if (localStorage.getItem("jesus_quiz_completed") || quizRecentlyDismissed()) return;
+      onboardingTimer = setTimeout(function() {
+        onboardingTimer = null;
+        if (userHasStartedChatting || document.hidden) return;
+        if (localStorage.getItem("jesus_quiz_completed") || quizRecentlyDismissed()) return;
+        if (anyModalOpen()) { scheduleOnboardingQuiz(15000); return; }
+        startOnboardingQuiz();
+      }, delayMs);
+    }
+    function scheduleAutoBlessing(delayMs = ONBOARDING_DELAY_MS) {
+      if (userHasStartedChatting || onboardingTimer) return;
+      onboardingTimer = setTimeout(function() {
+        onboardingTimer = null;
+        if (userHasStartedChatting || document.hidden || anyModalOpen()) return;
+        checkAndTriggerTimeSlotBlessing(false);
+      }, delayMs);
+    }
 
     function trackSanctuaryEvent(eventName, params = {}) {
       if (typeof gtag === 'function') {
@@ -3177,6 +3216,7 @@
       if (e) e.preventDefault();
       const text = messageInput.value.trim();
       if (!text) return;
+      cancelOnboardingPrompt();
       hideMobileHome();
 
       const turnRecipient = currentIntercessoryRecipient;
@@ -3784,7 +3824,7 @@
             await syncAccountEntitlements(user);
 
             if (!pendingBiblePrompt) {
-              checkAndTriggerTimeSlotBlessing(false);
+              scheduleAutoBlessing();
             }
           } else {
             currentUser = null;
@@ -3797,10 +3837,10 @@
             updateCreditUI();
             updateAuthDiscoveryUI();
 
-            if (!quizDone && !pendingBiblePrompt && !quizRecentlyDismissed() && !anyModalOpen()) {
-              startOnboardingQuiz();
+            if (!quizDone && !pendingBiblePrompt) {
+              scheduleOnboardingQuiz();
             } else if (!pendingBiblePrompt) {
-              checkAndTriggerTimeSlotBlessing(false);
+              scheduleAutoBlessing();
             }
           }
 
@@ -3827,8 +3867,8 @@
           pendingBibleMode = null;
           if (modeToUse) setPastoralMode(modeToUse);
           sendQuickPrompt(promptToSent);
-        } else if (!quizDone && !quizRecentlyDismissed() && !anyModalOpen()) {
-          startOnboardingQuiz();
+        } else if (!quizDone) {
+          scheduleOnboardingQuiz();
         }
       }
 

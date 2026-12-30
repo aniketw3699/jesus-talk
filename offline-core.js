@@ -197,6 +197,16 @@
     return reply;
   }
 
+  /* Explicit intent outranks incidental context: "forgive my wife
+     after our fight" is about forgiveness, not generic relationships;
+     "grateful for my job" is gratitude, not work pressure. */
+  const INTENT_BOOSTS = [
+    { id:"guilt_forgiveness", boost:7,
+      pattern:/\b(forgiv\w*|pardon\w*|reconcile|reconciliation|let go of (the )?(hurt|offense|resentment|bitterness))\b/ },
+    { id:"gratitude", boost:7,
+      pattern:/\b(thank\w*|grateful|gratitude|thanksgiving|praise|praising|rejoice|rejoicing)\b/ }
+  ];
+
   function scoreTopics(clean) {
     if (!DATA || !Array.isArray(DATA.topics)) return [];
     return DATA.topics
@@ -208,6 +218,12 @@
             const weight = normalize(term).includes(" ") ? 3 : 1;
             score += weight;
             matched.push(term);
+          }
+        }
+        for (const intent of INTENT_BOOSTS) {
+          if (intent.id === topic.id && intent.pattern.test(clean)) {
+            score += intent.boost;
+            matched.push("intent:" + intent.id);
           }
         }
         return { topic: topic, score: score, matched: matched };
@@ -265,6 +281,42 @@
     const secondary = scored[1] && secondScore >= Math.max(1, firstScore * 0.55)
       ? scored[1].topic
       : null;
+    /* Forgiving someone who hurt you is not the same need as guilt
+       over your own sin. Route it to its own subtopic so the reply
+       speaks about releasing hurt, mercy and boundaries — not about
+       confessing what the user did. */
+    let primaryTopic = primary;
+    const forgivingOthers = /\bforgiv\w*\b/.test(clean) &&
+      !/\b(forgive me|forgive myself|guilty|guilt|ashamed|shame|regret|i sinned|my sin|what i did|messed up)\b/.test(clean);
+    if (forgivingOthers && primary.id === "guilt_forgiveness") {
+      primaryTopic = {
+        id:"forgiving_others",
+        label:"Forgiveness & releasing hurt",
+        verses:["Colossians 3:13","Ephesians 4:32","Matthew 6:14–15","Luke 23:34"],
+        need:["release","mercy","boundaries"],
+        acknowledgements:[
+          "Forgiving someone who hurt you is rarely a single feeling; it is often a decision you return to as the hurt resurfaces.",
+          "You can name what was done to you honestly and still choose not to let revenge or bitterness govern you.",
+          "Forgiveness does not mean pretending it did not matter, and it does not automatically restore trust or access."
+        ],
+        reflections:[
+          "Separate forgiveness from reconciliation: forgiveness releases the debt in your heart; reconciliation also needs truth, repentance and rebuilt trust over time.",
+          "A boundary can stand beside forgiveness. You may forgive a person and still limit contact, access or confidence until change is proven.",
+          "When the memory returns, treat it as a moment to renew the release rather than proof that you never forgave."
+        ],
+        prayers:[
+          "God, You know how this hurt me. Give me grace to forgive as You forgave me, without denying the truth or surrendering healthy boundaries.",
+          "Father, loosen bitterness from my heart. Help me release revenge into Your hands and choose mercy without pretending I was not wounded.",
+          "God, teach me to forgive the person who hurt me. Heal what their actions damaged, and give me wisdom about trust, distance and repair."
+        ],
+        steps:[
+          "Name the hurt and the person plainly in prayer, then say what you are choosing to release.",
+          "Decide separately whether reconciliation is possible, and what evidence of change trust would require.",
+          "If contact is unsafe or repeatedly harmful, keep a clear boundary and seek support from a trusted person."
+        ],
+        journey:"forgiveness"
+      };
+    }
     const emotion = detectEmotion(clean);
     const intensity = detectIntensity(clean);
     const confidence = scored.length ? Math.min(1, firstScore / 4) : 0.15;
@@ -272,13 +324,13 @@
     return {
       safety:safety,
       clean:clean,
-      primary:primary,
+      primary:primaryTopic,
       secondary:secondary,
       emotion:emotion.id,
       intensity:intensity.level,
       confidence:confidence,
       matchedTerms:scored[0] ? scored[0].matched : [],
-      needs:[].concat(primary.need || [])
+      needs:[].concat(primaryTopic.need || [])
     };
   }
 
@@ -297,6 +349,8 @@
       nt:{ref:"Luke 15:11–32",who:"the prodigal son",story:"The father in Jesus' parable watched the road, ran to his returning son, and restored him before the apology was finished — while also going out gently to the angry elder brother."}},
     guilt_forgiveness:{ot:{ref:"2 Samuel 12; Psalm 51",who:"David",story:"When Nathan confronted David, David did not hide behind his crown. He confessed plainly and prayed for a clean heart; forgiveness came with real consequences, but also with restoration."},
       nt:{ref:"John 21:15–19",who:"Peter restored",story:"Peter denied Jesus three times, yet after the resurrection Jesus asked him three times, 'Do you love me?' and gave him work to do again. Failure was answered with restoration, not rejection."}},
+    forgiving_others:{ot:{ref:"Genesis 50:15–21",who:"Joseph forgiving his brothers",story:"Joseph's brothers had sold him into slavery, yet when they feared his revenge he wept and said, 'You intended to harm me, but God intended it for good.' He forgave without calling the evil good."},
+      nt:{ref:"Luke 23:34",who:"Jesus on the cross",story:"While He was being crucified, Jesus prayed, 'Father, forgive them, for they do not know what they are doing.' Forgiveness was spoken from inside the wound, not after it stopped hurting."}},
     loneliness:{ot:{ref:"Genesis 16:7–13",who:"Hagar",story:"Hagar, alone and driven into the desert, was found by God's messenger beside a spring. She named God 'the God who sees me' — she was unseen by people, but not unseen by God."},
       nt:{ref:"Luke 19:1–10",who:"Zacchaeus",story:"Zacchaeus was isolated by his own choices and climbed a tree just to see Jesus. Jesus called him by name and went to his house; belonging began with being noticed and welcomed."}},
     health:{ot:{ref:"2 Kings 20:1–7",who:"Hezekiah",story:"King Hezekiah, told he would die, turned his face to the wall and prayed with tears. God heard, added years to his life, and still used ordinary means — a poultice of figs — alongside the miracle."},
@@ -371,6 +425,8 @@
     "Psalm 100:4":"entering God's gates with thanksgiving",
     "James 1:17":"every good and perfect gift coming from above",
     "Philippians 4:4":"rejoicing in the Lord always",
+    "Matthew 6:14–15":"forgiving others as your heavenly Father forgives you",
+    "Luke 23:34":"Jesus praying, 'Father, forgive them,' from the cross",
     "Psalm 55:22":"casting your burden on the LORD, who will sustain you"
   };
 
@@ -402,6 +458,11 @@
       {ref:"Jonah 3:1–3",who:"Jonah's second chance",story:"After running from God and being swallowed by a fish, Jonah heard the same call a second time: 'Go to Nineveh.' God reissued the assignment instead of discarding the man."},
       {ref:"John 8:2–11",who:"the woman brought to Jesus",story:"Dragged before Jesus by accusers, the woman heard neither condemnation nor permission: 'Neither do I condemn you. Go, and sin no more.' Grace and change were spoken together."},
       {ref:"Luke 18:9–14",who:"the tax collector",story:"The tax collector would not even look up, but prayed, 'God, have mercy on me, a sinner' — and Jesus said he went home justified, unlike the proud Pharisee."}],
+    forgiving_others:[
+      {ref:"Genesis 33:1–11",who:"Jacob and Esau",story:"Jacob dreaded meeting Esau, whom he had wronged years before. He prayed, sent gifts ahead and bowed low — and Esau ran to embrace him. Reconciliation took humility, time and a prepared heart."},
+      {ref:"1 Samuel 24:1–15",who:"David sparing Saul",story:"David had Saul at his mercy in a cave and refused to kill the king who hunted him. He left vengeance with God and let Saul walk out alive."},
+      {ref:"Acts 7:59–60",who:"Stephen forgiving his killers",story:"As stones struck him, Stephen prayed, 'Lord, do not hold this sin against them.' His forgiveness did not deny the wrong; it refused to answer it with hatred."},
+      {ref:"Philemon 1",who:"Philemon and Onesimus",story:"Paul asked Philemon to receive back his runaway slave Onesimus 'no longer as a slave, but as a dear brother' — forgiveness that cost pride, money and status."}],
     loneliness:[
       {ref:"Jeremiah 38:1–13",who:"Jeremiah in the cistern",story:"Jeremiah was lowered into a muddy cistern and left to die for speaking truth. God sent Ebed-Melech, an outsider, to pull him out with ropes and old rags."},
       {ref:"Genesis 40:23–41:1",who:"Joseph forgotten in prison",story:"Joseph helped the cupbearer, asked to be remembered, and was forgotten for two full years. Being forgotten by people did not mean being forgotten by God."},
@@ -461,6 +522,7 @@
     grief:[["Psalm 30:5","weeping staying for the night, but joy coming in the morning"],["Lamentations 3:22–24","great faithfulness and mercies that never end"],["2 Corinthians 1:3–4","the God of all comfort comforting us so we can comfort others"],["Romans 12:15","weeping with those who weep"],["Psalm 42:11","preaching hope to your own downcast soul"],["John 14:1–3","Jesus preparing a place and promising to come again"],["1 Thessalonians 4:13–14","grieving with hope because Jesus died and rose again"],["Isaiah 53:3–4","a Saviour acquainted with grief, carrying our sorrows"]],
     relationships:[["Romans 12:18","living at peace with everyone as far as it depends on you"],["Matthew 5:23–24","reconciling with your brother before offering your gift"],["Proverbs 27:17","iron sharpening iron, one person sharpening another"],["Ecclesiastes 4:9–10","two being better than one, lifting each other when they fall"],["Galatians 6:2","carrying one another's burdens and fulfilling Christ's law"],["1 Corinthians 13:4–7","love that is patient, kind and keeps no record of wrongs"],["Micah 6:8","doing justice, loving mercy and walking humbly with God"],["Hebrews 12:14","making every effort to live in peace with everyone"]],
     guilt_forgiveness:[["Isaiah 1:18","scarlet sins made white as snow"],["Psalm 32:5","confessing transgression and finding forgiveness"],["Micah 7:18–19","God delighting in mercy and casting sins into the sea"],["Luke 15:7","heaven rejoicing over one sinner who repents"],["Romans 5:8","God demonstrating love while we were still sinners"],["2 Corinthians 7:10","godly sorrow bringing repentance that leads to life"],["Psalm 103:12","transgressions removed as far as east from west"],["Hebrews 10:22","drawing near with a sincere heart and cleansed conscience"]],
+    forgiving_others:[["Genesis 50:20","Joseph telling his brothers that God turned intended harm toward good"],["Romans 12:19","leaving vengeance to God instead of repaying evil"],["Matthew 5:44","loving your enemies and praying for those who persecute you"],["Luke 17:3–4","forgiving a brother who repents, again and again"],["Mark 11:25","forgiving others when you stand praying"],["Hebrews 12:15","watching that no root of bitterness grows up and defiles many"],["1 Peter 3:9","not repaying evil with evil, but blessing instead"],["Proverbs 19:11","overlooking an offence as wisdom and glory"]],
     loneliness:[["Deuteronomy 31:6","being strong and courageous because God goes with you"],["Psalm 139:7–10","nowhere you can flee from God's presence; His hand holds you"],["Isaiah 43:1–2","being called by name and passing through waters with God"],["Matthew 28:20","Jesus with you always, to the end of the age"],["Psalm 27:10","the LORD receiving you even if father and mother forsake you"],["John 14:18","Jesus promising, 'I will not leave you as orphans'"],["Romans 8:35–39","no trouble or hardship separating you from Christ's love"],["Genesis 28:15","God promising, 'I am with you and will watch over you'"]],
     health:[["Psalm 103:2–3","the LORD who forgives sins and heals diseases"],["Isaiah 40:29–31","strength renewed for those who wait on the LORD"],["Psalm 6:2","asking the LORD for mercy in weakness and troubled bones"],["Romans 8:26","the Spirit interceding with groanings when words fail"],["2 Corinthians 12:9","grace sufficient and power perfected in weakness"],["Psalm 73:26","God as strength of your heart when flesh fails"],["Matthew 9:12","Jesus coming for the sick, not the healthy"],["Jeremiah 17:14","praying, 'Heal me, LORD, and I will be healed'"]],
     sleep:[["Psalm 3:5","lying down, sleeping and waking because the LORD sustains you"],["Psalm 127:2","God granting sleep to those He loves"],["Isaiah 26:3","perfect peace for the mind stayed on God"],["Psalm 91:1–6","resting in the shadow of the Almighty, unafraid of night terrors"],["Psalm 63:6–7","remembering God through the night watches, helped by His wings"],["John 14:27","Christ's peace given, hearts not troubled or afraid"],["Psalm 121:3–4","the Keeper of Israel neither slumbering nor sleeping"],["Proverbs 3:21–24","sound wisdom making sleep sweet and unafraid"]],
@@ -752,6 +814,7 @@
     grief:["comfort me in the waves of grief as they come","be near in the empty places this loss has left","give me people who will sit with me, not rush me","hold my memories with tenderness","carry me through the ordinary days that hurt most","keep hope of resurrection alive in my sorrow"],
     relationships:["give me words that are true and gentle","show me my part, and give me courage to own it","soften hearts — mine first","teach me to listen before I defend","make a way for reconciliation where it is possible","guard this relationship from pride and old wounds"],
     guilt_forgiveness:["forgive me and cleanse my conscience","give me courage to confess and make repair where I can","silence the accuser with Your finished work","create in me a clean heart and renew a right spirit","teach me to receive grace instead of punishing myself","turn this failure into humility, not hiding"],
+    forgiving_others:["help me forgive the person who hurt me, as You forgave me","loosen bitterness and resentment from my heart","teach me mercy without denying the truth","give me wisdom about boundaries, trust and repair","heal the wound their actions left in me","keep revenge out of my hands and in Yours"],
     loneliness:["remind me that I am seen and known by You","bring the right people into my life in Your time","fill the quiet rooms with Your presence","give me courage to reach out instead of withdrawing","heal the places where rejection taught me to hide","set me in a family of faith where I belong"],
     health:["touch the body that needs healing with Your mercy","guide the doctors and every treatment decision","give strength for today and rest for tonight","calm the fear that comes with waiting for answers","sustain those who are caring and being cared for","be my strength when my body feels weak"],
     sleep:["quiet my mind and let my body rest","take the worries I keep rehearsing tonight","guard my sleep and my dreams","teach me to leave tomorrow with You","renew my strength while I sleep","let Your peace settle over this room"],

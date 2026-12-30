@@ -116,7 +116,7 @@
     ),
     topic(
       "guilt_forgiveness","Guilt, regret & forgiveness",
-      ["guilt","guilty","ashamed","shame","sin","sinned","failed","failure","regret","forgive me","forgiveness","mistake","messed up","wrong thing"],
+      ["guilt","guilty","ashamed","shame","sin","sinned","failed","failure","regret","forgive","forgiving","forgiven","forgive me","forgive myself","forgiveness","pardon","reconcile","reconciliation","hurt me","who hurt me","let go of the hurt","mistake","messed up","wrong thing"],
       ["1 John 1:9","Psalm 51:10","Romans 8:1","Ephesians 4:32"],
       ["confession","repair","grace"],
       [
@@ -351,7 +351,7 @@
     ),
     topic(
       "gratitude","Gratitude & thanksgiving",
-      ["thankful","grateful","gratitude","blessed","good news","answered prayer","celebrate","happy","joy"],
+      ["thankful","grateful","gratitude","thank","thanks","thanksgiving","thank god","thank you god","give thanks","praise","praising","worship","blessing","blessings","blessed","good news","answered prayer","celebrate","happy","joy","joyful","rejoice"],
       ["1 Thessalonians 5:18","Psalm 100:4","James 1:17","Philippians 4:4"],
       ["gratitude","joy","generosity"],
       [
@@ -385,7 +385,7 @@
     loneliness:["lonely","alone","isolated","abandoned"],
     confusion:["confused","uncertain","dont know","don't know","lost","direction"],
     hope:["hope","hopeful","better","trust"],
-    gratitude:["grateful","thankful","blessed","joy","happy"]
+    gratitude:["grateful","thankful","thank","thanks","praise","blessed","blessing","joy","happy"]
   };
 
   const intensityTerms = {
