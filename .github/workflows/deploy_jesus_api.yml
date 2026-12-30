@@ -1,0 +1,36 @@
+name: Deploy Jesus Chat API Worker
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "cloudflare-api-worker/**"
+      - ".github/workflows/deploy_jesus_api.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jesus-chat-api-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Test Worker
+        run: node cloudflare-api-worker/test.mjs
+      - name: Deploy API Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@4.141.0 deploy --config cloudflare-api-worker/wrangler.jsonc
