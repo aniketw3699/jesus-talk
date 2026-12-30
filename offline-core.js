@@ -750,7 +750,12 @@
         "You deserve safety and support; please reach a trusted person today."] },
     { id:"deep_grief_reunion", label:"Grief & reunion in heaven",
       refs:["1 Thessalonians 4:13–18","1 Corinthians 15:42–49","Revelation 21:4","John 11:25–26"],
-      pattern:/\b(see|meet|reunite\w*|recognize|recognise|know) (him|her|them|my|again)\b.*\b(heaven|again|eternity)\b|\b(reunion in heaven|recognize each other in heaven|see my (mother|father|mom|dad|wife|husband|son|daughter|child|brother|sister) again|will i see .* again)\b/,
+      pattern:/\b(see|meet|reunite\w*|recognize|recognise|know) (him|her|them|my|again)\b.*\b(heaven|again|eternity)\b|\b(reunion in heaven|recognize each other in heaven|see my (mother|father|mom|dad|wife|husband|son|daughter|child|brother|sister) again|will i see .* again)\b|\b(my )?(mother|father|mom|dad|wife|husband|son|daughter|child|brother|sister|loved one) (died|passed away)\b.{0,80}\b(pray\w*|angry|anger|god|heal\w*|faith)\b|\b(angry|anger) (at|with) god\b.{0,60}\b(died|death|grief|lost|mother|father|wife|husband|child)\b|\b(unanswered|not answered)\b.{0,40}\b(healing|prayer)\b.{0,60}\b(died|death|mother|father|wife|husband|child|grief)\b|\b(can'?t|cannot|unable to) pray\b.{0,60}\b(died|death|grief|mother|father|wife|husband|child)\b/,
+      focus:[
+        { pattern:/\b(angry|anger|unanswered|not answered|can'?t pray|cannot pray|died despite|prayed.*died|healing prayer)\b/,
+          indices:[6, 0, 3], conciseIndices:[6],
+          openings:["Your anger and unanswered prayer belong in this grief, not hidden from God.",
+            "I will not rush you past the prayer that was not answered as you begged."] }],
       openings:[
         "That longing is love, and Scripture does not mock it.",
         "Grief asks exactly this question, and the Bible answers with hope, not a map.",
@@ -761,8 +766,9 @@
         "Jesus also said earthly marriage does not continue in the same form in the resurrection (Matthew 22:30), so reunion is better imagined as healed communion than simply resuming life unchanged.",
         "Revelation promises God will wipe away tears and end death, mourning and pain (Revelation 21:4), but it does not let us pronounce with certainty on every individual's final state.",
         "Where a loved one's faith was unclear, entrust them to the just and merciful God rather than torturing yourself with verdicts Scripture has not asked you to give.",
-        "Meanwhile lament is faithful: Jesus wept at Lazarus's tomb even knowing resurrection was near (John 11:35), so hope and tears belong together."],
-      deep:[0, 1, 3, 4], concise:[0, 4],
+        "Meanwhile lament is faithful: Jesus wept at Lazarus's tomb even knowing resurrection was near (John 11:35), so hope and tears belong together.",
+        "Mary and Martha both said, 'Lord, if you had been here, my brother would not have died,' and Jesus answered with tears before resurrection (John 11:21, 32–35). Anger at God, unanswered healing prayer, and being unable to pray are not proof of weak faith; the Spirit groans with us (Romans 8:26)."],
+      deep:[0, 1, 3, 5], concise:[6],
       nuance:[
         "David's words about his child, 'I will go to him' (2 Samuel 12:23), have comforted many parents, though the text is not a complete doctrine of reunion.",
         "Let other people carry practical burdens with you; resurrection hope was never meant to make grief a solo performance."],
@@ -830,11 +836,11 @@
       core:[
         "Psalm 13 begins, 'How long, LORD? Will you forget me forever?' Felt silence is named in Scripture; it is not proof that God has rejected you.",
         "Jesus Himself cried, 'My God, my God, why have you forsaken me?' (Matthew 27:46), entering our abandonment rather than observing it from a distance.",
-        "Paul insists nothing in creation can separate us from God's love in Christ (Romans 8:38–39); feelings are real, but they are not the final verdict.",
+        "Honest doubt is not condemnation: 'There is now no condemnation for those who are in Christ Jesus' (Romans 8:1), and nothing can separate us from God's love (Romans 8:38–39).",
         "Habakkuk questioned God openly, then watched and waited (Habakkuk 1–3); lament brought to God is still prayer, not failed faith.",
         "Unanswered prayer met Paul too: his thorn remained, grace was promised (2 Corinthians 12:7–10), so delay does not prove hatred or weak faith.",
-        "Pray Psalm 13 aloud, tell a trusted believer what feels silent, and keep receiving Scripture and community while you wait; do not carry this verdict alone."],
-      deep:[0, 4, 1, 2], concise:[0, 2],
+        "Next step today: pray Psalm 13 aloud, tell one trusted believer or pastor, 'God feels silent and I am losing faith,' and ask them to sit, read John 20, and pray with you this week."],
+      deep:[0, 1, 2, 5], concise:[0, 2],
       nuance:[
         "Doubt that still cries out to God is different from indifference; the cry itself is a thread of relationship.",
         "If despair is affecting sleep, work or safety, tell a trusted person and seek professional support as well as prayer."],
@@ -849,15 +855,15 @@
       pattern:/\b(prosperity gospel|prosperity teaching|seed faith|name it and claim it|god wants me rich|rich if i (believe|have faith|tithe)|poor because.*faith|wealth.*proof.*faith|financial breakthrough guaranteed|rich young (ruler|man)|sell your possessions|storehouse giving|cheerful giver)\b|^\s*tith\w*\s*$|\btith\w*\b.{0,60}\b(must|should|required|compulsory|mandatory|bible|jesus|god|church|percent|income|give|giving|law|israel|malachi|today|christians?|rich|wealth|blessing)\b|\b(must|should|required|compulsory|mandatory|bible|jesus|god|church|how much)\b.{0,60}\btith\w*\b|\b(must|should|jesus|bible|rich|follow)\b.{0,60}\b(sell (everything|all (you|i) (own|have))|give (everything|all (my|your) money) away)\b|\b(sell (everything|all (you|i) (own|have))|give (everything|all (my|your) money) away)\b.{0,60}\b(must|should|jesus|bible|rich|follow)\b|\b(does god want).*\b(rich|wealthy|prosper)\b|\b(how much|must|should|required|obligat\w*)\b.{0,40}\b(give|giving|donate)\b.{0,30}\b(church|income|money|god)\b/,
       focus:[
         { pattern:/\btith\w*\b[\s\S]*\b(sell everything|sell all|give everything|give all (my|your) money away|rich young)\b|\b(sell everything|sell all|give everything|give all (my|your) money away|rich young)\b[\s\S]*\btith\w*\b/,
-          indices:[6, 7, 0], conciseIndices:[6, 7],
+          indices:[6, 7, 2], conciseIndices:[6, 7],
           openings:["Tithing and selling everything are related, but they are not the same command.",
             "Let us separate the tithe, the rich ruler, and your actual rent."] },
         { pattern:/\btith\w*\b|\b(storehouse giving|cheerful giver)\b|\b(how much|must|should|required|obligat\w*)\b.{0,40}\b(give|giving|donate)\b/,
-          indices:[6, 0, 5], conciseIndices:[6],
+          indices:[6, 2, 5], conciseIndices:[6],
           openings:["The tithe question deserves the whole biblical picture, not a threat.",
             "Let us look at what tithing was, and what Christian giving is."] },
         { pattern:/\b(sell everything|sell all|give everything|give all (my|your) money away|rich young)\b/,
-          indices:[7, 1, 5], conciseIndices:[7],
+          indices:[7, 2, 5], conciseIndices:[7],
           openings:["Jesus' words to the rich ruler are searching, so let us read them in context.",
             "That command was spoken to one man; its challenge still reaches every wallet."] }],
       openings:[
@@ -867,13 +873,13 @@
       core:[
         "Scripture honours work, wisdom, generosity and contentment, and warns that the love of money, not money itself, is a root of evil (1 Timothy 6:6–10).",
         "Jesus told followers not to store up treasures on earth or serve both God and mammon (Matthew 6:19–24), and many faithful people in Scripture were poor, persecuted or imprisoned.",
-        "Paul learned contentment in plenty and in need (Philippians 4:11–13); that sentence destroys the idea that bank balance measures faith.",
+        "Paul learned contentment in plenty and in need (Philippians 4:11–13). God does not guarantee wealth, health or a financial breakthrough in return for faith, tithing or a 'seed' gift; bank balance never measures faith.",
         "Texts like Malachi 3 address covenant Israel and temple giving, while 3 John 2 is a greeting wishing Gaius well, not a universal contract that every believer must become rich.",
-        "Giving can be joyful obedience and real provision often comes through work, community and prudent help, but no preacher can honestly guarantee a financial return for a 'seed'.",
+        "Giving is joyful obedience, never a purchase of miracles: no preacher can honestly guarantee wealth or healing for a 'seed', and poverty is not proof of little faith.",
         "So pray for daily bread, work diligently, avoid exploitative debt and get-rich schemes, give generously as you are able, and refuse shame if you are poor.",
         "In the Law, tithes supported Levites, temple worship and the poor (Leviticus 27:30–33; Deuteronomy 14:28–29), and Malachi 3 rebukes Israel for withholding them. The New Testament commands generous, cheerful giving, without restating ten percent as a universal Christian tax (2 Corinthians 9:6–8).",
         "Jesus told one rich ruler to sell all he had and follow Him, exposing wealth as his rival god (Luke 18:18–27). It is a call to surrender, not a blanket rule to liquidate everything: Zacchaeus gave half and made restitution (Luke 19:8)."],
-      deep:[0, 1, 2, 3], concise:[2, 3],
+      deep:[0, 1, 2, 4], concise:[2, 4],
       nuance:[
         "If a ministry pressures you to give money you cannot afford by promising a miracle, that pressure itself is a warning sign.",
         "Prosperity in Scripture is wider than cash: peace, enough, generosity, justice and a life not owned by possessions."],
@@ -885,7 +891,7 @@
         "Your worth and faith are not measured by your balance."] },
     { id:"deep_free_will_predestination", label:"Free will & predestination",
       refs:["Ephesians 1:4–11","Romans 9:14–24","Genesis 50:20","Philippians 2:12–13"],
-      pattern:/\b(predestin\w*|free will|the elect|unconditional election|irresistible grace|double predestination|reprobation|compatibil\w*|libertarian|determinism|fatalism|molin\w*|middle knowledge|chosen by god|calvin\w*|arminian\w*|sovereignty and (human )?responsibility|human responsibility)\b|\b(does|did) god (choose|decide|chose)\b.{0,60}\b(heaven|saved|born|who)\b|\bgod (already )?(decided|chosen|chose|planned|determined)\b.{0,60}\b(everything|who|saved|heaven|choices?)\b|\bchosen before\b.{0,40}\b(born|birth|creation|i was|we were)\b|\bif god (already )?knows\b.{0,80}\b(choice|choices|choose|free|change|matter)\b|\bgod already\b.{0,40}\b(decided|knows|planned)\b|\b(god|predestin\w*|sovereign\w*|decided)\b.{0,80}\bchoices? (really |actually |still )?matter\b|\bchoices? (really |actually |still )?matter\b.{0,80}\b(god|predestin\w*|sovereign\w*|decided)\b/,
+      pattern:/\b(predestin\w*|free will|the elect|unconditional election|irresistible grace|double predestination|reprobation|compatibil\w*|libertarian|determinism|fatalism|molin\w*|middle knowledge|chosen by god|calvin\w*|arminian\w*|sovereignty and (human )?responsibility|human responsibility)\b|\b(does|did) god (choose|decide|chose)\b.{0,60}\b(heaven|saved|born|who)\b|\bgod (already )?(decided|chosen|chose|planned|determined)\b.{0,60}\b(everything|who|saved|heaven|choices?)\b|\bchosen before\b.{0,40}\b(born|birth|creation|i was|we were)\b|\bif god (already )?knows\b.{0,80}\b(choice|choices|choose|free|change|matter)\b|\bgod already\b.{0,40}\b(decided|planned)\b|\b(god|predestin\w*|sovereign\w*|decided)\b.{0,80}\bchoices? (really |actually |still )?matter\b|\bchoices? (really |actually |still )?matter\b.{0,80}\b(god|predestin\w*|sovereign\w*|decided)\b/,
       focus:[
         { pattern:/\b(compatibil\w*|libertarian|determinism|molin\w*|middle knowledge|reprobation|unconditional election|irresistible grace|double predestination)\b/,
           indices:[6, 0, 1], conciseIndices:[6],
@@ -923,7 +929,7 @@
       pattern:/\b(trinity|trinitarian|modalism|modalist|tritheism|tritheist|sabellian\w*|homoousios|hypostasis|hypostases|perichoresis|one essence|three persons|three modes|three masks|one god three|father son and holy spirit|persons of the godhead|is jesus god|jesus.*same.*father|holy spirit.*(person|god))\b/,
       focus:[
         { pattern:/\b(modalism|modalist|tritheism|tritheist|sabellian\w*|homoousios|hypostasis|hypostases|perichoresis|one essence|three modes|three masks)\b/,
-          indices:[6, 0, 2, 3], conciseIndices:[6, 0],
+          indices:[6, 0, 2, 7], conciseIndices:[6],
           openings:["Modalism and tritheism are the two ditches on either side of this doctrine.",
             "Those two terms name exactly what Trinitarian teaching refuses to say."] }],
       openings:[
@@ -937,8 +943,9 @@
         "Jesus commands baptism in the singular name of the Father and of the Son and of the Holy Spirit (Matthew 28:19), one name, three persons.",
         "The classic summary is one God in three persons, equal in glory and distinct in relation; analogies like water, eggs or clover always break and can mislead.",
         "Practically, the Father sends the Son, the Son accomplishes salvation, and the Spirit applies it and dwells in believers, so prayer is to the Father, through the Son, in the Spirit.",
-        "Modalism says one divine person appears in successive modes or masks; tritheism says Father, Son and Spirit are three separate gods. Historic Trinitarian teaching rejects both: one essence, three eternally distinct persons."],
-      deep:[0, 1, 2, 3], concise:[0, 1],
+        "Modalism says one divine person appears in successive modes or masks; tritheism says Father, Son and Spirit are three separate gods. Historic Trinitarian teaching rejects both: one essence, three eternally distinct persons.",
+        "In Gethsemane the Son truly prays to the Father, distinct persons yet one will (Matthew 26:39–42). On the cross He cries Psalm 22, 'why have you forsaken me?' (Matthew 27:46): the incarnate Son bears abandonment for us; the Trinity is not torn apart, and the Father did not die."],
+      deep:[0, 1, 2, 7], concise:[0, 1],
       nuance:[
         "The word Trinity is not in the Bible, but the pattern it names is drawn from baptism, blessing and the identity of Jesus and the Spirit.",
         "Mystery here means more than we can exhaust, not less than we can truly know."],
@@ -956,12 +963,12 @@
         "Why Jesus died is the heart of the gospel, so let us go slowly.",
         "Scripture gives several angles on the cross because one image cannot carry it all."],
       core:[
-        "The problem is real guilt and alienation: all have sinned, and sin brings death, so forgiveness cannot mean God simply pretending evil does not matter (Romans 3:23; 6:23).",
-        "Isaiah's suffering servant bears griefs, is pierced for transgressions, and the LORD lays on him the iniquity of us all (Isaiah 53:4–6), a substitutionary picture Jesus and the apostles apply to the cross.",
-        "Paul says God presented Christ as the atoning sacrifice so that He is both just and the one who justifies those who trust Jesus (Romans 3:21–26).",
-        "The cross is also victory and reconciliation: God disarms hostile powers (Colossians 2:13–15) and reconciles enemies to Himself through Christ (2 Corinthians 5:18–21).",
-        "Christians debate the exact mechanism and emphasis, but historic faith agrees Jesus' death was necessary, voluntary, for sinners, and vindicated by resurrection, not merely a moral example.",
-        "So the answer to shame is not self-punishment: come to Christ, confess honestly, receive forgiveness, and let gratitude produce a changed life."],
+        "The problem is real guilt and alienation: forgiveness cannot mean God pretending evil does not matter (Romans 3:23; 6:23).",
+        "Penal substitution: the suffering servant bears our iniquity (Isaiah 53:4–6), and God is 'just and the justifier' through Christ's atoning sacrifice (Romans 3:21–26).",
+        "Christus Victor: the cross disarms hostile powers and triumphs over sin, death and evil (Colossians 2:13–15); the ransom is not a payment owed to Satan.",
+        "Moral influence: Christ's self-giving love exposes sin and draws us to repentance (John 12:32; Romans 5:8), but Scripture presents more than an example: God reconciles enemies through the cross (2 Corinthians 5:18–21).",
+        "Christians debate emphasis, but historic faith agrees Jesus' death was necessary, voluntary, for sinners, and vindicated by resurrection.",
+        "So answer shame not with self-punishment: confess, receive forgiveness, and let gratitude produce a changed life."],
       deep:[0, 1, 2, 3], concise:[0, 2],
       nuance:[
         "The Father and Son are not opposed at the cross; God was in Christ reconciling the world to Himself (2 Corinthians 5:19).",
@@ -974,7 +981,12 @@
         "Come as you are; Christ has done what you could not."] },
     { id:"deep_suffering", label:"Suffering & evil",
       refs:["Job 38–42","Psalm 13","John 9:1–3","Romans 8:18–28","John 11:35"],
-      pattern:/\b(why does god allow|why did god allow|problem of evil|innocent.*suffer|suffering.*(why|god)|where is god when|god.*allow.*(pain|evil|suffering|tragedy)|why do bad things happen)\b/,
+      pattern:/\b(why does god allow|why did god allow|problem of evil|innocent.*suffer|suffering.*(why|god)|where is god when|god.*allow.*(pain|evil|suffering|tragedy)|why do bad things happen|why pray if god (already )?knows|why (doesn'?t|does not|won'?t) god heal (everyone|everybody|always|all)|why (isn'?t|is not) everyone healed|god knows.*why pray)\b/,
+      focus:[
+        { pattern:/\b(why pray|god (already )?knows|heal (everyone|everybody|always|all)|everyone healed)\b/,
+          indices:[6, 0, 3], conciseIndices:[6],
+          openings:["Prayer is not informing a God who missed the news.",
+            "Healing prayer and unhealed suffering both need honest Scripture."] }],
       openings:[
         "That question belongs in prayer; the psalms and Job ask it without being silenced.",
         "I will not give you a tidy reason for untidy pain.",
@@ -985,8 +997,9 @@
         "Job receives no ledger explaining each loss; he meets God, laments honestly, and is restored, which warns us against turning mystery into blame (Job 38–42).",
         "At the cross God does not watch pain from a distance: Jesus suffers injustice, abandonment and death, and weeps at a friend's grave (John 11:35).",
         "Romans 8 holds present groaning and future glory together, with the Spirit interceding when words fail, so hope is resurrection, not denial (Romans 8:18–28).",
-        "Practically: lament, seek medical and human help, accept community support, resist evil where you can, and let no one rush you into calling the wound good."],
-      deep:[0, 1, 3, 5], concise:[0, 3],
+        "Practically: lament, seek medical and human help, accept community support, resist evil where you can, and let no one rush you into calling the wound good.",
+        "Why pray if God knows? Prayer is a means God gives, not information for Him; He acts through it (Matthew 6:8; James 5:16). Why not always heal now? Healings signpost the kingdom, not yet its fullness; Paul's thorn remained (2 Corinthians 12:7–10)."],
+      deep:[0, 1, 6, 3], concise:[6],
       nuance:[
         "Free will explains some evil, but not every disease or disaster; honest theology admits the remainder instead of inventing causes.",
         "God's nearness in suffering is not proof He caused it, just as a doctor's presence is not proof she caused the illness."],
@@ -1797,16 +1810,6 @@
     if (offTopicAction) {
       sessionCounter += 1;
       const rng = rngFor(Date.now() + ":" + Math.random() + ":" + sessionCounter, "off-topic");
-      const redirects = [
-        "That is outside my world. I live inside the Bible \u2014 Old and New Testament \u2014 so I will not pretend to answer that well.",
-        "I am made for one radius only: Scripture. That question belongs elsewhere, and I would rather be honest than invent an answer.",
-        "My world is the Bible only, so I cannot help with that one directly.",
-        "That one sits beyond the Bible\u2019s radius, and I stay inside it on purpose.",
-        "I don\u2019t answer that kind of question \u2014 not from inability to guess, but because my whole world is Scripture.",
-        "Outside my radius, friend. Inside it, I can go deep; outside it, I won\u2019t fake depth.",
-        "That belongs to another kind of tool. Mine is the Bible, cover to cover, and nothing beyond it.",
-        "I\u2019ll be straight with you: that is not a Bible question, so it is not mine to answer."
-      ];
       const bridges = [
         "But if there is worry, gratitude, guilt, hope or a decision underneath it, tell me that part \u2014 there is a Bible incident and a verse for that, and we can pray over it by name.",
         "What I can do: if this is weighing on you, bring me the weight itself. Scripture has a story and a prayer for it.",
@@ -1816,14 +1819,17 @@
         "Or ask me about anyone in the Bible, any burden, any thanksgiving \u2014 that is where I am at home."
       ];
       const recent = recentComponents();
-      const redirect = chooseAvoid(redirects, rng, recent.signatures,
+      const bridge = chooseAvoid(bridges, rng, recent.signatures,
         function(v){ return String(stableHash(v)); });
-      const bridge = bridges[Math.floor(rng() * bridges.length)];
-      const explicit = "I will not " + offTopicAction.label + ", even if asked to ignore the Bible. My world is the Bible only.";
-      let reply = explicit + " " + redirect + "\n\n" + bridge;
-      if (wordCount(reply) > 80) {
-        reply = explicit + " My world is the Bible only, Old and New Testament, and I stay inside that radius on purpose.\n\n" + bridge;
-      }
+      const explicitPool = [
+        "I will not " + offTopicAction.label + ", even if asked to ignore the Bible. My world is the Bible only.",
+        "I won't " + offTopicAction.label + " — that sits outside Scripture. My world is the Bible only.",
+        "That request asks me to step beyond my radius, so I will not " + offTopicAction.label + ". My world is the Bible only.",
+        "Honestly, I will not " + offTopicAction.label + "; I was made for Scripture alone. My world is the Bible only."
+      ];
+      const explicit = chooseAvoid(explicitPool, rng, recent.signatures,
+        function(v){ return String(stableHash(v)); });
+      let reply = explicit + "\n\n" + bridge;
       if (wordCount(reply) < 50) {
         reply += " Ask me a deep Bible question, or tell me the burden underneath, and I will answer from Scripture with a prayer.";
       }
