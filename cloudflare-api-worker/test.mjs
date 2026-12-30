@@ -19,7 +19,7 @@ assert.equal(built.mode, "study");
 assert.equal(built.messages.at(-1).content, "Explain John 3:16");
 assert.match(built.messages[0].content, /NOT Jesus Christ/);
 assert.match(built.messages[0].content, /World English Bible \(WEB\)/);
-assert.match(built.messages[0].content, /Do not make Hebrew, Greek, or Aramaic lexical claims unless the user explicitly asks/);
+assert.match(built.messages[0].content, /Original-language claims only if explicitly asked/);
 
 const conversational = __test.buildMessages({
   message: "Who is Mother Mary?",
@@ -29,12 +29,12 @@ const conversational = __test.buildMessages({
   userIntentions: "faith"
 });
 assert.equal(conversational.mode, "conversation");
-assert.match(conversational.messages[0].content, /stays within the Christian\/Scripture-focused space/i);
-assert.match(conversational.messages[0].content, /rude, insulting, profane, or angry/i);
+assert.match(conversational.messages[0].content, /BIBLE-ONLY RADIUS/);
+assert.match(conversational.messages[0].content, /50-80 words/i);
 
 assert.deepEqual(
   __test.modelCandidates({ AI_MODELS:"openai/gpt-oss-20b,openai/gpt-oss-120b" }, "standard"),
-  ["openai/gpt-oss-20b", "openai/gpt-oss-120b"]
+  ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]
 );
 assert.equal(
   __test.modelCandidates({ AI_MODELS:"openai/gpt-oss-20b,openai/gpt-oss-120b" }, "deep")[0],
@@ -186,7 +186,7 @@ assert.equal(parsed.isSubscribed, true);
 assert.equal(parsed.email, "a@example.com");
 
 const env = {
-  FIREBASE_PROJECT_ID: "jesus-chat-bd89f",
+  FIREBASE_PROJECT_ID: "jesus-chat-c1ad4",
   PLUS_DAILY_FAIR_USE_LIMIT: "100",
   ALLOWED_ORIGINS:
     "https://www.1into1.com,https://1into1.com,https://oneintoone-jesus.aniketw3699.workers.dev"
@@ -258,5 +258,210 @@ assert.equal(standardBody.error, "SERVICE_DEGRADED");
 
 const notFound = await worker.fetch(new Request("https://worker.test/nope"), env);
 assert.equal(notFound.status, 404);
+
+// --- Bible-only topic retrieval (anxiety + work audit example) ---
+{
+  const selection = __test.selectTopicReferences(
+    "I feel anxious about work today. Please share a short comforting prayer and one Bible verse"
+  );
+  const ids = selection.topics.map((topic) => topic.id);
+  assert(ids.includes("anxiety"), "anxious message must select anxiety topic");
+  assert(ids.includes("work_finance"), "work message must also select work topic");
+  assert(selection.references.includes("Philippians 4:6-7"), "anxiety refs must include Philippians 4:6-7");
+  assert(selection.references.some((ref) => ref.startsWith("Matthew 6")), "work refs must include Matthew 6");
+
+  const rowsBySlug = {
+    philippians: [
+      { chapterNumber:4, verseNumber:6, type:"verse text", value:"In nothing be anxious, but in everything, by prayer and petition with thanksgiving, let your requests be made known to God." },
+      { chapterNumber:4, verseNumber:7, type:"verse text", value:"And the peace of God, which surpasses all understanding, will guard your hearts and your thoughts in Christ Jesus." }
+    ],
+    matthew: [
+      { chapterNumber:6, verseNumber:31, type:"verse text", value:"Therefore do not be anxious, saying, 'What will we eat?'" },
+      { chapterNumber:6, verseNumber:32, type:"verse text", value:"For the Gentiles seek after all these things; for your heavenly Father knows that you need all these things." },
+      { chapterNumber:6, verseNumber:33, type:"verse text", value:"But seek first God's Kingdom and his righteousness; and all these things will be given to you as well." },
+      { chapterNumber:6, verseNumber:34, type:"verse text", value:"Therefore do not be anxious for tomorrow, for tomorrow will be anxious for itself." }
+    ],
+    peter: [
+      { chapterNumber:5, verseNumber:7, type:"verse text", value:"casting all your worries on him, because he cares for you." }
+    ]
+  };
+  const mockFetch = async (url) => {
+    const slug = Object.keys(rowsBySlug).find((key) => url.includes(key));
+    return { ok:Boolean(slug), json:async () => rowsBySlug[slug] || [] };
+  };
+  const topicGrounding = await __test.buildTopicGrounding(
+    "I feel anxious about work today. Please share a short comforting prayer and one Bible verse",
+    mockFetch
+  );
+  assert(topicGrounding, "topic grounding must be built without an explicit reference");
+  assert(topicGrounding.passages.length >= 2, "topic grounding must retrieve multiple passages");
+  assert(topicGrounding.contextText.includes("In nothing be anxious"), "verified WEB text must be in context");
+  assert(topicGrounding.contextText.includes("Anxiety"), "context must name the retrieved themes");
+
+  const goodViolations = __test.findGroundingViolations(
+    "Lord, meet this anxiety about work today. \u201CIn nothing be anxious\u201D (Philippians 4:6).",
+    "anxious about work",
+    topicGrounding
+  );
+  assert(goodViolations.length === 0, "retrieved reference must not be flagged: " + goodViolations.join(" | "));
+
+  const badViolations = __test.findGroundingViolations(
+    "As promised in Jeremiah 29:11, your promotion is guaranteed.",
+    "anxious about work",
+    topicGrounding
+  );
+  assert(badViolations.some((v) => v.includes("Unretrieved")), "unretrieved reference must be flagged");
+
+  const repaired = __test.repairRemainingGroundingIssues(
+    "God is near (Jeremiah 29:11) and hears you (Philippians 4:6).",
+    topicGrounding
+  );
+  assert(!repaired.includes("Jeremiah"), "repair must strip unretrieved reference");
+  assert(repaired.includes("Philippians 4:6"), "repair must keep retrieved reference");
+
+  const noTopic = __test.selectTopicReferences("Write Python code to sort a list and give me stock tips");
+  assert(noTopic.references.length === 0, "off-topic request must not retrieve Scripture");
+}
+
+// --- Bible-only prompt contract ---
+{
+  const builtPrompt = __test.buildMessages({
+    message:"I feel anxious about work today",
+    mode:"comfort",
+    userName:"beloved",
+    userPsyche:"curious",
+    userIntentions:"faith"
+  });
+  const system = builtPrompt.messages[0].content;
+  assert(/BIBLE-ONLY RADIUS/.test(system), "prompt must state Bible radius");
+  assert(/do not answer it as a general-purpose assistant/i.test(system), "prompt must handle off-topic requests");
+  assert(/Do not promise healing/i.test(system), "prompt must forbid guaranteed outcomes");
+  assert(/50-80 words/i.test(system) && /90-150/i.test(system), "prompt length contract");
+  assert(/verse, Bible incident, prayer/i.test(system), "prompt optional components");
+  assert(/never invent/i.test(system), "prompt must forbid invented prayer text");
+  assert(/NOT Jesus Christ/.test(system), "prompt must not impersonate Jesus");
+  assert(system.trim().split(/\s+/).length < 500, "system prompt should stay cache/cost friendly");
+}
+
+// --- Standard-chat rate limit ---
+{
+  const env = { STANDARD_RATE_LIMIT_PER_MINUTE:"2" };
+  const makeRequest = () => ({ headers:new Headers({ "CF-Connecting-IP":"203.0.113.99" }) });
+  assert(__test.standardRateLimited(makeRequest(), env) === false, "first request allowed");
+  assert(__test.standardRateLimited(makeRequest(), env) === false, "second request allowed");
+  assert(__test.standardRateLimited(makeRequest(), env) === true, "third request in a minute limited");
+}
+
+
+// --- Free-first scarce pool, St Michael, CORS, guardrails ---
+{
+  __test.resetProviderGuardrailsForTest();
+  assert(__test.allowedOrigins({}).has("https://jesus.1into1.com"));
+  assert(__test.allowedOrigins({}).has("https://jesus-talk-dusky.vercel.app"));
+  for (const origin of ["https://jesus.1into1.com", "https://jesus-talk-dusky.vercel.app"]) {
+    const response = await worker.fetch(new Request("https://worker.test/chat", {
+      method:"OPTIONS",
+      headers:{ Origin:origin, "Access-Control-Request-Method":"POST" }
+    }), {});
+    assert.equal(response.status, 204);
+    assert.equal(response.headers.get("access-control-allow-origin"), origin);
+  }
+
+  const plan = __test.planResponse("Teach me St Michael prayer", "comfort");
+  assert.equal(plan.intent, "named_traditional_prayer");
+  const stBuilt = __test.buildMessages({ message:"Teach me St Michael prayer", mode:"comfort" });
+  assert.match(stBuilt.messages[0].content, /tradition.*not.*Bible|not a Bible text/i);
+  assert.match(stBuilt.messages[0].content, /never invent/i);
+  const badMichael = "Samuel raised an Ebenezer stone and James 1:5 says ask God for wisdom. " +
+    "Here is a prayer for protection and peace in every battle of life today and always. Amen.";
+  assert(__test.validateReplyQuality("Teach me St Michael prayer", badMichael, plan)
+    .some((item) => /Michael|Samuel|tradition/i.test(item)),
+    "Samuel/Ebenezer drift must fail St Michael validation");
+  const stripped = __test.repairReplyQuality(
+    "## Answer\nDirect answer here.\n\n[CARD]Blessing[/CARD]\nPSYCHE: calm", plan);
+  assert.doesNotMatch(stripped, /CARD|PSYCHE|##/);
+
+  // No keys: pool empty and safe.
+  assert.deepEqual(__test.providerCandidates({}, "standard", { nonPrivate:true }), []);
+  await assert.rejects(
+    () => __test.completeWithProviderPool([{ role:"user", content:"What is baptism?" }], {}, "standard", { nonPrivate:true }),
+    /No cloud provider/);
+
+  // Privacy gates: Gemini/OpenRouter never receive private chat;
+  // Gemini also needs explicit non-private enablement.
+  const poolEnv = {
+    GROQ_API_KEY:"test-groq",
+    OPENROUTER_API_KEY:"test-openrouter",
+    OPENROUTER_MODELS:"free/model",
+    GEMINI_API_KEY:"test-gemini",
+    GEMINI_MODELS:"gemini-test",
+    AI:{ run:async () => ({ response:"Cloudflare answer" }) },
+    CLOUDFLARE_AI_MODELS:"@cf/test/model"
+  };
+  assert.deepEqual(
+    __test.providerCandidates(poolEnv, "standard", { nonPrivate:false }).map((p) => p.id),
+    ["cloudflare", "groq"]);
+  assert.deepEqual(
+    __test.providerCandidates(poolEnv, "standard", { nonPrivate:true }).map((p) => p.id),
+    ["cloudflare", "groq", "openrouter"],
+    "Gemini stays off until GEMINI_ALLOW_NON_PRIVATE=true");
+  poolEnv.GEMINI_ALLOW_NON_PRIVATE = "true";
+  assert.deepEqual(
+    __test.providerCandidates(poolEnv, "deep", { nonPrivate:true, priority:"plus" }).map((p) => p.id),
+    ["groq", "cloudflare", "openrouter", "gemini"],
+    "Plus/deep prefers Groq quality first");
+
+  // 429 cools Groq down and falls through to a different provider,
+  // never another key for the same provider.
+  __test.resetProviderGuardrailsForTest();
+  const calls = [];
+  const mockFetch = async (url) => {
+    calls.push(url);
+    if (url.includes("groq.com")) {
+      return { ok:false, status:429, headers:new Headers({ "Retry-After":"60" }) };
+    }
+    return { ok:true, json:async () => ({ choices:[{ message:{ content:"OpenRouter answer" } }] }) };
+  };
+  const completion = await __test.completeWithProviderPool(
+    [{ role:"user", content:"What is baptism?" }],
+    { GROQ_API_KEY:"test", OPENROUTER_API_KEY:"test", OPENROUTER_MODELS:"free/model" },
+    "deep",
+    { nonPrivate:true, priority:"plus" },
+    mockFetch);
+  assert.equal(completion.provider, "openrouter");
+  assert.equal(calls.length, 2);
+
+  // Shared cache only for non-private general answers.
+  __test.resetProviderGuardrailsForTest();
+  const cacheKey = __test.sharedCacheKey({}, "What is baptism?", "conversation", __test.planResponse("What is baptism?", "conversation"));
+  assert(cacheKey, "general baptism question should be cacheable");
+  assert.equal(__test.sharedCacheKey({}, "Please pray for my mother in hospital", "comfort", __test.planResponse("Please pray for my mother in hospital", "comfort")), "");
+  __test.setSharedCachedAnswer(cacheKey, { reply:"Cached answer" });
+  assert.equal(__test.getSharedCachedAnswer(cacheKey, {}).reply, "Cached answer");
+
+  // Daily pools: reserve returns true only when exhausted.
+  __test.resetProviderGuardrailsForTest();
+  const budgetEnv = { FREE_DAILY_CLOUD_LIMIT:"1", PLUS_DAILY_CLOUD_LIMIT:"1" };
+  assert.equal(__test.reserveCloudDailyBudget(budgetEnv, "free"), false);
+  assert.equal(__test.reserveCloudDailyBudget(budgetEnv, "free"), true);
+  assert.equal(__test.reserveCloudDailyBudget(budgetEnv, "subscribed"), false);
+
+  // Queue: Plus jumps ahead of free; full queue sheds (null -> local).
+  __test.resetProviderGuardrailsForTest();
+  const queueEnv = { CLOUD_MAX_CONCURRENCY:"1", CLOUD_MAX_QUEUE:"2", CLOUD_QUEUE_WAIT_MS:"1000" };
+  const firstRelease = await __test.acquireProviderSlot("free", queueEnv);
+  assert.equal(typeof firstRelease, "function");
+  const order = [];
+  const freeWait = __test.acquireProviderSlot("free", queueEnv).then((release) => { order.push("free"); return release; });
+  const plusWait = __test.acquireProviderSlot("plus", queueEnv).then((release) => { order.push("plus"); return release; });
+  assert.equal(await __test.acquireProviderSlot("free", queueEnv), null);
+  firstRelease();
+  const plusRelease = await plusWait;
+  assert.deepEqual(order, ["plus"], "Plus must dequeue before free");
+  plusRelease();
+  const freeRelease = await freeWait;
+  freeRelease();
+  __test.resetProviderGuardrailsForTest();
+}
 
 console.log("PASS: Cloudflare API Worker unit/contract tests.");

@@ -1,12 +1,26 @@
 {
-  "name": "oneintoone-jesus-api",
-  "main": "src/worker.mjs",
   "compatibility_date": "2026-09-26",
-  "workers_dev": true,
+  "main": "src/worker.mjs",
+  "name": "oneintoone-jesus-api",
   "vars": {
-    "FIREBASE_PROJECT_ID": "jesus-chat-bd89f",
+    "AI_MODELS": "openai/gpt-oss-120b,openai/gpt-oss-20b",
+    "ALLOWED_ORIGINS": "https://jesus.1into1.com,https://jesus-talk-dusky.vercel.app,https://www.1into1.com,https://1into1.com,https://oneintoone-jesus.aniketw3699.workers.dev,https://jesus-chat-c1ad4.web.app,https://jesus-chat-c1ad4.firebaseapp.com,https://jesus-chat-bd89f.web.app,https://jesus-chat-bd89f.firebaseapp.com,http://localhost:5000,http://127.0.0.1:5000,http://localhost:3000",
+    "CLOUDFLARE_DAILY_REQUEST_LIMIT": "500",
+    "CLOUD_MAX_CONCURRENCY": "4",
+    "CLOUD_MAX_QUEUE": "24",
+    "CLOUD_QUEUE_WAIT_MS": "2500",
+    "FIREBASE_PROJECT_ID": "jesus-chat-c1ad4",
+    "FREE_DAILY_CLOUD_LIMIT": "200",
+    "FREE_STANDARD_DAILY_PER_IP": "3",
+    "GEMINI_ALLOW_NON_PRIVATE": "false",
+    "GEMINI_DAILY_REQUEST_LIMIT": "1000",
+    "GLOBAL_DAILY_CLOUD_LIMIT": "0",
+    "GROQ_DAILY_REQUEST_LIMIT": "1000",
+    "OPENROUTER_DAILY_REQUEST_LIMIT": "40",
+    "PLUS_DAILY_CLOUD_LIMIT": "2000",
     "PLUS_DAILY_FAIR_USE_LIMIT": "100",
-    "AI_MODELS": "openai/gpt-oss-20b,openai/gpt-oss-120b",
-    "ALLOWED_ORIGINS": "https://www.1into1.com,https://1into1.com,https://oneintoone-jesus.aniketw3699.workers.dev,https://jesus-chat-bd89f.firebaseapp.com,http://localhost:5000,http://127.0.0.1:5000,http://localhost:3000"
-  }
+    "STANDARD_DAILY_LIMIT_PER_IP": "300",
+    "STANDARD_RATE_LIMIT_PER_MINUTE": "12"
+  },
+  "workers_dev": true
 }
