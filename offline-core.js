@@ -665,7 +665,7 @@
     { label:"pick stocks or crypto", pattern:/\b(which|buy|sell|pick|recommend)\b.*\b(stock|stocks|crypto|bitcoin|shares?)\b|\b(stock|crypto|bitcoin|share price|trading tip)\b/i },
     { label:"give a weather forecast", pattern:/\b(weather|forecast|temperature outside|will it rain)\b/i },
     { label:"give sports scores", pattern:/\b(cricket|football|match score|who won|live score)\b/i },
-    { label:"shop or find deals", pattern:/\b(buy|order|shopping|discount|coupon|best phone|laptop price|cheapest)\b/i },
+    { label:"shop or find deals", pattern:/\b(buy|order online|order food|place an order|shopping|discount|coupon|best phone|laptop price|cheapest)\b/i },
     { label:"do homework or exam answers", pattern:/\b(homework|solve this equation|essay for school|assignment answers|exam answers?|solve this maths?)\b/i },
     { label:"give news, lyrics or celebrity updates", pattern:/\b(movie|song lyrics|celebrity|latest news|election result|gossip)\b/i },
     { label:"write a recipe or travel plan", pattern:/\b(recipe for|how to cook|travel itinerary|book a flight|book a hotel)\b/i },
@@ -1793,6 +1793,15 @@
     const offTopicAction = explicitOffTopic(text);
     const genericOutsideBible = offTopicAction &&
       offTopicAction.label === "answer outside the Bible";
+    const qaEarly = window.OneIntoOneBibleQA;
+    if (qaEarly && deepModule && deepModule.id === "deep_suffering" &&
+        typeof qaEarly.search === "function") {
+      const topQa = qaEarly.search(text)[0];
+      if (topQa && topQa.score >= 15 && !/suffering|depression|grief|hope|fear/.test(topQa.id) && qaEarly.shouldAnswer(text)) {
+        const qaAnswer = qaEarly.answer(text, selectedMode);
+        if (qaAnswer) return qaAnswer;
+      }
+    }
     if (deepModule && (!offTopicAction || genericOutsideBible)) {
       return buildDeepModuleExperience(text, selectedMode, deepModule, false);
     }
@@ -1876,6 +1885,11 @@
         journey:"",
         privacy:"local"
       };
+    }
+    const qa = window.OneIntoOneBibleQA;
+    if (qa && typeof qa.shouldAnswer === "function" && qa.shouldAnswer(text)) {
+      const qaAnswer = qa.answer(text, selectedMode);
+      if (qaAnswer) return qaAnswer;
     }
     return buildNormalExperience(text, selectedMode, analysis, options);
   }

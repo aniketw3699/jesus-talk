@@ -13,7 +13,7 @@ for f in jesus.html bible.html bible-study.html christian-prayer-app.html \
          about.html assurance.html methodology.html security.html sample-review.html \
          bible-manifest.js billing-config.js firebase-config.js launch-config.js \
          local-bible-engine.js local-experiences.js local-knowledge.js \
-         local-scripture-data.js offline-core.js private-sync.js blog-player.js \
+         local-scripture-data.js bible-qa.js offline-core.js private-sync.js blog-player.js \
          service-worker.js company.css seo-pages.css manifest.webmanifest robots.txt \
          BG1.png card-bg.png brand-logo.png brand-logo.svg favicon-32.png \
          favicon.svg pwa-icon.svg ambient.mp3; do
