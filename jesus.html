@@ -869,6 +869,30 @@
         transition-duration: 0.01ms !important;
       }
     }
+
+    /* SCROLL FIX: one scroll region, everything till footer reachable */
+    html,body{height:100%;overscroll-behavior:none}
+    .sanctuary-app{min-height:0}
+    .app-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scroll-behavior:smooth;display:flex;flex-direction:column}
+    .app-scroll>.conversation-feed{flex:0 0 auto;overflow:visible;min-height:0}
+    .app-scroll>*{flex-shrink:0}
+    .conversation-feed>.msg-group{flex-shrink:0}
+    .daily-verse-card{margin:10px 14px 2px;padding:14px;border-radius:18px;background:linear-gradient(135deg,#fffdf7,#faf0d7);border:1px solid var(--gold-border);box-shadow:0 6px 20px rgba(143,101,28,.10)}
+    .daily-verse-kicker{display:flex;justify-content:space-between;gap:8px;font-size:10px;font-weight:900;letter-spacing:1px;text-transform:uppercase;color:var(--gold-deep)}
+    .streak-pill{background:#fff;border:1px solid var(--gold-border);border-radius:999px;padding:2px 8px;letter-spacing:0;text-transform:none}
+    .daily-verse-text{font-family:'Playfair Display',serif;font-size:17px;line-height:1.45;color:#241d12;margin:8px 0 4px}
+    .daily-verse-ref{font-size:12px;font-weight:800;color:var(--gold-deep)}
+    .daily-verse-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px}
+    .daily-verse-actions button{border:1px solid var(--gold-border);background:#fff;border-radius:999px;padding:7px 11px;font:inherit;font-size:11px;font-weight:800;color:var(--gold-deep);cursor:pointer}
+    .why-card{margin:12px 14px;padding:15px;border-radius:18px;background:rgba(255,255,255,.94);border:1px solid rgba(143,101,28,.18)}
+    .why-card h3{font-family:'Playfair Display',serif;font-size:19px;margin-bottom:8px;color:#241d12}
+    .why-card li{margin:0 0 7px 18px;font-size:12.5px;line-height:1.5;color:var(--text-muted)}
+    .why-card .why-cta{width:100%;margin-top:6px;padding:12px;border:0;border-radius:13px;background:linear-gradient(135deg,#dfb455,#b88628);color:#fff;font:inherit;font-weight:900;cursor:pointer}
+    .trust-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+    .trust-row span{font-size:10px;font-weight:800;background:var(--gold-soft);border:1px solid var(--gold-border);border-radius:999px;padding:5px 8px;color:#614a20}
+    .app-scroll-footer{padding:16px;text-align:center;font-size:11px;line-height:1.7;color:var(--text-muted)}
+    .app-scroll-footer a{color:var(--gold-deep);font-weight:700}
+    @media(max-width:640px){.legal-compliance-footer{display:block!important}.daily-verse-card,.why-card{margin-left:14px;margin-right:14px}}
   </style>
 </head>
 <body>
@@ -907,6 +931,7 @@
       </div>
     </header>
 
+    <div class="app-scroll" id="appScroll">
     <!-- OPTIONAL ACCOUNT DISCOVERY — CORE LOCAL EXPERIENCE NEVER REQUIRES SIGN-IN -->
     <section class="auth-discovery-card" id="authDiscoveryCard" aria-label="Optional free account">
       <div class="auth-discovery-copy">
@@ -917,6 +942,18 @@
       <button class="auth-discovery-btn" type="button" onclick="openPrivacyModal()">Continue with Google</button>
     </section>
 
+
+    <section class="daily-verse-card" aria-label="Verse of the day">
+      <div class="daily-verse-kicker"><span>✦ Verse of the day</span><span class="streak-pill" id="homeStreakPill">🔥 Day 1</span></div>
+      <p class="daily-verse-text" id="dailyVerseText"></p>
+      <div class="daily-verse-ref" id="dailyVerseRef"></div>
+      <div class="daily-verse-actions">
+        <button type="button" onclick="listenDailyVerse()">🔊 Listen</button>
+        <button type="button" onclick="shareDailyVerse()">✝ Share card</button>
+        <button type="button" onclick="prayDailyVerse()">🙏 Pray this verse</button>
+        <button type="button" onclick="window.location.href='bible.html'">📖 Read in Bible</button>
+      </div>
+    </section>
     <!-- MOBILE-FIRST BURDEN ENTRY -->
     <section class="mobile-home-panel" id="mobileHomePanel" aria-labelledby="mobileHomeTitle">
       <div class="mobile-home-kicker">A private place to begin</div>
@@ -965,6 +1002,23 @@
       </div>
     </section>
 
+
+    <section class="why-card" aria-label="Why 1into1">
+      <h3>Why people stay — and why Plus is worth $2.99</h3>
+      <ul>
+        <li><b>Personal, not generic:</b> answers use your exact situation, a Bible incident and a verse — inside the Bible only.</li>
+        <li><b>Private by design:</b> unlimited local prayer stays on your device, works offline, no account needed.</li>
+        <li><b>A daily rhythm:</b> verse of the day, 2-minute ritual, journeys, journal and streak — in one calm place.</li>
+        <li><b>Plus adds depth:</b> Ask Deeper cloud Bible study for hard questions, for less than a coffee a month ($2.99, or $1.67/mo yearly). Comparable prayer apps charge about $9.99/month.</li>
+      </ul>
+      <button class="why-cta" type="button" onclick="openPlansModal()">See Free vs Plus · $2.99/month</button>
+      <div class="trust-row"><span>🔒 Secure Lemon Squeezy checkout</span><span>Cancel anytime</span><span>14-day refund</span><span>Free core forever</span><span>No ads in prayer</span></div>
+    </section>
+    <footer class="app-scroll-footer">
+      1into1 with Jesus — Scripture-guided encouragement, prayer and reflection. Not a substitute for pastoral, medical or emergency help.<br>
+      <a href="christian-prayer-app.html">Prayer App</a> · <a href="bible-study.html">Bible Study</a> · <a href="prayer-guides.html">Prayer Guides</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="refund.html">Refund</a>
+    </footer>
+    </div><!-- /app-scroll -->
     <div class="auto-route-note">Ask naturally — 1into1 chooses the response path automatically.</div>
 
     <!-- NAMED SPIRITUAL OUTCOME CHIPS -->
@@ -1811,7 +1865,7 @@
         `;
         appendBotBubble(getRandomGreetingMessage());
       }
-      chatFeed.scrollTop = chatFeed.scrollHeight;
+      (()=>{const sc=document.getElementById('appScroll'); if(sc) sc.scrollTop=sc.scrollHeight;})();
     }
 
     /* ---------------------------------------------------------
@@ -3055,7 +3109,7 @@
       const panel = document.getElementById('mobileHomePanel');
       if (panel) panel.classList.remove('is-hidden');
       setMobileNavActive('mobileNavHome');
-      if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const sc=document.getElementById('appScroll'); if(sc) sc.scrollTo({top:0,behavior:'smooth'});
     }
 
     function focusMobilePrayer() {
@@ -3377,7 +3431,7 @@
       } else {
         chatFeed.appendChild(group);
       }
-      chatFeed.scrollTop = chatFeed.scrollHeight;
+      (()=>{const sc=document.getElementById('appScroll'); if(sc) sc.scrollTop=sc.scrollHeight;})();
       localStorage.setItem("jesus_active_feed_html", chatFeed.innerHTML);
     }
 
@@ -3412,7 +3466,7 @@
       } else {
         chatFeed.appendChild(group);
       }
-      chatFeed.scrollTop = chatFeed.scrollHeight;
+      (()=>{const sc=document.getElementById('appScroll'); if(sc) sc.scrollTop=sc.scrollHeight;})();
       localStorage.setItem("jesus_active_feed_html", chatFeed.innerHTML);
     }
 
@@ -3621,7 +3675,7 @@
           : "Choosing the best response path...";
       }
       if (el) el.style.display = show ? "flex" : "none";
-      if (show) chatFeed.scrollTop = chatFeed.scrollHeight;
+      if (show) (()=>{const sc=document.getElementById('appScroll'); if(sc) sc.scrollTop=sc.scrollHeight;})();
     }
 
     
@@ -3901,6 +3955,40 @@
       if (event.target == journeysModal) closeJourneysModal();
       if (event.target == stillnessModal) closeStillnessModal();
     };
+  </script>
+
+  <script>
+  (function(){
+    var VERSES=[
+      ["Be still, and know that I am God.","Psalm 46:10"],
+      ["I can do all things through Christ who strengthens me.","Philippians 4:13"],
+      ["The Lord is my shepherd; I shall not want.","Psalm 23:1"],
+      ["Cast all your anxiety on him because he cares for you.","1 Peter 5:7"],
+      ["Your word is a lamp to my feet and a light to my path.","Psalm 119:105"],
+      ["Come to me, all you who labor and are heavy laden, and I will give you rest.","Matthew 11:28"],
+      ["Be strong and courageous... for the Lord your God is with you wherever you go.","Joshua 1:9"],
+      ["Rejoice in hope, be patient in tribulation, be constant in prayer.","Romans 12:12"],
+      ["The steadfast love of the Lord never ceases; his mercies never come to an end.","Lamentations 3:22"],
+      ["Let all that you do be done in love.","1 Corinthians 16:14"],
+      ["Seek first the kingdom of God and his righteousness.","Matthew 6:33"],
+      ["My grace is sufficient for you, for my power is made perfect in weakness.","2 Corinthians 12:9"],
+      ["Give thanks in all circumstances; for this is the will of God in Christ Jesus for you.","1 Thessalonians 5:18"],
+      ["He heals the brokenhearted and binds up their wounds.","Psalm 147:3"]
+    ];
+    var now=new Date(), start=new Date(now.getFullYear(),0,0);
+    var day=Math.floor((now-start)/86400000);
+    var v=VERSES[day%VERSES.length];
+    window.__dailyVerse=v;
+    var t=document.getElementById('dailyVerseText'), r=document.getElementById('dailyVerseRef');
+    if(t) t.textContent='\u201C'+v[0]+'\u201D';
+    if(r) r.textContent='— '+v[1]+' · '+now.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});
+    var streak=parseInt(localStorage.getItem('jesus_prayer_streak')||'1',10);
+    var pill=document.getElementById('homeStreakPill');
+    if(pill) pill.textContent='🔥 '+streak+'-day streak';
+    window.listenDailyVerse=function(){ if(typeof playVoice==='function'){var b=document.createElement('button');playVoice(b, v[0]+' '+v[1], 'Listen');} };
+    window.shareDailyVerse=function(){ if(typeof prepareScriptureCard==='function') prepareScriptureCard(v[0]+' ('+v[1]+')','',v[0]+' — '+v[1]); };
+    window.prayDailyVerse=function(){ if(typeof sendQuickPrompt==='function') sendQuickPrompt('Pray with me using today\'s verse: '+v[0]+' ('+v[1]+'). Apply it to what I am carrying today.','prayer'); };
+  })();
   </script>
 </body>
 </html>
