@@ -22,4 +22,14 @@ done
 for d in blogs guides; do [ -d "$d" ] && cp -R "$d" public/; done
 # Jesus Chat is the home page on its own domains.
 cp jesus.html public/index.html
+# Cache busting: stamp every local .js/.css reference (and the service-worker
+# registration) with a content hash of the bundle's code. Unversioned URLs
+# like /offline-core.js were served stale from browser/SW caches after a
+# deploy, so the live page kept running the old engine. The hash changes
+# whenever any stamped file changes, forcing a fresh fetch; HTML itself is
+# served no-cache (see vercel.json headers) so new hashes are picked up.
+BUILD_HASH="$(cat public/*.js public/*.css public/*.html 2>/dev/null | sha256sum | cut -c1-12)"
+find public -name '*.html' -type f -print0 | xargs -0 perl -i -pe \
+  "s{((?:src|href)=\"(?!https?:|//|data:)[^\"]+\\.(?:js|css))\"}{\$1?v=$BUILD_HASH\"}g; s{(/service-worker\\.js)(?![?\\w])}{\$1?v=$BUILD_HASH}g"
+echo "build hash: $BUILD_HASH"
 echo "public bundle:"; find public -type f | wc -l; du -sh public

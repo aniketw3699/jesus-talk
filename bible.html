@@ -797,13 +797,13 @@
             applyProgress(event.data);
           });
 
-          const registration = await navigator.serviceWorker.register("/service-worker.js", { scope:"/" });
-          await navigator.serviceWorker.ready;
-
-          const worker = registration.active || registration.waiting || registration.installing;
-          if (worker) {
-            worker.postMessage({ type:"GET_BIBLE_CACHE_STATUS" });
-            if (navigator.onLine) worker.postMessage({ type:"PREPARE_BIBLE_LIBRARY" });
+          /* Retire-worker only: install solely to evict an old PWA worker
+             and its caches (it reloads once, then unregisters). Fresh
+             visitors skip it. ?v= hash is stamped by build-public.sh. */
+          const existing = await navigator.serviceWorker.getRegistrations();
+          if (navigator.serviceWorker.controller || existing.length) {
+            await navigator.serviceWorker.register("/service-worker.js", { scope:"/", updateViaCache:"none" });
+            await navigator.serviceWorker.ready;
           }
         } catch (err) {
           console.warn("Bible offline preparation note:", err);

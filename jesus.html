@@ -3136,8 +3136,17 @@
         return;
       }
       try {
-        const registration = await navigator.serviceWorker.register('/service-worker.js', { scope: '/' });
-        await navigator.serviceWorker.ready;
+        /* Only install the retire-worker if an old PWA worker is actually
+           present; it clears every cache, reloads once and unregisters.
+           Fresh visitors skip it entirely (no reload loop, no stale JS).
+           updateViaCache:'none' forces a fresh SW script check. The ?v=
+           hash is stamped at build time by build-public.sh. */
+        const existing = await navigator.serviceWorker.getRegistrations();
+        if (navigator.serviceWorker.controller || existing.length) {
+          const registration = await navigator.serviceWorker.register('/service-worker.js', { scope: '/', updateViaCache: 'none' });
+          await navigator.serviceWorker.ready;
+          if (registration.waiting) registration.waiting.postMessage({ type:'SKIP_WAITING' });
+        }
         offlineFoundationReady = true;
         if (navigator.storage && navigator.storage.persist) {
           try {
@@ -3146,7 +3155,6 @@
           } catch (_) {}
         }
         setConnectionStatus(navigator.onLine ? 'Offline ready' : 'Offline · local mode', navigator.onLine ? 'ready' : 'offline');
-        if (registration.waiting) registration.waiting.postMessage({ type:'SKIP_WAITING' });
       } catch (err) {
         console.warn('Offline foundation registration note:', err);
         setConnectionStatus(navigator.onLine ? 'Online' : 'Offline', navigator.onLine ? 'ready' : 'offline');
