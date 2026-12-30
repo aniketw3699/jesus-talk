@@ -3135,7 +3135,7 @@
       const engine = window.OneIntoOneOffline;
       let experience = null;
       if (engine && typeof engine.buildExperience === 'function') {
-        experience = engine.buildExperience(text, turnMode);
+        experience = engine.buildExperience(text, turnMode, { history: activeConversationHistory });
       }
       let reply = experience && experience.reply
         ? experience.reply
@@ -3201,9 +3201,7 @@
         if (routeDecision.route === 'local-knowledge') {
           const handled = await answerWithDeviceKnowledge(text, turnRecipient);
           if (handled) return;
-          routeDecision = navigator.onLine
-            ? { route:'cloud-standard', cloudMode:'conversation', reason:'device-knowledge-miss' }
-            : { route:'local', reason:'offline' };
+          routeDecision = { route:'local', reason:'bible-only-local' };
         }
 
         if (routeDecision.route === 'local') {
