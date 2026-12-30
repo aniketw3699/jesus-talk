@@ -294,8 +294,9 @@
       border-radius: 30px; padding: 3px 5px 3px 14px;
       box-shadow: 0 3px 14px rgba(143, 101, 28, 0.12);
     }
-    .prayer-input { flex: 1; background: transparent; border: none; outline: none; color: var(--text-main); font-size: 14.5px; font-family: inherit; }
+    .prayer-input { flex: 1; min-width: 0; background: transparent; border: none; outline: none; color: var(--text-main); font-size: 14.5px; font-family: inherit; }
     .prayer-input::placeholder { color: #8c97a5; }
+    @media (max-width:640px){ .prayer-input::placeholder{font-size:13.5px} }
 
     .mic-btn {
       background: #f4eee3; border: 1px solid var(--gold-border);
@@ -818,7 +819,6 @@
       }
       .mobile-nav-btn .nav-icon { display:block; font-size:18px; line-height:1.1; margin-bottom:2px; }
       .mobile-nav-btn.active, .mobile-nav-btn:active { color:var(--gold-deep); background:var(--gold-soft); }
-      .legal-compliance-footer { display:none !important; }
       .modal-card { width:calc(100% - 20px); max-height:calc(100dvh - 28px); overflow-y:auto; border-radius:20px; }
     }
 
@@ -892,7 +892,7 @@
     .trust-row span{font-size:10px;font-weight:800;background:var(--gold-soft);border:1px solid var(--gold-border);border-radius:999px;padding:5px 8px;color:#614a20}
     .app-scroll-footer{padding:16px;text-align:center;font-size:11px;line-height:1.7;color:var(--text-muted)}
     .app-scroll-footer a{color:var(--gold-deep);font-weight:700}
-    @media(max-width:640px){.legal-compliance-footer{display:block!important}.daily-verse-card,.why-card{margin-left:14px;margin-right:14px}}
+    @media(max-width:640px){.daily-verse-card,.why-card{margin-left:14px;margin-right:14px}}
   </style>
 </head>
 <body>
@@ -1012,7 +1012,7 @@
         <li><b>Plus adds depth:</b> Ask Deeper cloud Bible study for hard questions, for less than a coffee a month ($2.99, or $1.67/mo yearly). Comparable prayer apps charge about $9.99/month.</li>
       </ul>
       <button class="why-cta" type="button" onclick="openPlansModal()">See Free vs Plus · $2.99/month</button>
-      <div class="trust-row"><span>🔒 Secure Lemon Squeezy checkout</span><span>Cancel anytime</span><span>14-day refund</span><span>Free core forever</span><span>No ads in prayer</span></div>
+      <div class="trust-row"><span>🔒 Secure Lemon Squeezy checkout</span> <span>Cancel anytime</span> <span>14-day refund</span> <span>Free core forever</span> <span>No ads in prayer</span></div>
     </section>
     <footer class="app-scroll-footer">
       1into1 with Jesus — Scripture-guided encouragement, prayer and reflection. Not a substitute for pastoral, medical or emergency help.<br>
@@ -1046,7 +1046,7 @@
           type="text" 
           id="messageInput" 
           class="prayer-input" 
-          placeholder="Ask anything, pray, or tell me what's on your heart..." 
+          placeholder="What's on your heart today?"
           autocomplete="off"
         />
         <button type="submit" class="send-btn" aria-label="Send message">
@@ -1065,17 +1065,6 @@
       <button class="mobile-nav-btn" type="button" onclick="openJournalModal()"><span class="nav-icon">✦</span>You</button>
     </nav>
 
-    <!-- LEGAL COMPLIANCE FOOTER -->
-    <footer class="legal-compliance-footer" style="text-align: center; padding: 6px 10px 10px 10px; font-size: 11px; color: var(--text-muted); background: rgba(255, 255, 255, 0.95); flex-shrink: 0;">
-      <p style="margin-bottom: 4px; font-size: 10.5px; opacity: 0.85;">
-        1into1 with Jesus is a Scripture-guided companion designed for spiritual encouragement, prayer, and reflection.
-      </p>
-      <a href="christian-prayer-app.html" style="color: inherit; text-decoration: none; margin: 0 6px;">Prayer App</a> •
-      <a href="bible-study.html" style="color: inherit; text-decoration: none; margin: 0 6px;">Bible Study</a> •
-      <a href="prayer-guides.html" style="color: inherit; text-decoration: none; margin: 0 6px;">Prayer Guides</a> •
-      <a href="privacy.html" style="color: inherit; text-decoration: none; margin: 0 6px;">Privacy</a> •
-      <a href="terms.html" style="color: inherit; text-decoration: none; margin: 0 6px;">Terms</a>
-    </footer>
   </main>
   
 
@@ -1409,7 +1398,7 @@
 
       <div class="plans-grid" id="plansContainer">
         <div class="plan-box selected"><div class="plan-left-wrap"><div class="plan-info"><h4>1into1 Plus Monthly</h4><p>Billed monthly, renews automatically until cancelled.</p></div></div><div class="plan-price"><div class="amount">$2.99</div><span class="sub-amount">per month</span></div></div>
-        <div class="plan-box"><div class="featured-ribbon flicker-popular">★ BEST VALUE</div><div class="plan-left-wrap"><div class="plan-info"><h4>1into1 Plus Annual<span class="save-tag-pill popular-pill">SAVE 44%</span></h4><p>Billed once a year, renews automatically until cancelled.</p></div></div><div class="plan-price"><div class="amount">$19.99</div><span class="sub-amount">$1.67/month equivalent · billed $19.99 yearly</span></div></div>
+        <div class="plan-box"><div class="featured-ribbon flicker-popular">★ BEST VALUE</div><div class="plan-left-wrap"><div class="plan-info"><h4>1into1 Plus Annual <span class="save-tag-pill popular-pill">SAVE 44%</span></h4><p>Billed once a year, renews automatically until cancelled.</p></div></div><div class="plan-price"><div class="amount">$19.99</div><span class="sub-amount">$1.67/month equivalent · billed $19.99 yearly</span></div></div>
       </div>
 
       <button class="billing-checkout-btn" id="billingCheckoutBtn" onclick="executeCheckout()">
@@ -1779,10 +1768,10 @@
 
       if (messageInput) {
         const prompts = {
-          study:"Ask the deeper Bible or theology question you want to explore...",
-          prayer:"Tell me what you want to bring to God in prayer...",
-          guidance:"Describe the decision or situation you want help discerning...",
-          comfort:"Ask anything, pray, or tell me what's on your heart..."
+          study:"Ask a Bible question...",
+          prayer:"What shall we pray for?",
+          guidance:"Describe your situation...",
+          comfort:"What's on your heart today?"
         };
         messageInput.placeholder = prompts[currentPastoralMode] || prompts.comfort;
       }
@@ -3033,7 +3022,7 @@
           <div class="plan-left-wrap">
             <div class="plan-radio-circle"><div class="plan-radio-dot"></div></div>
             <div class="plan-info">
-              <h4>${plan.name}${plan.saveBadge ? `<span class="save-tag-pill ${plan.isPopular ? 'popular-pill' : ''}">${plan.saveBadge}</span>` : ''}</h4>
+              <h4>${plan.name}${plan.saveBadge ? ` <span class="save-tag-pill ${plan.isPopular ? 'popular-pill' : ''}">${plan.saveBadge}</span>` : ''}</h4>
               <p>${plan.desc}</p>
             </div>
           </div>
@@ -3104,17 +3093,23 @@
       setMobileNavActive('mobileNavPray');
     }
 
+    function scrollAppToTop() {
+      const sc = document.getElementById('appScroll');
+      if (sc) sc.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
     function showMobileHome() {
       stopAllAudio();
       const panel = document.getElementById('mobileHomePanel');
       if (panel) panel.classList.remove('is-hidden');
       setMobileNavActive('mobileNavHome');
-      const sc=document.getElementById('appScroll'); if(sc) sc.scrollTo({top:0,behavior:'smooth'});
+      scrollAppToTop();
     }
 
     function focusMobilePrayer() {
       hideMobileHome();
-      setTimeout(() => messageInput.focus(), 60);
+      scrollAppToTop();
+      setTimeout(() => { try { messageInput.focus({ preventScroll: true }); } catch(e) { messageInput.focus(); } }, 60);
     }
 
     function beginBurdenPath(promptText, modeKey = 'comfort') {
@@ -3279,7 +3274,7 @@
       const turnMode = nextTurnModeOverride || "comfort";
       nextTurnModeOverride = "";
       currentPastoralMode = "comfort";
-      messageInput.placeholder = "Ask anything, pray, or tell me what's on your heart...";
+      messageInput.placeholder = "What's on your heart today?";
 
       appendUserBubble(text);
       messageInput.value = "";
