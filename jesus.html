@@ -3201,22 +3201,201 @@
     }
 
     async function enrichReplyWithExactVerse(reply, refs) {
+      const original = String(reply || "").trim();
+      if (!original || !Array.isArray(refs) || !refs.length) return reply;
+
+      const MIN_WORDS = 50;
+      const MAX_WORDS = 80;
+      const ref = String(refs[0] || "").trim();
+      const countWords = function(text) {
+        const clean = String(text || "").trim();
+        return clean ? clean.split(/\s+/).length : 0;
+      };
+      const splitSentences = function(text) {
+        return (String(text || "").match(/[^.!?]+(?:[.!?]+["'\u2019\u201D)]*)?/g) || [])
+          .map(function(sentence) { return sentence.trim(); })
+          .filter(Boolean);
+      };
+      const normalizeRef = function(text) {
+        return String(text || "").replace(/[\u2013\u2014]/g, "-").toLowerCase();
+      };
+
+      let hit = null;
       const bible = window.ONEINTOONE_BIBLE;
-      if (!bible || typeof bible.getReference !== "function" || !Array.isArray(refs) || !refs.length) return reply;
-      try {
-        const hit = await Promise.race([
-          bible.getReference(String(refs[0]).replace(/[\u2013\u2014]/g, "-")),
-          new Promise(function(resolve) { setTimeout(function() { resolve(null); }, 2500); })
-        ]);
-        if (!hit || !hit.text) return reply;
-        const quoted = "\u201C" + hit.text.trim() + "\u201D (" + refs[0] + ", WEB)";
-        if (/Scripture anchors:/.test(reply)) {
-          return reply.replace(/Scripture anchors:.*/, quoted + "\n\nMore Scripture: " + refs.join(" \u00B7 "));
+      if (bible && typeof bible.getReference === "function" && ref) {
+        try {
+          hit = await Promise.race([
+            bible.getReference(ref.replace(/[\u2013\u2014]/g, "-")),
+            new Promise(function(resolve) { setTimeout(function() { resolve(null); }, 2500); })
+          ]);
+        } catch (_) {
+          hit = null;
         }
-        return reply + "\n\n" + quoted;
-      } catch (_) {
-        return reply;
       }
+
+      /* Keep the displayed answer to two paragraphs. Legacy anchor /
+         "More Scripture" lines are dropped instead of becoming an
+         extra verse paragraph. */
+      let paragraphs = original
+        .replace(/^\s*(?:Scripture anchors|More Scripture):.*$/gim, "")
+        .split(/\n\s*\n/)
+        .map(function(paragraph) { return paragraph.replace(/\s+/g, " ").trim(); })
+        .filter(Boolean);
+      if (!paragraphs.length) paragraphs = [original.replace(/\s+/g, " ")];
+      if (paragraphs.length === 1) {
+        const sentences = splitSentences(paragraphs[0]);
+        if (sentences.length > 1) {
+          const splitAt = Math.max(1, Math.ceil(sentences.length / 2));
+          paragraphs = [
+            sentences.slice(0, splitAt).join(" "),
+            sentences.slice(splitAt).join(" ")
+          ];
+        } else {
+          paragraphs.push("");
+        }
+      } else if (paragraphs.length > 2) {
+        paragraphs = [paragraphs[0], paragraphs.slice(1).join(" ")];
+      }
+
+      const paraSentences = paragraphs.map(splitSentences);
+      if (!paraSentences[0].length) paraSentences[0] = [paragraphs[0]];
+      if (!paraSentences[1].length) paraSentences[1] = [];
+
+      /* Replace the verse-gist sentence with a short exact excerpt,
+         inline in paragraph two, rather than appending the whole
+         verse as a third paragraph. */
+      let snippetIndex = -1;
+      let excerptWords = 0;
+      let verseWords = [];
+      let buildSnippet = null;
+      if (hit && hit.text && ref) {
+        verseWords = String(hit.text).trim().replace(/\s+/g, " ").split(" ").filter(Boolean);
+        const normalizedRef = normalizeRef(ref);
+        for (let p = 1; p >= 0; p -= 1) {
+          const found = paraSentences[p].findIndex(function(sentence) {
+            return normalizeRef(sentence).includes(normalizedRef);
+          });
+          if (found !== -1) {
+            paraSentences[p].splice(found, 1);
+            break;
+          }
+        }
+        if (!paraSentences[0].length && paraSentences[1].length > 1) {
+          paraSentences[0].push(paraSentences[1].shift());
+        }
+
+        const citationWords = countWords("(" + ref + ", WEB).");
+        const baseWords = countWords(paraSentences.flat().join(" "));
+        excerptWords = Math.max(8, Math.min(22, verseWords.length, 68 - baseWords - citationWords));
+        /* End the excerpt at a nearby clause/sentence boundary
+           instead of mid-phrase where possible. */
+        let bestExcerptWords = excerptWords;
+        let bestExcerptScore = Infinity;
+        for (let n = Math.max(6, excerptWords - 7);
+             n <= Math.min(verseWords.length, excerptWords + 4); n += 1) {
+          const ending = verseWords[n - 1] || "";
+          if (!/[.!?;:,]["'\u2019\u201D)]*$/.test(ending)) continue;
+          const score = Math.abs(n - excerptWords) + (/[.!?]/.test(ending) ? 0 : 2);
+          if (score < bestExcerptScore) {
+            bestExcerptScore = score;
+            bestExcerptWords = n;
+          }
+        }
+        excerptWords = bestExcerptWords;
+        buildSnippet = function(wordLimit) {
+          const shown = verseWords.slice(0, wordLimit).join(" ");
+          const excerpt = wordLimit < verseWords.length
+            ? shown.replace(/[.!?;:,]+$/, "") + "\u2026"
+            : shown;
+          return "\u201C" + excerpt + "\u201D (" + ref + ", WEB).";
+        };
+        paraSentences[1].unshift(buildSnippet(excerptWords));
+        snippetIndex = 0;
+      }
+
+      const totalWords = function() {
+        return countWords(paraSentences.flat().join(" "));
+      };
+      const isProtected = function(paragraphIndex, sentenceIndex) {
+        const sentence = paraSentences[paragraphIndex][sentenceIndex] || "";
+        return (paragraphIndex === 1 && sentenceIndex === snippetIndex) ||
+          /^Prayer:/i.test(sentence) || /\bAmen\.?$/i.test(sentence) ||
+          (paragraphIndex === 0 && sentenceIndex === 0);
+      };
+
+      /* Trim optional sentences first (closing/step/second verse in
+         paragraph two, then application/reflection in paragraph
+         one), then shorten the excerpt if still over budget. */
+      while (totalWords() > MAX_WORDS) {
+        let removed = false;
+        const removalOrder = [];
+        for (let i = paraSentences[1].length - 1; i >= 0; i -= 1) removalOrder.push([1, i]);
+        for (let i = paraSentences[0].length - 1; i >= 2; i -= 1) removalOrder.push([0, i]);
+        for (let i = paraSentences[0].length - 1; i >= 1; i -= 1) removalOrder.push([0, i]);
+        for (const candidate of removalOrder) {
+          const p = candidate[0];
+          const i = candidate[1];
+          if (!paraSentences[p][i] || isProtected(p, i)) continue;
+          paraSentences[p].splice(i, 1);
+          if (p === 1 && i < snippetIndex) snippetIndex -= 1;
+          removed = true;
+          break;
+        }
+        if (removed) continue;
+        if (buildSnippet && excerptWords > 6) {
+          excerptWords = Math.max(6, excerptWords - (totalWords() - MAX_WORDS));
+          paraSentences[1][snippetIndex] = buildSnippet(excerptWords);
+          continue;
+        }
+        /* Last resort: shorten the longest unprotected sentence at a
+           word boundary so the cap is never exceeded. */
+        let longest = null;
+        paraSentences.forEach(function(sentences, p) {
+          sentences.forEach(function(sentence, i) {
+            if (isProtected(p, i)) return;
+            if (!longest || countWords(sentence) > countWords(longest.sentence)) {
+              longest = { p:p, i:i, sentence:sentence };
+            }
+          });
+        });
+        if (!longest || countWords(longest.sentence) <= 4) break;
+        const excess = totalWords() - MAX_WORDS;
+        const keep = Math.max(4, countWords(longest.sentence) - excess);
+        paraSentences[longest.p][longest.i] =
+          longest.sentence.split(/\s+/).slice(0, keep).join(" ").replace(/[,;:]+$/, "") + "\u2026";
+      }
+
+      /* If replacing the gist made the answer too short, show more
+         of the exact verse inline before adding anything else. */
+      if (buildSnippet && totalWords() < MIN_WORDS && excerptWords < verseWords.length) {
+        excerptWords = Math.min(verseWords.length, excerptWords + (MIN_WORDS - totalWords()));
+        paraSentences[1][snippetIndex] = buildSnippet(excerptWords);
+      }
+      if (totalWords() < MIN_WORDS && refs.length > 1) {
+        const moreRefs = "More Scripture: " + refs.slice(1).join(" \u00B7 ") + ".";
+        if (totalWords() + countWords(moreRefs) <= MAX_WORDS) {
+          paraSentences[1].push(moreRefs);
+        }
+      }
+      if (totalWords() < MIN_WORDS) {
+        const filler = "Read it slowly, then pray it back to God in your own words today.";
+        const prayerIndex = paraSentences[1].findIndex(function(sentence) {
+          return /^Prayer:/i.test(sentence);
+        });
+        if (prayerIndex === -1) paraSentences[1].push(filler);
+        else paraSentences[1].splice(prayerIndex, 0, filler);
+      }
+
+      if (!paraSentences[1].length && paraSentences[0].length > 1) {
+        paraSentences[1].push(paraSentences[0].pop());
+      } else if (!paraSentences[0].length && paraSentences[1].length > 1) {
+        paraSentences[0].push(paraSentences[1].shift());
+      }
+
+      return paraSentences
+        .map(function(sentences) { return sentences.join(" ").trim(); })
+        .filter(Boolean)
+        .join("\n\n");
     }
 
     async function answerWithPrivateLocalMode(text, recipient = '', reason = 'offline', turnMode = 'comfort') {
@@ -3231,11 +3410,13 @@
         ? engine.buildResponse(text, turnMode)
         : 'You are offline. Your journal, prayer history, surrender space and cached pages are still available. Reconnect for open-ended conversation or Ask Deeper.';
 
-      reply = await enrichReplyWithExactVerse(reply, experience && experience.scriptureRefs);
-
       if (reason === 'network-fallback') {
-        reply = 'The cloud conversation path is unavailable right now, so 1into1 is continuing on this device.\n\n' + reply;
+        /* Inline, before enrichment, so the note counts inside the
+           50-80 word / two-paragraph displayed-answer budget. */
+        reply = 'Cloud is unavailable, so I am continuing on this device. ' + reply;
       }
+
+      reply = await enrichReplyWithExactVerse(reply, experience && experience.scriptureRefs);
 
       showThinking(false);
       appendBotBubble(reply, recipient);

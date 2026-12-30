@@ -704,72 +704,78 @@
   function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
   function detailOr(ctx, fallback) { return ctx.detail || fallback; }
 
+  /* Answer length (user direction, 2026-12-30): normally 50-80 words
+     in 1-2 paragraphs; only intense/deep questions may reach ~120.
+     Every bank below is therefore short: one personal opening, one
+     Bible incident, one verse, one short prayer. Optional lines
+     (application, step, echo incident, closing) are added only when
+     the word budget allows — see answerBudget/buildNormalExperience. */
   const OPENING_BUILDERS = [
-    function(c){ return "Thank you for saying this plainly. " + (c.detail ? cap(c.detail) + " is not a small thing to carry, and Scripture does not treat it as small either." : "You do not need polished words before God hears you."); },
-    function(c){ return c.echo ? "I hear you: \u201C" + c.echo + "\u201D Let us stay with exactly that, inside what the Bible actually says." : "Let us stay with exactly what you brought, inside what the Bible actually says."; },
-    function(c){ return c.clause ? "You named the heart of it yourself — " + c.clause + ". That is where we will pray, not around it." : "You named something real just now. That is where we will pray, not around it."; },
-    function(c){ return "Before any verse, this: you are not bringing " + detailOr(c, "this") + " to a distant God. The Bible's God draws near first."; },
-    function(c){ return (c.followUp ? "We are continuing, not restarting. " : "") + "What you are facing — " + detailOr(c, "this season") + " — has a counterpart in Scripture, and it is worth seeing."; },
-    function(c){ return "Sit with this for a moment: the God who spoke to frightened, grieving, failing people in the Bible is the same God listening to you about " + detailOr(c, "this") + " right now."; },
-    function(c){ return c.detail ? "Let us put " + c.detail + " on the table before God, by name, the way the psalmists put their exact trouble before Him." : "Let us put this before God by name, the way the psalmists put their exact trouble before Him."; },
-    function(c){ return "You do not have to sound strong here. " + cap(detailOr(c, "what you described")) + " can be brought to God exactly as it is."; },
-    function(c){ return "There is a pattern in the Bible for moments like this" + (c.detail ? " — and " + c.detail + " fits it more closely than you might expect." : "."); },
-    function(c){ return c.emotion !== "unspecified" ? "The " + c.emotion + " underneath your words matters. Scripture never tells people to hide that part from God." : "The feeling underneath your words matters. Scripture never tells people to hide that part from God."; },
-    function(c){ return "Start here: God is not waiting for you to fix " + detailOr(c, "this") + " before He will listen. In the Bible He listens first."; },
-    function(c){ return c.secondDetail ? "Two things are tangled together for you — " + c.detail + " and " + c.secondDetail + ". God is not confused by either of them." : "One thing at a time, then. God is not confused by what feels tangled to you."; },
-    function(c){ return "If we open the Bible beside " + detailOr(c, "your situation") + ", we will not find a slogan. We will find people who stood where you are standing."; },
-    function(c){ return "Your words deserve a real answer, not a repeated one. So let us look at what God actually did in a moment like " + detailOr(c, "yours") + "."; },
-    function(c){ return "Breathe first. Then let Scripture speak to " + detailOr(c, "this") + " — slowly, and by name."; },
-    function(c){ return c.intensity === "high" ? "This feels urgent, so we will keep it simple and close to Scripture: one incident, one verse, one prayer, one step." : "We will keep this close to Scripture: one incident, one verse, one prayer, one honest step."; },
-    function(c){ return "The Bible is honest about " + String(c.topicLabel || "this").toLowerCase() + ". It never pretends God's people were spared it — it shows how God met them inside it."; },
-    function(c){ return c.detail ? cap(c.detail) + " — let us not rush past those words. God does not." : "Let us not rush past what you said. God does not."; },
-    function(c){ return "Here is a place to stand while " + detailOr(c, "this") + " is still unresolved: God's character does not change with your circumstances."; },
-    function(c){ return "You came for prayer, so we will pray — but first let a Bible story sit beside " + detailOr(c, "your story") + ", because that is how Scripture comforts."; },
-    function(c){ return "Nothing you said is too ordinary or too messy for prayer. " + (c.detail ? cap(c.detail) + " belongs in the conversation with God." : "It belongs in the conversation with God."); },
-    function(c){ return "Let us name it the way you did" + (c.echo ? ": \u201C" + c.echo + "\u201D" : "") + " — and then let God answer from His Word, not from our fears."; },
-    function(c){ return "There is no need to tidy this up first. The psalms begin mid-crisis, and so can we, with " + detailOr(c, "this") + "."; },
-    function(c){ return "What if " + detailOr(c, "this") + " is not a sign God has stepped back, but the very place He intends to meet you? Scripture is full of exactly that reversal."; }
+    function(c){ return c.detail ? cap(c.detail) + " is on your heart; God hears you." : "God hears you, exactly as you are."; },
+    function(c){ return c.topicId === "gratitude" ? "What a gift to name with thanks." : "I hear you, and God is near."; },
+    function(c){ return "Let us bring " + detailOr(c, "this") + " to God together."; },
+    function(c){ return c.followUp ? "We continue from where we left off." : "You do not need perfect words here."; },
+    function(c){ return c.detail ? "Let us name " + c.detail + " before God, plainly." : "Let us name this before God, plainly."; },
+    function(c){ return c.emotion !== "unspecified" ? "The " + c.emotion + " you feel matters to God." : "What you feel matters to God."; },
+    function(c){ return "Breathe first; Scripture has a word for this."; },
+    function(c){ return c.detail ? cap(c.detail) + " is not too much for God." : "This is not too much for God."; },
+    function(c){ return "God draws near before anything is fixed."; },
+    function(c){ return c.secondDetail ? "Both " + c.detail + " and " + c.secondDetail + " matter here." : "One honest step at a time, then."; },
+    function(c){ return "The Bible knows moments like " + detailOr(c, "yours") + "."; },
+    function(c){ return "Thank you for saying this plainly."; },
+    function(c){ return c.topicId === "gratitude" ? "Thanks belongs in prayer too; let us give it." : "You need not sound strong here."; },
+    function(c){ return "Let a Bible story sit beside " + detailOr(c, "your story") + "."; },
+    function(c){ return c.detail ? cap(c.detail) + " belongs in this prayer, by name." : "This belongs in prayer, by name."; },
+    function(c){ return "Start here: God listens first."; },
+    function(c){ return "Nothing here is too messy for prayer."; },
+    function(c){ return c.detail ? "We will pray about " + c.detail + ", not around it." : "We will pray about this, not around it."; },
+    function(c){ return "The psalms begin mid-crisis; so can we."; },
+    function(c){ return "God is not distant from " + detailOr(c, "this") + "."; },
+    function(c){ return c.followUp ? "Still here, still praying with you." : "Peace to you as we open Scripture."; },
+    function(c){ return "Your words deserve Scripture, not a slogan."; },
+    function(c){ return c.detail ? "Hold " + c.detail + " up to God with me." : "Hold this up to God with me."; },
+    function(c){ return "One incident, one verse, one prayer, then."; }
   ];
 
   const INCIDENT_BRIDGES = [
-    function(c){ return "Think of " + c.incident.who + " (" + c.incident.ref + ")."; },
+    function(c){ return "Remember " + c.incident.who + " (" + c.incident.ref + ")."; },
     function(c){ return "Scripture tells of " + c.incident.who + " (" + c.incident.ref + ")."; },
-    function(c){ return "There is an incident worth sitting with: " + c.incident.who + " (" + c.incident.ref + ")."; },
-    function(c){ return "Open " + c.incident.ref + " in your mind — " + c.incident.who + "."; },
-    function(c){ return "You are not the first to stand here. Consider " + c.incident.who + " (" + c.incident.ref + ")."; },
+    function(c){ return "Consider " + c.incident.who + " (" + c.incident.ref + ")."; },
+    function(c){ return "See " + c.incident.who + " in " + c.incident.ref + "."; },
+    function(c){ return "You are not first here: " + c.incident.who + " (" + c.incident.ref + ")."; },
     function(c){ return "The " + (isOldTestament(c.incident.ref) ? "Old" : "New") + " Testament gives us " + c.incident.who + " (" + c.incident.ref + ")."; },
-    function(c){ return "Let this scene stand beside yours: " + c.incident.who + " (" + c.incident.ref + ")."; },
-    function(c){ return "God has met this kind of moment before — see " + c.incident.who + " (" + c.incident.ref + ")."; }
+    function(c){ return "Let " + c.incident.who + " (" + c.incident.ref + ") stand beside you."; },
+    function(c){ return "God met this before — " + c.incident.who + " (" + c.incident.ref + ")."; }
   ];
 
   const INCIDENT_APPLICATIONS = [
-    function(c){ return "Notice the order: God drew near before the situation changed. That order can hold for " + detailOr(c, "you") + " too."; },
-    function(c){ return "The point is not that your story will copy theirs, but that the same God is present in " + detailOr(c, "this") + "."; },
-    function(c){ return "What God did there tells you something about who He is here, with " + detailOr(c, "this") + " still unresolved."; },
-    function(c){ return "Their turning point began with honesty before God, not with having everything sorted. Yours can begin the same way."; },
-    function(c){ return "Hold that scene next to " + detailOr(c, "your situation") + " for a moment. The distance between them is smaller than it feels."; },
-    function(c){ return "Scripture kept this incident for people in your exact kind of night. You are allowed to borrow its hope."; },
-    function(c){ return "God did not wait for perfect faith there, and He is not waiting for it from you now."; },
-    function(c){ return "That is not a formula; it is a portrait of God's character. Portraits are for trusting, especially with " + detailOr(c, "this") + "."; },
-    function(c){ return "See how practical God's care was — food, sleep, a word, a person sent. Watch for His practical care around " + detailOr(c, "this") + " too."; },
-    function(c){ return "Their story did not end where the fear said it would. Neither, necessarily, will yours."; },
-    function(c){ return "If God could work inside that mess, " + detailOr(c, "your situation") + " is not outside His reach."; },
-    function(c){ return "Let their experience lend you language for prayer when your own words run out."; }
+    function(c){ return "God met them there; He can meet you in " + detailOr(c, "this") + " too."; },
+    function(c){ return "The same God is present in " + detailOr(c, "this") + "."; },
+    function(c){ return "God drew near before their situation changed."; },
+    function(c){ return "Their turning point began with turning to God."; },
+    function(c){ return "Borrow their hope for " + detailOr(c, "this") + " today."; },
+    function(c){ return "God did not wait for perfect faith there."; },
+    function(c){ return "That is God's character, shown for you too."; },
+    function(c){ return "Watch for His practical care around " + detailOr(c, "this") + "."; },
+    function(c){ return "Their story did not end where fear said."; },
+    function(c){ return detailOr(c, "This") === "This" ? "This is not outside His reach." : cap(c.detail) + " is not outside His reach."; },
+    function(c){ return "Let their experience lend you prayer language."; },
+    function(c){ return "What God did there reveals who He is here."; }
   ];
 
   const VERSE_INTROS = [
+    function(c){ return c.verse + " — " + c.verseGist + "."; },
+    function(c){ return "Hold on to " + c.verse + ": " + c.verseGist + "."; },
+    function(c){ return "Carry " + c.verse + " with you: " + c.verseGist + "."; },
     function(c){ return c.verse + " speaks of " + c.verseGist + "."; },
-    function(c){ return "Hold on to " + c.verse + " — " + c.verseGist + "."; },
-    function(c){ return "One verse to carry into " + detailOr(c, "this") + ": " + c.verse + ", " + c.verseGist + "."; },
-    function(c){ return "Read " + c.verse + " slowly in the Bible reader. Its heart is " + c.verseGist + "."; },
     function(c){ return "Scripture anchors this in " + c.verse + ": " + c.verseGist + "."; },
-    function(c){ return "Let " + c.verse + " have a say here — " + c.verseGist + "."; },
-    function(c){ return "There is a promise shaped for this: " + c.verse + ", " + c.verseGist + "."; },
-    function(c){ return "When the loudest thought returns, answer it with " + c.verse + " — " + c.verseGist + "."; },
-    function(c){ return "The " + (isOldTestament(c.verse) ? "Old" : "New") + " Testament says it plainly in " + c.verse + ": " + c.verseGist + "."; },
-    function(c){ return "Keep " + c.verse + " close tonight. It is about " + c.verseGist + "."; },
-    function(c){ return "This is not positive thinking; it is a written promise — " + c.verse + ", " + c.verseGist + "."; },
-    function(c){ return "Underline " + c.verse + " in your mind: " + c.verseGist + "."; }
+    function(c){ return "Let " + c.verse + " speak: " + c.verseGist + "."; },
+    function(c){ return "A promise for this: " + c.verse + ", " + c.verseGist + "."; },
+    function(c){ return "Answer fear with " + c.verse + " — " + c.verseGist + "."; },
+    function(c){ return "Keep " + c.verse + " close: " + c.verseGist + "."; },
+    function(c){ return "Read " + c.verse + " slowly: " + c.verseGist + "."; },
+    function(c){ return "Underline " + c.verse + ": " + c.verseGist + "."; },
+    function(c){ return "God's word here is " + c.verse + " — " + c.verseGist + "."; }
   ];
 
   const PRINCIPLES = [
@@ -850,58 +856,77 @@
   ];
   const PRAYER_CLOSINGS = ["In Jesus' name, Amen.","Through Jesus Christ our Lord, Amen.","In the name of Jesus, Amen.","Amen — and thank You for hearing me.","I pray this trusting Your love. Amen.","In Jesus' name I pray, Amen."];
 
-  function buildPrayer(ctx, rng, recent) {
+  /* Short prayer: address + one petition (two when deep) + an
+     optional by-name detail line + Amen. ~15-25 words. */
+  function buildPrayer(ctx, rng, recent, deep) {
     const address = PRAYER_ADDRESSES[Math.floor(rng() * PRAYER_ADDRESSES.length)];
-    const ack = PRAYER_ACKS[Math.floor(rng() * PRAYER_ACKS.length)](ctx);
     const petitions = TOPIC_PETITIONS[ctx.topicId] || TOPIC_PETITIONS.general;
-    const chosenPetitions = shuffled(petitions, rng).slice(0, 2 + Math.floor(rng() * 2));
-    const ackJoined = /^I\b/.test(ack) ? ack : ack.charAt(0).toLowerCase() + ack.slice(1);
-    const parts = [address + ", " + ackJoined];
-    parts.push("Please " + chosenPetitions.join(", and ") + ".");
-    if (ctx.detail && rng() < 0.85) {
-      parts.push(PRAYER_DETAIL_PETITIONS[Math.floor(rng() * PRAYER_DETAIL_PETITIONS.length)](ctx));
+    /* Keep the topic's own word in the short prayer (a forgiveness
+       reply must actually say "forgive", gratitude must thank). */
+    const topicWord = { forgiving_others:/forgiv/i, gratitude:/thank|gratitude/i,
+      guilt_forgiveness:/forgiv|confess|clean/i }[ctx.topicId];
+    const preferred = topicWord
+      ? petitions.filter(function(petition){ return topicWord.test(petition); })
+      : [];
+    const firstPool = preferred.length ? preferred : petitions;
+    const firstPetition = firstPool[Math.floor(rng() * firstPool.length)];
+    const rest = shuffled(petitions.filter(function(petition){
+      return petition !== firstPetition;
+    }), rng);
+    const chosen = [firstPetition].concat(deep ? rest.slice(0, 1) : []);
+    const first = chosen[0];
+    let text = /^thank/i.test(first)
+      ? address + ", " + first
+      : address + ", please " + first;
+    if (chosen[1]) text += ", and " + chosen[1];
+    text += ".";
+    if (ctx.detail && rng() < 0.8) {
+      const detailLines = [
+        "Be near in " + ctx.detail + ".",
+        "Walk with me through " + ctx.detail + ".",
+        "Hold " + ctx.detail + " in Your hands.",
+        "Meet me in " + ctx.detail + ", Lord."
+      ];
+      text += " " + detailLines[Math.floor(rng() * detailLines.length)];
+    } else if (deep) {
+      text += " " + PRAYER_SURRENDERS[Math.floor(rng() * PRAYER_SURRENDERS.length)];
     }
-    if (rng() < 0.7) {
-      parts.push("Your Word speaks of " + ctx.verseGist + " (" + ctx.verse + ") — let that be true in me.");
-    }
-    parts.push(PRAYER_SURRENDERS[Math.floor(rng() * PRAYER_SURRENDERS.length)]);
-    parts.push(PRAYER_CLOSINGS[Math.floor(rng() * PRAYER_CLOSINGS.length)]);
-    const prayer = parts.join(" ");
-    return { text:prayer, id:String(stableHash(prayer)) };
+    text += " " + PRAYER_CLOSINGS[Math.floor(rng() * PRAYER_CLOSINGS.length)];
+    return { text:text, id:String(stableHash(text)) };
   }
 
   const GENERIC_STEPS = [
-    function(c){ return "Write " + detailOr(c, "the burden") + " in one sentence, pray over that sentence, then choose the smallest action that is actually yours to take."; },
-    function(c){ return "Read " + c.verse + " aloud twice — once slowly, once as a prayer with your own name in it."; },
-    function(c){ return "Tell one trusted person the truth about " + detailOr(c, "this") + " today; Scripture's comfort often arrives wearing a friend's face."; },
-    function(c){ return "Before the next worry spiral, set a timer for five minutes of prayer instead of rehearsing outcomes."; },
-    function(c){ return "Open the Bible reader to " + c.incident.ref + " and read the whole incident, not only the summary here."; },
-    function(c){ return "Do the next ordinary faithful thing — eat, rest, send the message, make the call — and entrust the rest to God."; },
-    function(c){ return "Write down one way God has helped you before. Ebenezer stones are for nights like this."; },
-    function(c){ return "If " + detailOr(c, "this") + " needs a practical step today, take the smallest version of it before evening."; },
-    function(c){ return "Put the phone down for ten minutes and sit with " + c.verse + " instead of the news of your fears."; },
-    function(c){ return "Pray the prayer above once more, slowly, pausing at the line that touches " + detailOr(c, "this") + " most."; },
-    function(c){ return "Ask: what is mine to do, what is God's to do, and what is simply to be waited through? Act only on the first."; },
-    function(c){ return "End today by naming three mercies, however small. Gratitude is a discipline before it is a feeling."; }
+    function(c){ return "Name the smallest action that is yours today."; },
+    function(c){ return "Read " + c.verse + " aloud, slowly, twice."; },
+    function(c){ return "Tell one trusted person the truth today."; },
+    function(c){ return "Pray for five minutes before rehearsing outcomes."; },
+    function(c){ return "Read " + c.incident.ref + " in full today."; },
+    function(c){ return "Do the next ordinary faithful thing, then rest."; },
+    function(c){ return "Write down one way God helped you before."; },
+    function(c){ return "Take the smallest practical step before evening."; },
+    function(c){ return "Sit with " + c.verse + " for ten quiet minutes."; },
+    function(c){ return "Pray this prayer once more, slowly."; },
+    function(c){ return "Ask what is yours, God's, and simply to wait."; },
+    function(c){ return "Name three small mercies before today ends."; }
   ];
 
   const CLOSING_BUILDERS = [
-    function(c){ return c.detail ? "Would you like us to pray once more, specifically for " + c.detail + ", or open " + c.verse + " together?" : "Which part of this feels heaviest right now? We can pray over that part by name."; },
-    function(c){ return "Tell me more about " + detailOr(c, "what happened") + " whenever you are ready — I will stay inside Scripture with you."; },
-    function(c){ return "Shall we look at " + c.incident.ref + " in full, or stay with prayer for " + detailOr(c, "this") + " a while longer?"; },
-    function(c){ return "What would trusting God with " + detailOr(c, "this") + " look like in the next twenty-four hours?"; },
-    function(c){ return "You do not have to carry the next hour alone. What is the very next thing in front of you?"; },
-    function(c){ return "If you want, give me the next detail — the part you have not said yet — and we will bring that to God too."; },
-    function(c){ return "Would a short prayer to repeat through the day help, or shall we study " + c.verse + " together?"; },
-    function(c){ return "Stay here as long as you need. When you are ready, tell me what changed, even slightly."; },
-    function(c){ return "Which line of that prayer do you most need to be true tonight?"; },
-    function(c){ return "Shall we pray for the other people touched by " + detailOr(c, "this") + " as well?"; },
-    function(c){ return "What is one thing you can thank God for in the middle of " + detailOr(c, "this") + ", however small?"; },
-    function(c){ return "Do you want comfort, a plan for the next step, or simply to sit with Scripture a while? All three are allowed here."; },
-    function(c){ return "When the fear returns — and it may — come back and we will open another passage. The Bible is not short of them."; },
-    function(c){ return "Is there a name, a date, or a decision inside " + detailOr(c, "this") + " that we should pray over specifically?"; },
-    function(c){ return "Let us end where Scripture ends so often: God is near. What shall we bring Him next?"; },
-    function(c){ return "Would it help to hear how the other testament echoes this, or is one incident enough for now?"; }
+    function(c){ return "Shall we pray again for " + detailOr(c, "this") + "?"; },
+    function(c){ return "Tell me more whenever you are ready."; },
+    function(c){ return "Shall we open " + c.incident.ref + " together?"; },
+    function(c){ return "What would trust look like tomorrow?"; },
+    function(c){ return "What is the very next thing before you?"; },
+    function(c){ return "What part have you not said yet?"; },
+    function(c){ return "Would a short repeatable prayer help?"; },
+    function(c){ return "Stay here as long as you need."; },
+    function(c){ return "Which line do you need most tonight?"; },
+    function(c){ return "Shall we pray for others touched by this?"; },
+    function(c){ return "What small mercy can you thank God for?"; },
+    function(c){ return "Comfort, a next step, or quiet Scripture?"; },
+    function(c){ return "Come back when fear returns; Scripture remains."; },
+    function(c){ return "Is there a name or date to pray over?"; },
+    function(c){ return "God is near. What shall we bring Him next?"; },
+    function(c){ return "Shall we hear the other testament echo this?"; }
   ];
 
   const CASUAL_VARIANTS = {
@@ -1069,6 +1094,45 @@
     return "A place to begin";
   }
 
+  /* ---- Answer length budget ---------------------------------------
+     Normal: 50-80 words, 2 paragraphs (opening+incident, then
+     verse+prayer). Deep/intense only: up to ~120 words, still
+     2 paragraphs, with an echo incident / step / closing added.
+     Casual, off-topic and Bible-person replies are already shorter
+     than 50 words and stay as they are; safety replies keep their
+     full exact instructions regardless of length. */
+  function wordCount(text) {
+    const clean = String(text || "").trim();
+    return clean ? clean.split(/\s+/).length : 0;
+  }
+
+  function firstSentence(text) {
+    const raw = String(text || "").trim();
+    const match = raw.match(/^.*?[.!?]["'\u2019]?(?=\s|$)/);
+    return (match ? match[0] : raw).trim();
+  }
+
+  /* One incident, briefly: first sentence of the story only. The
+     reference is given so the full incident can be read in the
+     Bible reader. */
+  function shortStory(incident) {
+    return firstSentence(incident && incident.story);
+  }
+
+  function answerBudget(text, mode, analysis) {
+    const clean = normalize(text);
+    const words = clean ? clean.split(" ").length : 0;
+    const questions = (String(text || "").match(/\?/g) || []).length;
+    const intense = /\b(panic|panicking|terrified|desperate|overwhelmed|cant cope|can't cope|cant take|can't take|falling apart|emergency)\b/.test(clean);
+    const deepAsk = /\b(in depth|deeply|deep dive|explain|why did|why does|what does .* mean|historical context|theology|doctrine)\b/.test(clean);
+    const deep = mode === "study" || intense || questions >= 2 || words > 40 ||
+      (deepAsk && words >= 8) ||
+      (typeof containsPremiumDeepQuestion === "function" && containsPremiumDeepQuestion(text));
+    return deep
+      ? { level:"deep", deep:true, min:80, max:120, target:92 }
+      : { level:"normal", deep:false, min:50, max:80, target:62 };
+  }
+
   function buildNormalExperience(text, mode, analysis, options) {
     const prev = previousTurn(options);
     const prevTopic = prev ? (prev.topic || analyze(prev.text).primary.id) : "";
@@ -1078,6 +1142,7 @@
       effective = analyze(prev.text + " " + text);
     }
     const topic = effective.primary;
+    const budget = answerBudget(text, mode, effective);
     sessionCounter += 1;
     const turnNumber = sessionCounter + sessionTurns.length +
       ((options && options.history) ? options.history.length : 0);
@@ -1089,14 +1154,16 @@
     const echo = userEcho(text);
     const clause = extractClause(text) || (followUp ? extractClause(prev.text) : "");
     const recent = recentComponents();
-    const continuity = getContinuityNote(effective);
+    const urgentNote = /panic|terrified|desperate|overwhelmed|emergency|cant cope|can't cope/i.test(text)
+      ? "If you are in immediate danger, seek local emergency help now."
+      : "";
 
-    /* Generation attempts: each attempt re-rolls every component from
-       independent RNG streams. A candidate is rejected if its full
-       signature, or its opening+incident+verse combination, matches a
-       recent reply — so the same answer cannot repeat back-to-back or
-       within the anti-repeat window, even for the identical prompt. */
+    /* Each attempt re-rolls every component. A candidate is accepted
+       only if it fits the word budget and does not repeat a recent
+       opening+incident+verse combination; otherwise the closest
+       in-budget candidate is kept, so length is never left to luck. */
     let candidate = null;
+    let bestScore = Infinity;
     for (let attempt = 0; attempt < 40; attempt += 1) {
       const nonce = Date.now() + ":" + Math.random() + ":" + turnNumber + ":" + attempt;
       const seed = stableHash(normalize(text) + "|" + String(mode || "comfort") + "|" + nonce);
@@ -1124,111 +1191,129 @@
       const openingIndex = OPENING_BUILDERS.indexOf(
         chooseAvoid(OPENING_BUILDERS, rng("opening"), recent.opening,
           function(builder){ return String(OPENING_BUILDERS.indexOf(builder)); }));
-      const opening = OPENING_BUILDERS[openingIndex](ctx);
-      const acknowledgment = pick(topic.acknowledgements, seed, 7);
+      let opening = OPENING_BUILDERS[openingIndex](ctx);
       const bridge = INCIDENT_BRIDGES[Math.floor(rng("bridge")() * INCIDENT_BRIDGES.length)](ctx);
+      const incidentSentence = bridge + " " + shortStory(incident);
       const application = INCIDENT_APPLICATIONS[Math.floor(rng("application")() * INCIDENT_APPLICATIONS.length)](ctx);
-      const incidentPara = bridge + " " + incident.story + " " + application;
-      const echoPara = echoIncident && rng("echo-use")() < 0.65
-        ? "The " + (isOldTestament(echoIncident.ref) ? "Old" : "New") + " Testament echoes it in " +
-          echoIncident.who + " (" + echoIncident.ref + "): " +
-          echoIncident.story
+      const echoSentence = echoIncident
+        ? "The " + (isOldTestament(echoIncident.ref) ? "Old" : "New") + " Testament echoes this in " +
+          echoIncident.who + " (" + echoIncident.ref + "): " + shortStory(echoIncident)
         : "";
-      const versePara = VERSE_INTROS[Math.floor(rng("verse-intro")() * VERSE_INTROS.length)](ctx) +
-        (refs[1] ? " Beside it stands " + refs[1] + " — " +
-          (VERSE_GIST[refs[1]] || "the same faithful God speaking again") + "." : "");
-      const reflection = pick(topic.reflections, seed, 11) + " " +
-        PRINCIPLES[Math.floor(rng("principle")() * PRINCIPLES.length)];
-      const prayerBuilt = buildPrayer(ctx, rng("prayer"), recent);
-      const basePrayer = pick(topic.prayers, seed, 13);
-      const prayer = rng("prayer-style")() < 0.25
-        ? basePrayer + " " + prayerBuilt.text
-        : prayerBuilt.text;
-      const topicStep = pick(topic.steps, seed, 17);
+      let verseSentence = VERSE_INTROS[Math.floor(rng("verse-intro")() * VERSE_INTROS.length)](ctx);
+      const secondVerseSentence = refs[1]
+        ? "Beside it stands " + refs[1] + " — " +
+          (VERSE_GIST[refs[1]] || "the same faithful God speaking again") + "."
+        : "";
+      const reflection = firstSentence(pick(topic.reflections, seed, 11));
+      const principle = PRINCIPLES[Math.floor(rng("principle")() * PRINCIPLES.length)];
+      const prayerBuilt = buildPrayer(ctx, rng("prayer"), recent, budget.deep);
+      let prayerSentence = "Prayer: " + prayerBuilt.text;
+      const topicStep = firstSentence(pick(topic.steps, seed, 17));
       const genericStep = GENERIC_STEPS[Math.floor(rng("step")() * GENERIC_STEPS.length)](ctx);
-      const step = rng("step-style")() < 0.5 ? topicStep : genericStep;
+      const stepSentence = "One small step: " + (mode === "guidance" && rng("step-style")() < 0.5 ? topicStep : genericStep);
       const closingIndex = CLOSING_BUILDERS.indexOf(
         chooseAvoid(CLOSING_BUILDERS, rng("closing"), recent.closing,
           function(builder){ return String(CLOSING_BUILDERS.indexOf(builder)); }));
       const closing = CLOSING_BUILDERS[closingIndex](ctx);
-      const secondaryPara = effective.secondary && effective.secondary.id !== topic.id && mode !== "study"
-        ? "This also touches " + String(effective.secondary.label || "another part of life").toLowerCase() +
-          ". " + pick(effective.secondary.reflections, seed, 19)
-        : "";
 
-      const blocks = {
-        opening:opening,
-        acknowledgment:acknowledgment,
-        incident:incidentPara,
-        echo:echoPara,
-        verse:versePara,
-        reflection:reflection,
-        secondary:secondaryPara,
-        continuity:(!followUp && continuity) ? continuity : "",
-        prayer:(mode === "prayer" ? "A prayer for this: " : "Prayer: ") + prayer,
-        step:"One small step: " + step,
-        closing:closing
-      };
-
-      /* Structure permutation: opening first, closing last, the middle
-         blocks shuffled under mode constraints. */
-      let middle;
-      if (mode === "prayer") {
-        middle = ["prayer", "incident", "verse", "reflection", "step"];
-      } else if (mode === "study") {
-        middle = ["incident", "echo", "verse", "reflection"];
-        blocks.moreScripture = "More Scripture: " + refs.join(" · ") +
-          ". Compare how God acts in both testaments here — the pattern is the teaching.";
-        middle.push("moreScripture");
-      } else if (mode === "guidance") {
-        middle = shuffled(["incident", "verse", "reflection"], rng("structure"))
-          .concat(["step", "prayer"]);
-      } else {
-        middle = shuffled(["incident", "verse", "reflection", "prayer", "step"], rng("structure"));
-      }
-      if (blocks.echo && mode !== "study" && rng("echo-place")() < 0.5) {
-        middle.splice(Math.min(2, middle.length), 0, "echo");
-      }
-      if (blocks.secondary) middle.splice(1 + Math.floor(rng("secondary-place")() * 2), 0, "secondary");
-      if (blocks.continuity) middle.splice(Math.min(2, middle.length), 0, "continuity");
-      if (rng("ack-use")() < 0.35) middle.unshift("acknowledgment");
-
-      const structure = middle.join(">");
-      const paragraphs = [blocks.opening]
-        .concat(middle.map(function(key){ return blocks[key]; }))
-        .concat(mode === "study" ? [] : [blocks.closing]);
-      if (effective.intensity === "high" &&
-          /panic|terrified|desperate|overwhelmed|emergency|cant cope|can't cope/i.test(text) &&
-          mode !== "study") {
-        paragraphs.push("Because this feels especially intense, keep the next action small and concrete. If you are in immediate danger or need urgent medical help, seek local emergency support rather than relying on this app.");
-      }
-      /* Guarantee the user's own detail is mixed in by name, even when
-         the randomly chosen opening/prayer did not happen to use it. */
-      const joinedSoFar = paragraphs.filter(Boolean).join("\n\n");
+      /* Guarantee the user's own detail/name is present, by swapping
+         in a personal opening rather than adding another paragraph. */
+      const essentialText = [opening, incidentSentence, verseSentence, prayerSentence].join(" ");
       const detailKey = detail.replace(/^(your|the|this)\s+/i, "").toLowerCase();
       const nameDetail = details.find(function(d){ return /^[A-Z][a-z]+$/.test(d); }) || "";
-      const missingDetail = detail && !joinedSoFar.toLowerCase().includes(detailKey);
-      const missingName = nameDetail && !joinedSoFar.includes(nameDetail);
-      if (missingDetail || missingName) {
+      if ((detail && !essentialText.toLowerCase().includes(detailKey)) ||
+          (nameDetail && !essentialText.includes(nameDetail))) {
         const focus = [detail, nameDetail && nameDetail !== detail ? nameDetail : ""]
           .filter(Boolean).join(" and ");
-        paragraphs.splice(1, 0,
-          "We will keep " + focus + " at the centre of this prayer, by name, not as a general burden.");
+        opening = cap(focus) + " is on your heart; God hears you.";
       }
-      const reply = paragraphs.filter(Boolean).join("\n\n");
+
+      const para1 = [opening, incidentSentence];
+      const para2 = [verseSentence, prayerSentence];
+      const totalWords = function() { return wordCount(para1.concat(para2).join(" ")); };
+
+      /* Optional lines, in priority order for this mode/depth. Each
+         is added only if it keeps the reply inside the budget and
+         the reply is still below its target length. */
+      const optionals = [];
+      if (urgentNote) optionals.push({ key:"urgent", text:urgentNote, para:2, must:true });
+      if (budget.deep && echoSentence) optionals.push({ key:"echo", text:echoSentence, para:1 });
+      if (mode === "guidance") optionals.push({ key:"step", text:stepSentence, para:2, beforePrayer:true, wanted:true });
+      optionals.push({ key:"application", text:application, para:1 });
+      if (budget.deep && secondVerseSentence) optionals.push({ key:"verse2", text:secondVerseSentence, para:2, afterVerse:true });
+      if (mode !== "guidance") optionals.push({ key:"step", text:stepSentence, para:2, beforePrayer:true });
+      optionals.push({ key:"closing", text:closing, para:2 });
+      optionals.push({ key:"reflection", text:reflection, para:1 });
+      optionals.push({ key:"principle", text:principle, para:1 });
+
+      const used = [];
+      const mustReserve = optionals.filter(function(item){ return item.must; })
+        .reduce(function(sum, item){ return sum + wordCount(item.text); }, 0);
+      for (const item of optionals) {
+        if (!item.text) continue;
+        const next = totalWords() + wordCount(item.text);
+        const wanted = item.must || item.wanted || totalWords() < budget.target;
+        const reserve = item.must ? 0 : mustReserve;
+        if (!wanted || next + reserve > budget.max) continue;
+        if (item.para === 1) para1.push(item.text);
+        else if (item.beforePrayer) para2.splice(para2.length - 1, 0, item.text);
+        else if (item.afterVerse) para2.splice(1, 0, item.text);
+        else para2.push(item.text);
+        used.push(item.key);
+      }
+      /* Still short of the minimum: add the shortest remaining
+         optional lines that fit. */
+      if (totalWords() < budget.min) {
+        const rest = optionals.filter(function(item){
+          return item.text && !used.includes(item.key);
+        }).sort(function(a, b){ return wordCount(a.text) - wordCount(b.text); });
+        for (const item of rest) {
+          if (totalWords() >= budget.min) break;
+          if (totalWords() + wordCount(item.text) > budget.max) continue;
+          if (item.para === 1) para1.push(item.text);
+          else para2.push(item.text);
+          used.push(item.key);
+        }
+      }
+      /* Still over the maximum: shrink prayer, verse, then opening.
+         The incident, verse reference and prayer always remain. */
+      if (totalWords() > budget.max) {
+        const shortPrayer = buildPrayer(ctx, rng("prayer-short"), recent, false);
+        para2[para2.indexOf(prayerSentence)] = "Prayer: " + shortPrayer.text;
+        prayerSentence = para2[para2.indexOf("Prayer: " + shortPrayer.text)];
+      }
+      if (totalWords() > budget.max) {
+        para2[0] = refs[0] + " — " + ctx.verseGist + ".";
+        verseSentence = para2[0];
+      }
+      if (totalWords() > budget.max) {
+        para1[0] = detail ? cap(detail) + " is on your heart; God hears you."
+          : "God hears you; He is near.";
+        opening = para1[0];
+      }
+
+      const reply = [para1.join(" "), para2.join(" ")].filter(Boolean).join("\n\n");
+      const words = wordCount(reply);
       const signature = String(stableHash(reply));
       const combo = openingIndex + "|" + incident.ref + "|" + refs[0];
       const recentCombos = recent.opening.map(function(_, i){
         return recent.opening[i] + "|" + (recent.incident[i] || "") + "|" + (recent.verse[i] || "");
       });
-      candidate = {
-        reply:reply, refs:refs, incident:incident, signature:signature,
-        components:{
-          opening:String(openingIndex), incident:incident.ref, verse:refs[0],
-          prayer:prayerBuilt.id, closing:String(closingIndex), structure:structure
-        }
-      };
-      if (!recent.signatures.includes(signature) && !recentCombos.includes(combo)) break;
+      const inBudget = words >= budget.min && words <= budget.max;
+      const repeated = recent.signatures.includes(signature) || recentCombos.includes(combo);
+      const score = (inBudget ? Math.abs(words - budget.target) : 1000 + Math.abs(words - budget.target)) + (repeated ? 100 : 0);
+      if (score < bestScore) {
+        bestScore = score;
+        candidate = {
+          reply:reply, refs:refs, incident:incident, signature:signature, words:words,
+          components:{
+            opening:String(openingIndex), incident:incident.ref, verse:refs[0],
+            prayer:prayerBuilt.id, closing:String(closingIndex),
+            structure:budget.level + ":" + used.join(">")
+          }
+        };
+      }
+      if (inBudget && !repeated && Math.abs(words - budget.target) <= 8) break;
     }
 
     remember(effective, {
@@ -1253,7 +1338,9 @@
         needs:effective.needs,
         details:details,
         followUp:followUp,
-        incident:candidate.incident.ref
+        incident:candidate.incident.ref,
+        depth:budget.level,
+        wordCount:candidate.words
       },
       scriptureRefs:candidate.refs,
       journey:topic.journey || "",
@@ -1454,7 +1541,7 @@
   }
 
   window.OneIntoOneOffline = {
-    version:"4.0.0-bible-only-infinite-variation",
+    version:"4.1.0-bible-only-short-answers",
     getVariationStats:getVariationStats,
     analyze:analyze,
     buildExperience:buildExperience,
