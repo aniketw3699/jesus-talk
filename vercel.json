@@ -1,1 +1,3 @@
-{"rewrites":[{"destination":"/api/index.py","source":"/api/(.*)"},{"destination":"/jesus.html","source":"/"}]}
+{
+  "buildCommand": "bash build-public.sh"
+}
