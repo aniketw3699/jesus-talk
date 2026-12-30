@@ -704,7 +704,9 @@
     thomas:"Thomas doubted the resurrection until Jesus showed him His wounds; his answer was 'My Lord and my God' (John 20:28).",
     elijah:"Elijah called down fire on Carmel, then fled in fear and exhaustion; God fed him, let him rest, and spoke in a gentle whisper (1 Kings 18–19).",
     abraham:"Abraham left his country at God's word, believed God's promise of descendants, and is called the father of faith (Genesis 12–22; Romans 4).",
-    job:"Job lost everything and argued honestly with God through his suffering; God answered from the whirlwind and restored him (Job 38–42)."
+    job:"Job lost everything and argued honestly with God through his suffering; God answered from the whirlwind and restored him (Job 38–42).",
+    michael:"Michael is an archangel in Scripture: a chief prince who stands for God's people in Daniel 10 and 12, disputes with the devil in Jude 9, and leads heaven's angels against the dragon in Revelation 12. The Bible does not present him as God or as a mediator replacing Christ.",
+    gabriel:"Gabriel is God's messenger angel, sent to Daniel to explain visions (Daniel 8–9), to Zechariah to announce John the Baptist's birth, and to Mary to announce Jesus' birth (Luke 1)."
   };
   function personAnswer(text) {
     const clean = normalize(text);
@@ -1026,7 +1028,8 @@
       /\b(why|how|explain|reconcile|contradiction|difference|evidence|proof|must|should|allow|really|in depth|deeply)\b/.test(clean);
   }
 
-  function buildDeepModuleExperience(text, mode, module, forceDeep) {
+  function buildDeepModuleExperience(text, mode, module, forceDeep, plan) {
+    const includePrayer = !plan || plan.includePrayer || plan.intent === "personal_prayer_comfort";
     const deep = !!forceDeep || isDeepModuleQuestion(text, mode);
     const recent = recentComponents();
     sessionCounter += 1;
@@ -1049,17 +1052,28 @@
       const extra = extraPool.length ? extraPool[Math.floor(rng() * extraPool.length)] : "";
       const nuance = rng() < 0.5 || !extra
         ? module.nuance[Math.floor(rng() * module.nuance.length)] : extra;
-      const closingPool = deep ? module.prayers : module.shortClosings;
+      const nonPrayerClosings = module.shortClosings.filter(function(item) {
+        return !/^Prayer:/i.test(item);
+      });
+      const closingPool = includePrayer
+        ? (deep ? module.prayers : module.shortClosings)
+        : (nonPrayerClosings.length ? nonPrayerClosings : [nuance]);
       const closing = chooseAvoid(closingPool, rng, recent.prayer,
         function(v) { return "deep:" + module.id + ":p" + closingPool.indexOf(v); });
       let sentences = [opening].concat(core);
       let words = wordCount(sentences.join(" ") + " " + closing);
       const max = deep ? 150 : 80;
       const min = deep ? 90 : 50;
-      if (words + wordCount(nuance) <= (deep ? 148 : 80) &&
-          (deep || words < 62)) {
+      if (!sentences.includes(nuance) && closing !== nuance &&
+          words + wordCount(nuance) <= (deep ? 148 : 80) &&
+          (deep || words < 68)) {
         sentences.push(nuance);
         words += wordCount(nuance);
+      }
+      if (words < min && extra && !sentences.includes(extra) && closing !== extra &&
+          words + wordCount(extra) <= max) {
+        sentences.push(extra);
+        words += wordCount(extra);
       }
       /* Safety and grief content is never trimmed away; if a future
          edit pushes a module over budget, drop nuance/opening first. */
@@ -1073,7 +1087,7 @@
       }
       let finalClosing = closing;
       if (words > max) {
-        finalClosing = module.shortClosings.slice()
+        finalClosing = closingPool.slice()
           .sort(function(a, b) { return wordCount(a) - wordCount(b); })[0];
         words = wordCount(sentences.join(" ") + " " + finalClosing);
       }
@@ -1109,6 +1123,9 @@
       reply:best.reply,
       analysis:{
         topic:module.id, topicLabel:module.label, confidence:1, needs:[],
+        intent:plan ? plan.intent : "bible_fact_study", localConfidence:0.9,
+        includeIncident:false, includeVerse:!!(plan && plan.wantsVerse),
+        includePrayer:includePrayer,
         depth:deep ? "deep" : "normal", wordCount:best.words, maxWords:deep ? 150 : 80
       },
       scriptureRefs:module.refs.slice(),
@@ -1435,6 +1452,7 @@
       analysis:{
         topic:"conversation",
         topicLabel:"Conversation",
+        intent:"casual_identity_greeting",
         secondaryTopic:"",
         emotion:"unspecified",
         intensity:"normal",
@@ -1555,11 +1573,210 @@
       (deepAsk && words >= 8) ||
       (typeof containsPremiumDeepQuestion === "function" && containsPremiumDeepQuestion(text));
     return deep
-      ? { level:"deep", deep:true, min:80, max:150, target:105 }
+      ? { level:"deep", deep:true, min:90, max:150, target:115 }
       : { level:"normal", deep:false, min:50, max:80, target:62 };
   }
 
+  /* ---- Systemic local intent planner -------------------------------
+     The free/unlimited brain is local, so composition must be chosen
+     by intent rather than forcing incident+verse+prayer onto every
+     turn. Direct answer first; each devotional component is included
+     only when requested or clearly fitting. Cloud eligibility is a
+     scarce-resource decision made here, not a default. */
+  const NAMED_PRAYERS = [
+    { id:"st_michael", label:"St Michael prayer",
+      pattern:/\b(?:st\.?|saint|archangel)?\s*(?:michaels?|micheals?)(?:'s)?\s+prayer\b|\bprayer\s+to\s+(?:st\.?|saint|archangel)?\s*(?:michaels?|micheals?)\b/,
+      intro:"A traditional Catholic prayer, not a Bible text. Michael appears in Daniel, Jude, and Revelation:",
+      text:"Saint Michael the Archangel, defend us in battle. Be our protection against the wickedness and snares of the devil. May God rebuke him, we humbly pray; and do thou, O Prince of the heavenly host, by the power of God, cast into hell Satan and all the evil spirits who prowl about the world seeking the ruin of souls. Amen.",
+      refs:["Daniel 12:1", "Jude 9", "Revelation 12:7"] },
+    { id:"hail_mary", label:"Hail Mary",
+      pattern:/\bhail mary\b/,
+      intro:"The Hail Mary is a traditional Catholic prayer, not a single Bible text, though its opening echoes Luke 1:28 and Luke 1:42. The common English form is:",
+      text:"Hail Mary, full of grace, the Lord is with thee. Blessed art thou among women, and blessed is the fruit of thy womb, Jesus. Holy Mary, Mother of God, pray for us sinners, now and at the hour of our death. Amen.",
+      refs:["Luke 1:28", "Luke 1:42"] },
+    { id:"our_father", label:"Lord's Prayer",
+      pattern:/\b(?:our father|lords?'?\s+prayer)\b/,
+      intro:"This prayer is biblical: Jesus taught it in Matthew 6:9-13, and English wording varies by translation and tradition. A common form is:",
+      text:"Our Father in heaven, hallowed be your name. Your kingdom come, your will be done on earth as in heaven. Give us today our daily bread. Forgive us our debts, as we forgive our debtors. Lead us not into temptation, but deliver us from evil. For yours is the kingdom, the power, and the glory forever. Amen.",
+      refs:["Matthew 6:9-13"] },
+    { id:"glory_be", label:"Glory Be",
+      pattern:/\bglory be\b/,
+      intro:"The Glory Be is a short traditional Christian doxology, not a direct Bible quotation. It praises the Father, Son, and Holy Spirit together. The common form is:",
+      text:"Glory be to the Father, and to the Son, and to the Holy Spirit, as it was in the beginning, is now, and ever shall be, world without end. Amen.",
+      refs:["Matthew 28:19"] },
+    { id:"guardian_angel", label:"Guardian Angel prayer",
+      pattern:/\bguardian angel prayer\b/,
+      intro:"This is a traditional Catholic prayer, not a Bible text. Scripture speaks of God's angels guarding His people, for example in Psalm 91:11. The common form is:",
+      text:"Angel of God, my guardian dear, to whom God's love commits me here, ever this day be at my side, to light and guard, to rule and guide. Amen.",
+      refs:["Psalm 91:11"] },
+    { id:"serenity", label:"Serenity Prayer",
+      pattern:/\bserenity prayer\b/,
+      intro:"The Serenity Prayer is a modern Christian prayer associated with Reinhold Niebuhr, not a Bible text, and longer forms vary. The well-known short form is:",
+      text:"God, grant me the serenity to accept the things I cannot change, courage to change the things I can, and wisdom to know the difference. Amen.",
+      refs:["James 1:5"] },
+    { id:"jesus_prayer", label:"Jesus Prayer",
+      pattern:/\bjesus prayer\b/,
+      intro:"The Jesus Prayer is an ancient Eastern Christian tradition, not a direct Bible quotation. It echoes the tax collector's cry for mercy in Luke 18:13. Its common form is:",
+      text:"Lord Jesus Christ, Son of God, have mercy on me, a sinner.",
+      refs:["Luke 18:13"] },
+    { id:"memorare", label:"Memorare",
+      pattern:/\bmemorare\b/,
+      intro:"The Memorare is a traditional Catholic prayer to Mary, not a Bible text. The common English form is:",
+      text:"Remember, O most gracious Virgin Mary, that never was it known that anyone who fled to your protection, implored your help, or sought your intercession was left unaided. Inspired by this confidence, I fly to you, O Virgin of virgins, my Mother. To you I come, before you I stand, sinful and sorrowful. O Mother of the Word Incarnate, despise not my petitions, but in your mercy hear and answer me. Amen.",
+      refs:[] },
+    { id:"act_of_contrition", label:"Act of Contrition",
+      pattern:/\bact of contrition\b/,
+      intro:"An Act of Contrition is a traditional Catholic prayer, not a Bible text, and several forms are used. One common form is:",
+      text:"O my God, I am heartily sorry for having offended You, and I detest all my sins because I dread the loss of heaven and the pains of hell, but most of all because they offend You, my God, who are all good and deserving of all my love. I firmly resolve, with the help of Your grace, to confess my sins, to do penance, and to amend my life. Amen.",
+      refs:["Psalm 51:17"] },
+    { id:"apostles_creed", label:"Apostles' Creed",
+      pattern:/\bapostles'?\s+creed\b/,
+      intro:"The Apostles' Creed is an ancient Christian confession of faith, not a Bible passage, and small wording differences exist between traditions. A common English form is:",
+      text:"I believe in God, the Father almighty, Creator of heaven and earth, and in Jesus Christ, his only Son, our Lord, who was conceived by the Holy Spirit, born of the Virgin Mary, suffered under Pontius Pilate, was crucified, died and was buried; he descended into hell; on the third day he rose again from the dead; he ascended into heaven, and is seated at the right hand of God the Father almighty; from there he will come to judge the living and the dead. I believe in the Holy Spirit, the holy catholic Church, the communion of saints, the forgiveness of sins, the resurrection of the body, and life everlasting. Amen.",
+      refs:[] },
+    { id:"st_francis_peace", label:"Prayer of St Francis",
+      pattern:/\b(?:st\.?|saint)\s+francis(?:'s)?\s+(?:peace\s+)?prayer\b|\bprayer\s+of\s+(?:st\.?|saint)\s+francis\b/,
+      intro:"This peace prayer is traditionally associated with St Francis, though its exact modern wording is later than Francis himself; it is Christian tradition, not a Bible text. The common form begins:",
+      text:"Lord, make me an instrument of your peace. Where there is hatred, let me sow love; where there is injury, pardon; where there is doubt, faith; where there is despair, hope; where there is darkness, light; and where there is sadness, joy. O divine Master, grant that I may not so much seek to be consoled as to console, to be understood as to understand, to be loved as to love. For it is in giving that we receive, and in pardoning that we are pardoned. Amen.",
+      refs:[] }
+  ];
+
+  function namedPrayerFor(text) {
+    const clean = normalize(text);
+    return NAMED_PRAYERS.find(function(item) { return item.pattern.test(clean); }) || null;
+  }
+
+  function isNamedTraditionalPrayerRequest(text) {
+    const clean = normalize(text);
+    return !!namedPrayerFor(text) ||
+      /\b(?:st\.?|saint)\s+[a-z][a-z'-]*(?:\s+[a-z][a-z'-]*)?\s+(?:prayer|novena|litany)\b/.test(clean) ||
+      /\b(?:nicene creed|rosary|novena|litany)\b/.test(clean);
+  }
+
+  function casualCategory(text) {
+    const clean = normalize(text);
+    if (/^(hi|hello|hey|hiya|good morning|good afternoon|good evening|shalom|peace)( there)?$/.test(clean)) return "greeting";
+    if (/^(how are you|how are you doing|how is it going|hows it going|how have you been)$/.test(clean)) return "howAreYou";
+    if (/^(who are you|what are you|what is this|what can you do|tell me about yourself)$/.test(clean)) return "identity";
+    if (/^(thanks|thank you|thank you so much|thanks a lot|appreciate it)$/.test(clean)) return "thanks";
+    if (/^(bye|goodbye|good night|see you|see you later|talk later)$/.test(clean)) return "bye";
+    if (/^(can we talk|i want to talk|i just want to talk|talk to me|can i talk to you)$/.test(clean)) return "talk";
+    if (/\b(fuck you|fuck off|go away|i hate you|i dont like you|i don't like you|you are stupid|youre stupid|you're stupid|idiot)\b/.test(clean)) return "frustrated";
+    return "";
+  }
+
+  function planIntent(text, mode, analysis, options) {
+    const selectedMode = mode || "comfort";
+    const clean = normalize(text);
+    const effectiveAnalysis = analysis || analyze(text);
+    const namedPrayer = namedPrayerFor(text);
+    const namedTraditionalPrayer = isNamedTraditionalPrayerRequest(text);
+    const wantsPrayer = /\b(pray|prayer|blessing|bless me|intercede)\b/.test(clean);
+    const wantsVerse = /\b(verse|passage|scripture quote|quote from the bible)\b/.test(clean);
+    const wantsIncident = /\b(incident|story|example)\b.*\b(bible|scripture)\b|\b(bible|scripture)\b.*\b(incident|story|example)\b/.test(clean);
+    const wantsList = /\b(list|bullet|numbered|steps|points)\b/.test(clean);
+    const explicitCloud = /\b(ask deeper|use ai|cloud ai|deeper answer|go deeper)\b/.test(clean);
+    const complex = typeof isComplexDeepQuestion === "function" &&
+      isComplexDeepQuestion(text, selectedMode);
+    const prev = previousTurn(options);
+    const explicitFollowUp = /\b(still|again|tell me more|go on|continue|what about|how about|and then|pray again|another one)\b/.test(clean) ||
+      /^(more|yes|okay|ok|please do|go ahead)$/.test(clean);
+    const followUp = !!(prev && explicitFollowUp && clean.split(" ").length <= 12);
+    let intent = "conversation";
+    if (effectiveAnalysis.safety) intent = "safety";
+    else if (casualCategory(text)) intent = "casual_identity_greeting";
+    else if (explicitOffTopic(text)) intent = "off_topic";
+    else if (namedTraditionalPrayer) intent = "named_traditional_prayer";
+    else if (followUp && clean.split(" ").length <= 10) intent = "follow_up";
+    else if (selectedMode === "guidance" || looksLikeGuidanceRequest(text) ||
+        /\b(how do i|how can i|how should i)\b/.test(clean)) intent = "guidance";
+    else if (selectedMode === "prayer" || wantsPrayer ||
+        (effectiveAnalysis.confidence >= 0.25 && /\b(i|my|me|we|our)\b/.test(clean))) {
+      intent = "personal_prayer_comfort";
+    } else if (selectedMode === "study" || looksLikeKnowledgeQuestion(text) ||
+        detectDeepModule(text) || personAnswer(text)) {
+      intent = "bible_fact_study";
+    }
+
+    const qa = window.OneIntoOneBibleQA;
+    const qaTop = qa && typeof qa.search === "function" ? qa.search(text)[0] : null;
+    const qaConfident = !!(qa && typeof qa.shouldAnswer === "function" && qa.shouldAnswer(text));
+    let localConfidence = 0.35;
+    if (["safety", "casual_identity_greeting", "off_topic"].includes(intent)) localConfidence = 1;
+    else if (namedPrayer) localConfidence = 0.98;
+    else if (namedTraditionalPrayer) localConfidence = 0.72;
+    else if (detectDeepModule(text) || personAnswer(text) || qaConfident) localConfidence = 0.9;
+    else if (intent === "personal_prayer_comfort" || intent === "guidance" || intent === "follow_up") {
+      localConfidence = Math.max(0.55, Math.min(0.9, 0.45 + effectiveAnalysis.confidence));
+    } else if (intent === "bible_fact_study") {
+      localConfidence = qaTop ? Math.min(0.85, 0.3 + qaTop.score / 20) : 0.3;
+    }
+
+    const includePrayer = wantsPrayer || selectedMode === "prayer" ||
+      effectiveAnalysis.primary.id === "gratitude";
+    const includeVerse = wantsVerse ||
+      (["personal_prayer_comfort", "guidance", "follow_up"].includes(intent) &&
+        effectiveAnalysis.confidence >= 0.2);
+    const includeIncident = wantsIncident;
+    return {
+      intent:intent,
+      mode:selectedMode,
+      wantsPrayer:wantsPrayer,
+      wantsVerse:wantsVerse,
+      wantsIncident:wantsIncident,
+      wantsList:wantsList,
+      namedTraditionalPrayer:namedTraditionalPrayer,
+      namedPrayerId:namedPrayer ? namedPrayer.id : "",
+      includePrayer:includePrayer,
+      includeVerse:includeVerse,
+      includeIncident:includeIncident,
+      includeStep:intent === "guidance" || intent === "follow_up" ||
+        (intent === "personal_prayer_comfort" && effectiveAnalysis.confidence >= 0.4),
+      complex:complex,
+      explicitCloud:explicitCloud,
+      localConfidence:localConfidence,
+      cloudEligible:explicitCloud || selectedMode === "study" ||
+        (complex && localConfidence < 0.75)
+    };
+  }
+
+  function buildNamedPrayerExperience(text, plan) {
+    const named = namedPrayerFor(text);
+    sessionCounter += 1;
+    let reply;
+    let refs = [];
+    let topic = "named-traditional-prayer";
+    if (named) {
+      reply = named.intro + "\n\n" + named.text;
+      refs = named.refs.slice();
+      topic = "named-prayer:" + named.id;
+    } else if (/\brosary\b/.test(normalize(text))) {
+      reply = "The Rosary is a traditional Catholic devotion, not a Bible text or a command in Scripture. It moves through decades of Hail Marys while meditating on events in the lives of Jesus and Mary, usually beginning with the Apostles' Creed, Our Father, and Glory Be.\n\nWording and mysteries vary by tradition and day, so I will not invent one exact full text here. If you tell me which form you use, we can walk through it; or we can pray directly from a Gospel passage instead.";
+    } else if (/\bnicene creed\b/.test(normalize(text))) {
+      reply = "The Nicene Creed is an ancient Christian confession from the early councils, not a Bible passage. It confesses one God, Jesus Christ as truly God and truly human, His crucifixion and resurrection, the Holy Spirit, the Church, baptism, and the life of the world to come.\n\nIts exact English wording varies, especially around the Holy Spirit proceeding from the Father and the Son. I will not present one version as the only exact text; tell me your tradition and we can use that form carefully.";
+    } else {
+      reply = "That is a traditional Christian prayer, not a Bible text, and I do not have a verified exact wording for it in the local library. I will not invent lines and call them the saint's prayer.\n\nTell me the tradition or version you use, and we can work from that wording. Meanwhile, I can offer a short Bible-based prayer for the same need without pretending it is the traditional text.";
+    }
+    const signature = String(stableHash(reply));
+    sessionRecent.push({ signature:signature, components:{ opening:topic } });
+    if (sessionRecent.length > ANTI_REPEAT_WINDOW) sessionRecent.shift();
+    sessionTurns.push({ text:text, topic:topic, incident:"", verse:"" });
+    if (sessionTurns.length > 12) sessionTurns.shift();
+    return {
+      route:"local",
+      reply:reply,
+      analysis:{ topic:topic, topicLabel:"Named traditional prayer", confidence:1,
+        intent:"named_traditional_prayer", depth:wordCount(reply) > 80 ? "deep" : "normal",
+        wordCount:wordCount(reply), includeVerse:false, includeIncident:false,
+        includePrayer:true, localConfidence:named ? 0.98 : 0.72 },
+      scriptureRefs:refs,
+      journey:"",
+      privacy:"local"
+    };
+  }
+
   function buildNormalExperience(text, mode, analysis, options) {
+    const plan = (options && options.plan) || planIntent(text, mode, analysis, options);
     const prev = previousTurn(options);
     const prevTopic = prev ? (prev.topic || analyze(prev.text).primary.id) : "";
     const followUp = !!(prev && prevTopic && prevTopic !== "general" && isFollowUp(text, analysis));
@@ -1584,28 +1801,27 @@
       ? "If you are in immediate danger, seek local emergency help now."
       : "";
 
-    /* Each attempt re-rolls every component. A candidate is accepted
-       only if it fits the word budget and does not repeat a recent
-       opening+incident+verse combination; otherwise the closest
-       in-budget candidate is kept, so length is never left to luck. */
+    /* Component choice is the planner's job. An incident may replace
+       a verse on some personal-comfort turns, but the old forced
+       incident+verse+prayer trio is gone. */
+    const incidentRotation = plan.intent === "personal_prayer_comfort" &&
+      !plan.wantsPrayer && !plan.wantsVerse && !plan.wantsIncident &&
+      turnNumber % 3 === 0;
+    const includeIncident = plan.includeIncident || incidentRotation;
+    const includeVerse = plan.wantsVerse || (plan.includeVerse && !incidentRotation);
+    const includePrayer = plan.includePrayer;
+    const includeStep = plan.includeStep;
+
     let candidate = null;
     let bestScore = Infinity;
     for (let attempt = 0; attempt < 40; attempt += 1) {
       const nonce = Date.now() + ":" + Math.random() + ":" + turnNumber + ":" + attempt;
       const seed = stableHash(normalize(text) + "|" + String(mode || "comfort") + "|" + nonce);
       const rng = function(label) { return rngFor(seed, label); };
-
       const refs = scriptureRefs(effective, seed, recent.verse);
       const incidents = incidentPool(topic.id);
       const incident = chooseAvoid(incidents, rng("incident"), recent.incident,
         function(item){ return item.ref; });
-      const echoPool = incidents.filter(function(item){
-        return item.ref !== incident.ref && isOldTestament(item.ref) !== isOldTestament(incident.ref);
-      });
-      const echoIncident = echoPool.length
-        ? chooseAvoid(echoPool, rng("echo-incident"), recent.incident, function(item){ return item.ref; })
-        : null;
-
       const ctx = {
         detail:detail, secondDetail:secondDetail, echo:echo, clause:clause,
         followUp:followUp, emotion:effective.emotion, intensity:effective.intensity,
@@ -1614,128 +1830,133 @@
         verseGist:VERSE_GIST[refs[0]] || "God meeting His people in this kind of moment"
       };
 
-      const openingIndex = OPENING_BUILDERS.indexOf(
-        chooseAvoid(OPENING_BUILDERS, rng("opening"), recent.opening,
-          function(builder){ return String(OPENING_BUILDERS.indexOf(builder)); }));
-      let opening = OPENING_BUILDERS[openingIndex](ctx);
+      const acknowledgements = topic.acknowledgements && topic.acknowledgements.length
+        ? topic.acknowledgements : ["God hears you, exactly as you are."];
+      const reflections = topic.reflections && topic.reflections.length
+        ? topic.reflections : PRINCIPLES;
+      const acknowledgement = firstSentence(
+        acknowledgements[Math.floor(rng("acknowledgement")() * acknowledgements.length)]);
+      const reflection = firstSentence(
+        reflections[Math.floor(rng("reflection")() * reflections.length)]);
+      const secondReflection = firstSentence(
+        reflections[Math.floor(rng("reflection-2")() * reflections.length)]);
+      const principle = PRINCIPLES[Math.floor(rng("principle")() * PRINCIPLES.length)];
+
+      let opening;
+      if (plan.intent === "bible_fact_study") {
+        opening = plan.localConfidence < 0.6
+          ? "I do not have a verified local answer for that exact question, and I will not invent one."
+          : "Here is what Scripture actually gives us on this.";
+      } else if (plan.intent === "guidance") {
+        opening = detail
+          ? "For " + detail + ", start with what is yours to do, and leave what is not yours with God."
+          : effective.confidence >= 0.25 && topic.label !== "Prayer & reflection"
+            ? "On " + topic.label.toLowerCase() + ", start with what is yours to do, and leave what is not yours with God."
+            : "Start with what is yours to do, and leave what is not yours with God.";
+      } else if (plan.intent === "follow_up") {
+        opening = detail
+          ? "We continue with " + detail + ", without starting again."
+          : "We continue from where we left off.";
+      } else if (detail) {
+        const focus = [detail, secondDetail && secondDetail !== detail ? secondDetail : ""]
+          .filter(Boolean).join(" and ");
+        opening = cap(focus) + " " + detailVerb(focus) + " on your heart; God hears you.";
+      } else {
+        opening = acknowledgement;
+      }
+
       const bridge = INCIDENT_BRIDGES[Math.floor(rng("bridge")() * INCIDENT_BRIDGES.length)](ctx);
       const incidentSentence = bridge + " " + shortStory(incident);
       const application = INCIDENT_APPLICATIONS[Math.floor(rng("application")() * INCIDENT_APPLICATIONS.length)](ctx);
-      const echoSentence = echoIncident
-        ? "The " + (isOldTestament(echoIncident.ref) ? "Old" : "New") + " Testament echoes this in " +
-          echoIncident.who + " (" + echoIncident.ref + "): " + shortStory(echoIncident)
-        : "";
-      let verseSentence = VERSE_INTROS[Math.floor(rng("verse-intro")() * VERSE_INTROS.length)](ctx);
+      const verseSentence = VERSE_INTROS[Math.floor(rng("verse-intro")() * VERSE_INTROS.length)](ctx);
       const secondVerseSentence = refs[1]
         ? "Beside it stands " + refs[1] + " — " +
           (VERSE_GIST[refs[1]] || "the same faithful God speaking again") + "."
         : "";
-      const reflection = firstSentence(pick(topic.reflections, seed, 11));
-      const principle = PRINCIPLES[Math.floor(rng("principle")() * PRINCIPLES.length)];
       const prayerBuilt = buildPrayer(ctx, rng("prayer"), recent, budget.deep);
-      let prayerSentence = "Prayer: " + prayerBuilt.text;
+      const prayerSentence = "Prayer: " + prayerBuilt.text;
       const topicStep = firstSentence(pick(topic.steps, seed, 17));
       const genericStep = GENERIC_STEPS[Math.floor(rng("step")() * GENERIC_STEPS.length)](ctx);
-      const stepSentence = "One small step: " + (mode === "guidance" && rng("step-style")() < 0.5 ? topicStep : genericStep);
+      const stepSentence = "One small step: " +
+        (plan.intent === "guidance" || rng("step-style")() < 0.6 ? topicStep : genericStep);
       const closingIndex = CLOSING_BUILDERS.indexOf(
         chooseAvoid(CLOSING_BUILDERS, rng("closing"), recent.closing,
           function(builder){ return String(CLOSING_BUILDERS.indexOf(builder)); }));
-      const closing = CLOSING_BUILDERS[closingIndex](ctx);
-
-      /* Guarantee the user's own detail/name is present, by swapping
-         in a personal opening rather than adding another paragraph. */
-      const essentialText = [opening, incidentSentence, verseSentence, prayerSentence].join(" ");
-      const detailKey = detail.replace(/^(your|the|this)\s+/i, "").toLowerCase();
-      const nameDetail = details.find(function(d){ return /^[A-Z][a-z]+$/.test(d); }) || "";
-      if ((detail && !essentialText.toLowerCase().includes(detailKey)) ||
-          (nameDetail && !essentialText.includes(nameDetail))) {
-        const focus = [detail, nameDetail && nameDetail !== detail ? nameDetail : ""]
-          .filter(Boolean).join(" and ");
-        opening = cap(focus) + " " + detailVerb(focus) + " on your heart; God hears you.";
+      let closing = CLOSING_BUILDERS[closingIndex](ctx);
+      if (!includeIncident && /open .* together|other testament/i.test(closing)) {
+        closing = "Tell me more whenever you are ready.";
+      }
+      if (!includePrayer && /pray again|repeatable prayer|bring Him next/i.test(closing)) {
+        closing = "What part of this needs the next honest step?";
       }
 
-      const para1 = [opening, incidentSentence];
-      const para2 = [verseSentence, prayerSentence];
-      const totalWords = function() { return wordCount(para1.concat(para2).join(" ")); };
+      const para1 = [opening];
+      const para2 = [];
+      if (plan.intent === "bible_fact_study" && plan.localConfidence < 0.6) {
+        para1.push("The closest verified theme I have is " + topic.label.toLowerCase() +
+          ", but that is not the same as answering your exact question.");
+        para2.push("Ask it more narrowly, or use Ask Deeper for a scarce cloud answer; locally, I would rather be honest than fluent and wrong.");
+      } else {
+        if (includeIncident) para1.push(incidentSentence);
+        if (plan.intent !== "personal_prayer_comfort" || !includePrayer || budget.deep) {
+          para1.push(reflection);
+        }
+        if (includeVerse) para2.push(verseSentence);
+        if (budget.deep && includeVerse && secondVerseSentence) para2.push(secondVerseSentence);
+        if (includeStep) para2.push(stepSentence);
+        if (includePrayer) para2.push(prayerSentence);
+      }
 
-      /* Optional lines, in priority order for this mode/depth. Each
-         is added only if it keeps the reply inside the budget and
-         the reply is still below its target length. */
+      const totalWords = function() { return wordCount(para1.concat(para2).join(" ")); };
       const optionals = [];
       if (urgentNote) optionals.push({ key:"urgent", text:urgentNote, para:2, must:true });
-      if (budget.deep && echoSentence) optionals.push({ key:"echo", text:echoSentence, para:1 });
-      if (mode === "guidance") optionals.push({ key:"step", text:stepSentence, para:2, beforePrayer:true, wanted:true });
-      optionals.push({ key:"application", text:application, para:1 });
-      if (budget.deep && secondVerseSentence) optionals.push({ key:"verse2", text:secondVerseSentence, para:2, afterVerse:true });
-      if (mode !== "guidance") optionals.push({ key:"step", text:stepSentence, para:2, beforePrayer:true });
-      optionals.push({ key:"closing", text:closing, para:2 });
-      optionals.push({ key:"reflection", text:reflection, para:1 });
+      if (includeIncident) optionals.push({ key:"application", text:application, para:1 });
+      optionals.push({ key:"reflection2", text:secondReflection, para:1 });
       optionals.push({ key:"principle", text:principle, para:1 });
-
+      if (!includeStep) optionals.push({ key:"step", text:stepSentence, para:2 });
+      optionals.push({ key:"closing", text:closing, para:2 });
       const used = [];
       const mustReserve = optionals.filter(function(item){ return item.must; })
         .reduce(function(sum, item){ return sum + wordCount(item.text); }, 0);
       for (const item of optionals) {
-        if (!item.text) continue;
-        const next = totalWords() + wordCount(item.text);
-        const wanted = item.must || item.wanted || totalWords() < budget.target;
-        const reserve = item.must ? 0 : mustReserve;
-        if (!wanted || next + reserve > budget.max) continue;
-        if (item.para === 1) para1.push(item.text);
-        else if (item.beforePrayer) para2.splice(para2.length - 1, 0, item.text);
-        else if (item.afterVerse) para2.splice(1, 0, item.text);
-        else para2.push(item.text);
+        if (!item.text || para1.concat(para2).includes(item.text)) continue;
+        const wanted = item.must || totalWords() < budget.target;
+        if (!wanted || totalWords() + wordCount(item.text) + (item.must ? 0 : mustReserve) > budget.max) continue;
+        if (item.para === 1) para1.push(item.text); else para2.push(item.text);
         used.push(item.key);
       }
-      /* Still short of the minimum: add the shortest remaining
-         optional lines that fit. */
       if (totalWords() < budget.min) {
         const rest = optionals.filter(function(item){
-          return item.text && !used.includes(item.key);
+          return item.text && !used.includes(item.key) && !para1.concat(para2).includes(item.text);
         }).sort(function(a, b){ return wordCount(a.text) - wordCount(b.text); });
         for (const item of rest) {
           if (totalWords() >= budget.min) break;
           if (totalWords() + wordCount(item.text) > budget.max) continue;
-          if (item.para === 1) para1.push(item.text);
-          else para2.push(item.text);
+          if (item.para === 1) para1.push(item.text); else para2.push(item.text);
           used.push(item.key);
         }
       }
-      /* Still over the maximum: shrink prayer, verse, then opening.
-         The incident, verse reference and prayer always remain. */
-      if (totalWords() > budget.max) {
-        const shortPrayer = buildPrayer(ctx, rng("prayer-short"), recent, false);
-        para2[para2.indexOf(prayerSentence)] = "Prayer: " + shortPrayer.text;
-        prayerSentence = para2[para2.indexOf("Prayer: " + shortPrayer.text)];
-      }
-      if (totalWords() > budget.max) {
-        para2[0] = refs[0] + " — " + ctx.verseGist + ".";
-        verseSentence = para2[0];
-      }
-      if (totalWords() > budget.max) {
-        para1[0] = detail ? cap(detail) + " " + detailVerb(detail) + " on your heart; God hears you."
-          : "God hears you; He is near.";
-        opening = para1[0];
-      }
-
+      if (!para2.length && para1.length > 1) para2.push(para1.pop());
       const reply = [para1.join(" "), para2.join(" ")].filter(Boolean).join("\n\n");
       const words = wordCount(reply);
       const signature = String(stableHash(reply));
-      const combo = openingIndex + "|" + incident.ref + "|" + refs[0];
-      const recentCombos = recent.opening.map(function(_, i){
-        return recent.opening[i] + "|" + (recent.incident[i] || "") + "|" + (recent.verse[i] || "");
-      });
+      const includedRefs = includeVerse ? refs.slice(0, budget.deep ? 2 : 1) : [];
+      const combo = plan.intent + "|" + (includeIncident ? incident.ref : "") + "|" +
+        (includeVerse ? refs[0] : "") + "|" + (includePrayer ? prayerBuilt.id : "");
       const inBudget = words >= budget.min && words <= budget.max;
-      const repeated = recent.signatures.includes(signature) || recentCombos.includes(combo);
-      const score = (inBudget ? Math.abs(words - budget.target) : 1000 + Math.abs(words - budget.target)) + (repeated ? 100 : 0);
+      const repeated = recent.signatures.includes(signature);
+      const score = (inBudget ? Math.abs(words - budget.target) : 1000 + Math.abs(words - budget.target)) +
+        (repeated ? 100 : 0);
       if (score < bestScore) {
         bestScore = score;
         candidate = {
-          reply:reply, refs:refs, incident:incident, signature:signature, words:words,
+          reply:reply, refs:includedRefs, incident:incident, signature:signature, words:words,
           components:{
-            opening:String(openingIndex), incident:incident.ref, verse:refs[0],
-            prayer:prayerBuilt.id, closing:String(closingIndex),
-            structure:budget.level + ":" + used.join(">")
+            opening:plan.intent, incident:includeIncident ? incident.ref : "",
+            verse:includeVerse ? refs[0] : "",
+            prayer:includePrayer ? prayerBuilt.id : "",
+            closing:String(closingIndex),
+            structure:plan.intent + ":" + used.join(">")
           }
         };
       }
@@ -1743,12 +1964,13 @@
     }
 
     remember(effective, {
-      incident:candidate.incident.ref, verse:candidate.refs[0], detail:detail,
+      incident:candidate.components.incident, verse:candidate.components.verse, detail:detail,
       signature:candidate.signature, components:candidate.components
     });
     sessionRecent.push({ signature:candidate.signature, components:candidate.components });
     if (sessionRecent.length > ANTI_REPEAT_WINDOW) sessionRecent.shift();
-    sessionTurns.push({ text:text, topic:topic.id, incident:candidate.incident.ref, verse:candidate.refs[0] });
+    sessionTurns.push({ text:text, topic:topic.id,
+      incident:candidate.components.incident, verse:candidate.components.verse });
     if (sessionTurns.length > 12) sessionTurns.shift();
 
     return {
@@ -1764,7 +1986,12 @@
         needs:effective.needs,
         details:details,
         followUp:followUp,
-        incident:candidate.incident.ref,
+        intent:plan.intent,
+        localConfidence:plan.localConfidence,
+        includeIncident:includeIncident,
+        includeVerse:includeVerse,
+        includePrayer:includePrayer,
+        incident:candidate.components.incident,
         depth:budget.level,
         wordCount:candidate.words
       },
@@ -1777,6 +2004,7 @@
   function buildExperience(text, mode, options) {
     const selectedMode = mode || "comfort";
     const analysis = analyze(text);
+    const plan = planIntent(text, selectedMode, analysis, options);
     const deepModule = detectDeepModule(text);
     const immediateAbuse = analysis.safety === "abuse" &&
       /\b(hits me|hit me|threatening me|unsafe at home|tonight|right now|locked (in|out)|weapon|choking|strangl\w*|kill me|child is being abused|my child.*abused)\b/i.test(text);
@@ -1793,17 +2021,24 @@
     const offTopicAction = explicitOffTopic(text);
     const genericOutsideBible = offTopicAction &&
       offTopicAction.label === "answer outside the Bible";
+    if (!offTopicAction && plan.intent === "casual_identity_greeting") {
+      const casualEarly = buildCasualExperience(text);
+      if (casualEarly) return casualEarly;
+    }
+    if (!offTopicAction && plan.intent === "named_traditional_prayer") {
+      return buildNamedPrayerExperience(text, plan);
+    }
     const qaEarly = window.OneIntoOneBibleQA;
     if (qaEarly && deepModule && deepModule.id === "deep_suffering" &&
         typeof qaEarly.search === "function") {
       const topQa = qaEarly.search(text)[0];
       if (topQa && topQa.score >= 15 && !/suffering|depression|grief|hope|fear/.test(topQa.id) && qaEarly.shouldAnswer(text)) {
-        const qaAnswer = qaEarly.answer(text, selectedMode);
+        const qaAnswer = qaEarly.answer(text, selectedMode, plan);
         if (qaAnswer) return qaAnswer;
       }
     }
     if (deepModule && (!offTopicAction || genericOutsideBible)) {
-      return buildDeepModuleExperience(text, selectedMode, deepModule, false);
+      return buildDeepModuleExperience(text, selectedMode, deepModule, false, plan);
     }
     /* Short follow-up after a deep answer continues that module
        instead of restarting as a generic topic. */
@@ -1812,7 +2047,7 @@
       const prevModule = prev && prev.topic
         ? DEEP_MODULES.find(function(m) { return m.id === prev.topic; })
         : (prev ? detectDeepModule(prev.text) : null);
-      if (prevModule) return buildDeepModuleExperience(text, selectedMode, prevModule, true);
+      if (prevModule) return buildDeepModuleExperience(text, selectedMode, prevModule, true, plan);
     }
     const casual = buildCasualExperience(text);
     if (casual && !offTopicAction) return casual;
@@ -1820,11 +2055,11 @@
       sessionCounter += 1;
       const rng = rngFor(Date.now() + ":" + Math.random() + ":" + sessionCounter, "off-topic");
       const bridges = [
-        "But if there is worry, gratitude, guilt, hope or a decision underneath it, tell me that part \u2014 there is a Bible incident and a verse for that, and we can pray over it by name.",
-        "What I can do: if this is weighing on you, bring me the weight itself. Scripture has a story and a prayer for it.",
+        "But if there is worry, gratitude, guilt, hope or a decision underneath it, tell me that part \u2014 we can look at what Scripture says and pray over it by name if you wish.",
+        "What I can do: if this is weighing on you, bring me the weight itself. Scripture speaks to the human part of it.",
         "If underneath that question there is fear about money, work, family or the future, say so \u2014 that part is exactly my world.",
         "Tell me what this stirs in you \u2014 anxiety, ambition, disappointment, gratitude \u2014 and we will open the Bible there.",
-        "Bring me the human part of it and I will bring you an incident from Scripture, a verse, and a prayer with your name in it.",
+        "Bring me the human part of it and I will answer from Scripture and pray with you if you wish.",
         "Or ask me about anyone in the Bible, any burden, any thanksgiving \u2014 that is where I am at home."
       ];
       const recent = recentComponents();
@@ -1840,7 +2075,7 @@
         function(v){ return String(stableHash(v)); });
       let reply = explicit + "\n\n" + bridge;
       if (wordCount(reply) < 50) {
-        reply += " Ask me a deep Bible question, or tell me the burden underneath, and I will answer from Scripture with a prayer.";
+        reply += " Ask me a deep Bible question, or tell me the burden underneath, and I will answer from Scripture directly.";
       }
       sessionRecent.push({ signature:String(stableHash(reply)), components:{ opening:"off-topic" } });
       if (sessionRecent.length > ANTI_REPEAT_WINDOW) sessionRecent.shift();
@@ -1848,6 +2083,7 @@
         route:"local",
         reply:reply,
         analysis:{ topic:"off-topic", topicLabel:"Outside Bible radius", confidence:1, needs:[],
+          intent:"off_topic", includeIncident:false, includeVerse:false, includePrayer:false,
           depth:"normal", wordCount:wordCount(reply), maxWords:80 },
         scriptureRefs:[],
         journey:"",
@@ -1864,13 +2100,13 @@
         displayName + "\u2019s story is worth knowing. ", "Let us look at " + displayName + ". ",
         "Scripture gives us " + displayName + " honestly, strengths and failures together. "
       ];
-      const followUps = [
-        "Would you like the passage itself opened, or shall we see what " + displayName + "\u2019s story says to what you are carrying today?",
-        "Shall we read the key passage together, or pray from " + displayName + "\u2019s experience into your situation?",
-        "Which part of " + displayName + "\u2019s story touches your life right now?",
-        "Want the fuller story chapter by chapter, or the one incident that speaks to today?",
-        "We can study " + displayName + " further, or turn this into a prayer for your own road. Which would help more?",
-        "Tell me what you are facing, and we will see which moment of " + displayName + "\u2019s life stands beside it."
+      const followUps = plan.includePrayer ? [
+        "Shall we pray from " + displayName + "\u2019s experience into your situation?",
+        "Would you like a short prayer from this story for your own road?"
+      ] : [
+        "Would you like the key passage opened next?",
+        "Which part of " + displayName + "\u2019s story would you like to study further?",
+        "Want the fuller story chapter by chapter, or one incident in detail?"
       ];
       const reply = intros[Math.floor(rng() * intros.length)] + person.reply + "\n\n" +
         followUps[Math.floor(rng() * followUps.length)];
@@ -1880,7 +2116,10 @@
       return {
         route:"local",
         reply:reply,
-        analysis:{ topic:"person", topicLabel:"Bible person", confidence:1, needs:[] },
+        analysis:{ topic:"person", topicLabel:"Bible person", confidence:1, needs:[],
+          intent:plan.intent, localConfidence:0.9, includeIncident:false,
+          includeVerse:false, includePrayer:plan.includePrayer,
+          wordCount:wordCount(reply) },
         scriptureRefs:[],
         journey:"",
         privacy:"local"
@@ -1888,10 +2127,10 @@
     }
     const qa = window.OneIntoOneBibleQA;
     if (qa && typeof qa.shouldAnswer === "function" && qa.shouldAnswer(text)) {
-      const qaAnswer = qa.answer(text, selectedMode);
+      const qaAnswer = qa.answer(text, selectedMode, plan);
       if (qaAnswer) return qaAnswer;
     }
-    return buildNormalExperience(text, selectedMode, analysis, options);
+    return buildNormalExperience(text, selectedMode, analysis, Object.assign({}, options, { plan:plan }));
   }
 
   function containsPremiumDeepQuestion(text) {
@@ -1934,27 +2173,62 @@
     return /\b(dying|terminal|cancer|hospital|icu|surgery|doctor said|medical emergency|lost my job|fired|death|died|funeral|abused|abuse|violence)\b/.test(clean);
   }
 
-  function decideRoute(text, mode, online) {
-    /* Bible-only local engine: every chat turn is answered on-device.
-       No Groq/Grok/OpenAI API is required, so answers cannot collapse
-       into one canned cloud fallback when a key, quota or network fails. */
-    const analysis = analyze(text);
-    if (analysis.safety) return { route:"local", reason:"safety", analysis:analysis };
-    const offTopicAction = explicitOffTopic(text);
-    if (detectDeepModule(text) &&
-        (!offTopicAction || offTopicAction.label === "answer outside the Bible")) {
-      return { route:"local", reason:"deep-bible-module", analysis:analysis };
-    }
-    if (offTopicAction) return { route:"local", reason:"off-topic-redirect", analysis:analysis };
-    const localKnowledge = window.ONEINTOONE_LOCAL_KNOWLEDGE;
-    if (localKnowledge && typeof localKnowledge.canAnswer === "function" && localKnowledge.canAnswer(text)) {
-      return { route:"local-knowledge", reason:"device-knowledge", analysis:analysis };
-    }
-    return { route:"local", reason:"bible-only-local", analysis:analysis };
+  /* Scalable free-first routing (2026-12-31): the local engine is
+     the main brain for free/unlimited use. Cloud AI is scarce, so it
+     is reserved for explicit Ask Deeper/study, an explicit request
+     to go deeper, or a complex question the local knowledge graph
+     cannot answer confidently. Plus users get priority in the
+     Worker queue; free users keep the existing limited Ask Deeper
+     taste and otherwise stay local, so a crowd cannot break the app
+     or drain the provider budget. */
+  function isComplexDeepQuestion(text, mode) {
+    const value = String(text || "");
+    const clean = normalize(value);
+    if (mode === "study") return true;
+    if (/\b(in depth|deeply|deep dive|verse[- ]by[- ]verse|exegesis|hermeneutics?|historical context|literary context|original language|greek|hebrew|aramaic|manuscripts?|textual variants?|canon formation)\b/.test(clean)) return true;
+    if (/\b(theology|theological|doctrine|doctrinal|trinity|trinitarian|modalism|tritheism|predestination|compatibilism|libertarian free will|eschatology|soteriology|christology|atonement|penal substitution|christus victor|moral influence|problem of evil|prosperity gospel)\b/.test(clean)) return true;
+    if (/\b(contradiction|contradictions|contradict\w*|inconsistenc\w*|discrepanc\w*)\b/.test(clean)) return true;
+    if (/\b(compare|difference between|reconcile)\b.*\b(catholic|orthodox|protestant|reformed|arminian|calvinist|pentecostal|views?|teachings?|interpretations?|passages?|accounts?)\b/.test(clean)) return true;
+    if (/\b(resurrection|empty tomb)\b.*\b(evidence|proof|prove|historical|really happened)\b/.test(clean)) return true;
+    if (/\b(free will|predestin\w*)\b.*\b(sovereign\w*|responsib\w*|choose|choices?|matter|saved|heaven)\b/.test(clean)) return true;
+    const questions = (value.match(/\?/g) || []).length;
+    if (questions >= 3 && clean.split(" ").length >= 18) return true;
+    if (value.length > 700 && questions >= 1) return true;
+    return false;
   }
 
-  function shouldHandleLocally(text, mode, online) {
-    return decideRoute(text, mode, online).route === "local";
+  function decideRoute(text, mode, online, options) {
+    const selectedMode = mode || "comfort";
+    const isOnline = online !== false;
+    const opts = options || {};
+    const analysis = analyze(text);
+    const plan = planIntent(text, selectedMode, analysis, opts);
+    const base = { analysis:analysis, plan:plan, intent:plan.intent,
+      localConfidence:plan.localConfidence };
+    if (analysis.safety) return Object.assign({ route:"local", reason:"safety" }, base);
+    if (plan.intent === "casual_identity_greeting") {
+      return Object.assign({ route:"local", reason:"casual-conversation" }, base);
+    }
+    if (plan.intent === "off_topic") {
+      return Object.assign({ route:"local", reason:"off-topic-redirect" }, base);
+    }
+    if (!isOnline) return Object.assign({ route:"local", reason:"offline" }, base);
+    if (plan.cloudEligible) {
+      return Object.assign({
+        route:"cloud-deep",
+        cloudMode:"study",
+        reason:selectedMode === "study" ? "study-mode"
+          : plan.explicitCloud ? "explicit-ask-deeper"
+          : "complex-low-local-confidence",
+        priority:opts.isSubscribed ? "plus" : "free-taste",
+        requiresConfirmation:!opts.isSubscribed && selectedMode !== "study"
+      }, base);
+    }
+    return Object.assign({ route:"local", reason:"free-first-local" }, base);
+  }
+
+  function shouldHandleLocally(text, mode, online, options) {
+    return decideRoute(text, mode, online, options).route === "local";
   }
 
   function clearLocalMemory() {
@@ -2008,7 +2282,7 @@
   }
 
   window.OneIntoOneOffline = {
-    version:"4.2.0-deep-bible-modules",
+    version:"5.1.0-free-first-local-planner",
     getDeepModules:function() {
       return DEEP_MODULES.map(function(m) { return { id:m.id, label:m.label, refs:m.refs.slice() }; });
     },
@@ -2016,6 +2290,7 @@
     analyze:analyze,
     buildExperience:buildExperience,
     buildResponse:function(text, mode, options) { return buildExperience(text, mode, options).reply; },
+    planIntent:planIntent,
     decideRoute:decideRoute,
     shouldHandleLocally:shouldHandleLocally,
     clearLocalMemory:clearLocalMemory,

@@ -545,13 +545,15 @@
   let counter=0;
   function pick(arr,seed){return arr[Math.abs(seed)%arr.length];}
   function wc(s){return s.trim().split(/\s+/).length;}
-  function answer(text,mode){
+  function answer(text,mode,plan){
     const results=search(text);
     const top=results[0], second=results[1];
     if(!top||top.score<2.2||!top.keyHits) return null;
     counter+=1;
     const seed=counter*7919+text.length*31;
     const deep = mode==="study"||text.length>90||/\b(why|compare|difference|theology|doctrine|contradiction|explain)\b/i.test(text);
+    const includeIncident = !!(plan && plan.includeIncident);
+    const includePrayer = !!(plan && plan.includePrayer);
     const n=top.node;
     const useSecond = second && second.score>2.2 && second.score>=top.score*0.85 && second.node.id!==n.id;
     const opens=[
@@ -561,17 +563,38 @@
       "A faithful answer on "+n.label.toLowerCase()+" needs both truth and tenderness. "];
     let p1=pick(opens,seed)+n.core;
     if(useSecond && deep) p1+=" Relatedly, on "+second.node.label.toLowerCase()+": "+second.node.core;
-    let p2=(deep?n.nuance+" ":"")+n.incident+" ("+n.refs.join("; ")+") Prayer: "+n.prayer+" Amen.";
+    const parts=[];
+    if(deep || wc(p1)<45) parts.push(n.nuance);
+    if(includeIncident) parts.push(n.incident);
+    parts.push("Read "+n.refs.join("; ")+".");
+    if(includePrayer) parts.push("Prayer: "+n.prayer+" Amen.");
+    let p2=parts.join(" ");
     let reply=p1+"\n\n"+p2;
-    // trim to budget by dropping nuance if needed
     const max=deep?150:80;
-    if(wc(reply)>max){ p2=n.incident+" ("+n.refs.join("; ")+") Prayer: "+n.prayer+" Amen."; reply=p1+"\n\n"+p2; }
-    if(wc(reply)>max && useSecond){ p1=pick(opens,seed)+n.core; reply=p1+"\n\n"+p2; }
-    if(wc(reply)>max){ p2="("+n.refs.join("; ")+") Prayer: "+n.prayer+" Amen."; reply=p1+"\n\n"+p2; }
-    if(wc(reply)>max){ const first=n.core.split(". ")[0]+"."; reply=first+"\n\n"+p2; }
+    const min=deep?90:50;
+    if(wc(reply)>max && useSecond){
+      p1=pick(opens,seed)+n.core; reply=p1+"\n\n"+p2;
+    }
+    if(wc(reply)>max){
+      const trimmedParts=[];
+      if(includeIncident) trimmedParts.push(n.incident);
+      trimmedParts.push("Read "+n.refs.join("; ")+".");
+      if(includePrayer) trimmedParts.push("Prayer: "+n.prayer+" Amen.");
+      p2=trimmedParts.join(" "); reply=p1+"\n\n"+p2;
+    }
+    if(wc(reply)>max){
+      const first=n.core.split(". ")[0]+".";
+      reply=pick(opens,seed)+first+"\n\n"+p2;
+    }
+    if(wc(reply)<min && !reply.includes(n.nuance)){
+      const withNuance=p1+"\n\n"+n.nuance+" "+p2;
+      if(wc(withNuance)<=max) reply=withNuance;
+    }
     return {route:"local-bible-qa",reply,
       analysis:{topic:"qa:"+n.id,topicLabel:n.label,confidence:Math.min(1,top.score/12),
-        intent:intent(text),depth:deep?"deep":"normal",wordCount:wc(reply),maxWords:max,
+        intent:plan?plan.intent:intent(text),localConfidence:0.9,
+        includeIncident,includeVerse:!!(plan&&plan.wantsVerse),includePrayer,
+        depth:deep?"deep":"normal",wordCount:wc(reply),maxWords:max,
         matched:results.slice(0,3).map(r=>r.node.id+":"+r.score.toFixed(1))},
       scriptureRefs:n.refs.slice(),journey:"",privacy:"local"};
   }

@@ -1220,13 +1220,13 @@
       <button class="modal-close" onclick="closePrivacyModal()">✕</button>
       <div class="modal-header">
         <h3 class="modal-title">YOUR PRIVACY COMES FIRST</h3>
-        <p class="modal-desc">Private prayer stays local; open-ended Talk can use cloud AI automatically when the local engine is not the right fit.</p>
+        <p class="modal-desc">Free chat runs mainly on this device. Cloud AI is reserved for Ask Deeper and a limited free taste, with Plus priority.</p>
       </div>
 
       <div class="privacy-notice-box">
-        <p><strong>Local prayer:</strong> Explicit prayer, many burden/support flows, journal, journeys, and Lay It Down are designed to stay on this device by default. Lay It Down text is never saved.</p>
-        <p><strong>Talk · Auto:</strong> Open-ended conversation, general Christian/Bible questions, and situations needing more nuanced language may be routed automatically to the configured standard cloud AI. The submitted message and limited recent context are sent so it can answer.</p>
-        <p><strong>Ask Deeper:</strong> Deeper theology, historical context, original-language study, and comparative interpretation use the higher-depth cloud path and may count against Ask Deeper limits.</p>
+        <p><strong>On this device:</strong> Ordinary free conversation, prayer, guidance, Bible questions, safety responses, journal, journeys, and Lay It Down stay local and unlimited. Lay It Down text is never saved.</p>
+        <p><strong>Ask Deeper:</strong> Only explicit Ask Deeper, or a complex question the local engine cannot answer confidently, may use cloud AI with limited recent context (up to four turns). Free use is a limited taste; Plus gets priority and a larger fair-use allowance.</p>
+        <p><strong>If cloud is busy:</strong> Chat continues locally instead of breaking. Shared non-private Bible answers may be cached so the same question does not consume cloud capacity repeatedly.</p>
         <p><strong>Account:</strong> Signing in syncs only account/entitlement information by default. Plus encrypted backup is optional and must be started by you; backup content is encrypted in your browser before upload.</p>
         <p><strong>Analytics:</strong> We may collect product-usage events such as feature opens or mode changes. Prayer text is not deliberately included in those analytics events.</p>
       </div>
@@ -3391,7 +3391,7 @@
         }
       }
       if (totalWords() < MIN_WORDS) {
-        const filler = "Read it slowly, then pray it back to God in your own words today.";
+        const filler = "Read it slowly and notice what it actually says before applying it today.";
         const prayerIndex = paraSentences[1].findIndex(function(sentence) {
           return /^Prayer:/i.test(sentence);
         });
@@ -3429,7 +3429,7 @@
         reply = 'Cloud is unavailable, so I am continuing on this device. ' + reply;
       }
 
-      reply = await enrichReplyWithExactVerse(reply, experience && experience.scriptureRefs);
+      reply = await enrichReplyWithExactVerse(reply, experience && experience.analysis && experience.analysis.includeVerse ? experience.scriptureRefs : []);
 
       showThinking(false);
       appendBotBubble(reply, recipient);
@@ -3479,7 +3479,7 @@
       const localEngine = window.OneIntoOneOffline;
       let routeDecision = null;
       if (localEngine && typeof localEngine.decideRoute === 'function') {
-        routeDecision = localEngine.decideRoute(text, turnMode, navigator.onLine);
+        routeDecision = localEngine.decideRoute(text, turnMode, navigator.onLine, { isSubscribed:isSubscribed, history:activeConversationHistory });
 
         if (routeDecision.route === 'local-knowledge') {
           const handled = await answerWithDeviceKnowledge(text, turnRecipient);
@@ -3500,24 +3500,35 @@
         return;
       }
 
-      if (routeDecision && routeDecision.route === 'cloud-deep' && turnMode !== 'study') {
+      /* Cloud is scarce: free users confirm before spending one
+         Ask Deeper taste; declining or exhausting it stays local.
+         Plus and explicit Ask Deeper proceed without friction. */
+      if (routeDecision && routeDecision.route === 'cloud-deep' && turnMode !== 'study' && !isSubscribed) {
+        const guestAllowanceUsed = !currentUser &&
+          localStorage.getItem("jesus_guest_interaction_used") === "true";
+        const signedInAllowanceUsed = currentUser && userCredits <= 0;
+        if (guestAllowanceUsed || signedInAllowanceUsed) {
+          setTimeout(() => answerWithPrivateLocalMode(text, turnRecipient, 'ask-deeper-allowance-used-local', turnMode), 140);
+          return;
+        }
         const remainingLabel = currentUser
-          ? (isSubscribed ? "your Plus Ask Deeper allowance" : Math.max(0, userCredits) + " Ask Deeper question(s) remaining today")
-          : "your guest Ask Deeper allowance";
+          ? Math.max(0, userCredits) + " Ask Deeper question(s) remaining today"
+          : "your guest Ask Deeper question";
         const useDeeper = window.confirm(
-          "This question needs deeper Bible/theology reasoning and may use " + remainingLabel + ".\n\nUse Ask Deeper?"
+          "This is beyond the local engine's confident Bible knowledge. Use " + remainingLabel + " for a cloud Ask Deeper answer?\n\nCancel stays local and free."
         );
         if (!useDeeper) {
-          routeDecision = { route:'cloud-standard', cloudMode:'conversation', reason:'ask-deeper-declined' };
+          setTimeout(() => answerWithPrivateLocalMode(text, turnRecipient, 'ask-deeper-declined-local', turnMode), 140);
+          return;
         }
       }
 
       const requestMode = routeDecision && routeDecision.cloudMode
         ? routeDecision.cloudMode
-        : (turnMode === 'study' ? 'study' : 'conversation');
+        : 'study';
 
       trackSanctuaryEvent('conversation_routed', {
-        route: routeDecision ? routeDecision.route : 'cloud-standard',
+        route: routeDecision ? routeDecision.route : 'local',
         reason: routeDecision ? routeDecision.reason : 'router-unavailable',
         mode: requestMode
       });
@@ -3544,7 +3555,7 @@
             userPsyche: currentPsyche,
             userIntentions: userIntentions,
             mode: requestMode,
-            history: activeConversationHistory
+            history: activeConversationHistory.slice(-4)
           })
         });
 
@@ -3593,6 +3604,9 @@
           if (data.updatedPsyche) {
             currentPsyche = data.updatedPsyche;
             localStorage.setItem("jesus_soul_journey_psyche", currentPsyche);
+          }
+          if (requestMode === 'study' && !currentUser) {
+            localStorage.setItem("jesus_guest_interaction_used", "true");
           }
           if (data.remainingCredits !== undefined && currentUser && !isSubscribed) {
             userCredits = data.remainingCredits;
