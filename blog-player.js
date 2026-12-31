@@ -266,7 +266,7 @@
       const chunkStart = offset; offset += chunk.length;
       const utterance = new SpeechSynthesisUtterance(chunk);
       const voice = getSacredVoice(); if (voice) utterance.voice = voice;
-      utterance.rate = 0.77; utterance.pitch = 0.84;
+      utterance.rate = 0.95; utterance.pitch = 1;
       utterance.onboundary = (event) => { if (generation !== narrationGeneration) return;
         if (event.name === 'word') { const absolute = chunkStart + event.charIndex;
           const matched = wordCharMap.find(m => absolute >= m.startIndex && absolute < m.endIndex);

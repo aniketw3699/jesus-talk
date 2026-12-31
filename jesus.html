@@ -2133,7 +2133,7 @@
       chunks.forEach((chunk,i)=>{
         const utterance = new SpeechSynthesisUtterance(chunk);
         const chosenVoice = getSacredVoice(); if (chosenVoice) utterance.voice = chosenVoice;
-        utterance.rate=0.82; utterance.pitch=0.80;
+        utterance.rate=0.95; utterance.pitch=1;
         utterance.onstart=()=>{btn.innerHTML="⏸ Playing — tap to stop"; startSacredMusic(); acquireWakeLock();};
         utterance.onend=()=>{ if(i===chunks.length-1) cleanup(); };
         utterance.onerror=()=>{ btn.innerHTML="🔊 Listen unavailable here"; setTimeout(cleanup,2500); };
