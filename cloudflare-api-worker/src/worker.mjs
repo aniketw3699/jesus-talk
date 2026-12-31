@@ -37,7 +37,11 @@ function planResponse(message, mode) {
   const wantsPrayer = /\b(?:pray|prayer|blessing|bless me|intercede)\b/.test(clean);
   const wantsVerse = /\b(?:verse|passage|scripture|bible quote|quote from the bible)\b/.test(clean);
   const wantsIncident = /\b(?:incident|story|example)\b.*\b(?:bible|scripture)\b|\b(?:bible|scripture)\b.*\b(?:incident|story|example)\b/.test(clean);
-  const wantsList = /\b(?:list|bullet|numbered|steps|points)\b/.test(clean);
+  const countWords={two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,twelve:12};
+  const countMatch=clean.match(/\b(two|three|four|five|six|seven|eight|nine|ten|twelve|\d+)\b/);
+  const requestedCount=countMatch ? (countWords[countMatch[1]] || Number(countMatch[1])) : 0;
+  const wantsCompleteSet=/\b(?:teach|list|name|all|complete|commandments|beatitudes|plagues|tribes|apostles|disciples|fruits of the spirit|gifts of the spirit)\b/.test(clean) && (requestedCount>0 || /\b(?:all|complete|teach)\b/.test(clean));
+  const wantsList = wantsCompleteSet || /\b(?:list|bullet|numbered|steps|points)\b/.test(clean);
   let intent = "conversation";
   if (namedTraditionalPrayer) intent = "named_traditional_prayer";
   else if (wantsPrayer) intent = "prayer_request";
@@ -48,13 +52,15 @@ function planResponse(message, mode) {
   return {
     intent:intent,
     deep:deep,
-    minWords:deep ? 110 : (clean.split(" ").length <= 6 ? 35 : 60),
-    maxWords:deep ? 180 : (clean.split(" ").length <= 6 ? 70 : 110),
+    minWords:wantsCompleteSet ? 90 : (deep ? 110 : (clean.split(" ").length <= 6 ? 35 : 60)),
+    maxWords:wantsCompleteSet ? 260 : (deep ? 180 : (clean.split(" ").length <= 6 ? 70 : 110)),
     namedTraditionalPrayer:namedTraditionalPrayer,
     wantsPrayer:wantsPrayer,
     wantsVerse:wantsVerse,
     wantsIncident:wantsIncident,
-    wantsList:wantsList
+    wantsList:wantsList,
+    wantsCompleteSet:wantsCompleteSet,
+    requestedCount:requestedCount
   };
 }
 
@@ -63,6 +69,9 @@ function responsePlanInstruction(plan) {
     "THIS TURN: intent=" + plan.intent + "; target " + plan.minWords + "-" + plan.maxWords +
       " words, 1-2 paragraphs" + (plan.wantsList ? "; a list was requested." : "; no headings or lists.")
   ];
+  if (plan.wantsCompleteSet) {
+    lines.push("COMPLETE SET REQUEST: The user asked to be taught/listed a complete set" + (plan.requestedCount ? " of " + plan.requestedCount + " items" : "") + ". Give EVERY item, numbered, in order, none missing, none duplicated, no item merged into another. Completeness beats brevity: use the full word allowance. Brief intro with source reference, then the full numbered list, then at most one closing sentence. Before finishing, silently count the items and confirm the count matches the request. If user asks 'is that all?', answer honestly and supply any missing items in full.");
+  }
   if (plan.namedTraditionalPrayer) {
     lines.push("Teach the named prayer directly. In one brief clause distinguish Christian tradition from Bible text (the Lord's Prayer is the biblical exception, Matthew 6:9-13, and wording varies by translation/tradition). Give only the well-known exact text if confident, with nothing invented or expanded; otherwise say wording varies. Add no unrelated verse, incident or second prayer.");
   } else if (plan.intent === "knowledge_question") {
@@ -1533,6 +1542,10 @@ function validateReplyQuality(message, reply, plan, grounding) {
     if (/\b(?:samuel|ebenezer|1 samuel 7:12)\b/i.test(text) && !cleanMessage.includes("samuel")) {
       problems.push("Remove the unrelated Samuel/Ebenezer incident; teach the requested prayer only.");
     }
+  }
+  if (effectivePlan.wantsCompleteSet && effectivePlan.requestedCount) {
+    const numbered=(text.match(/(?:^|\n|\s)(?:\d{1,2})[.)]\s/g)||[]).length;
+    if (numbered < effectivePlan.requestedCount) problems.push("Incomplete set: user requested " + effectivePlan.requestedCount + " items but reply lists only " + numbered + ". Rewrite with ALL " + effectivePlan.requestedCount + " items numbered in order, none missing or duplicated.");
   }
   if (effectivePlan.wantsVerse && !extractBibleReferences(text).length) {
     problems.push("The user asked for a verse/passage; include one fitting, verified reference.");
