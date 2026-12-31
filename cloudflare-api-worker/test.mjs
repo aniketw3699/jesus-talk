@@ -167,7 +167,7 @@ assert.equal(await __test.verifyLemonSignature(raw, sigHex, secret), true);
 assert.equal(await __test.verifyLemonSignature(raw, sigHex.slice(2), secret), false);
 assert.equal(
   await __test.verifyConfiguredLemonSignature(raw, sigHex, { LEMON_WEBHOOK_SECRET:"wrong", LEMON_TEST_WEBHOOK_SECRET:secret }),
-  true
+  false
 );
 assert.equal(
   await __test.verifyConfiguredLemonSignature(raw, sigHex, { LEMON_WEBHOOK_SECRET:"wrong" }),
