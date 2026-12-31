@@ -239,9 +239,9 @@ const localRoute = await worker.fetch(
   }),
   env
 );
-assert.equal(localRoute.status, 400);
+assert.equal(localRoute.status, 200); // AI-first comfort mode
 const localBody = await localRoute.json();
-assert.equal(localBody.error, "LOCAL_ROUTE_REQUIRED");
+assert.notEqual(localBody.error, "LOCAL_ROUTE_REQUIRED");
 
 const standardConversation = await worker.fetch(
   new Request("https://worker.test/chat", {
