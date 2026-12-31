@@ -2125,9 +2125,7 @@
         return;
       }
 
-      speechSynthesis.cancel();
       stopSacredMusic();
-
       const cadenceText = preprocessTextForSpeech(text);
       const utterance = new SpeechSynthesisUtterance(cadenceText);
       const chosenVoice = getSacredVoice();
@@ -2152,7 +2150,7 @@
       utterance.onend = cleanup;
       utterance.onerror = cleanup;
 
-      setTimeout(() => speechSynthesis.speak(utterance), 50);
+      window.__activeUtterance=utterance; speechSynthesis.resume(); speechSynthesis.speak(utterance);
     }
 
     function stopAllAudio() {
