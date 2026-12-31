@@ -465,3 +465,15 @@ assert.equal(notFound.status, 404);
 }
 
 console.log("PASS: Cloudflare API Worker unit/contract tests.");
+
+// Guest Ask Deeper must survive a misconfigured Firestore service account.
+{
+  const req = new Request("https://example.com/chat", {headers:{"CF-Connecting-IP":"203.0.113.77"}});
+  const env = {FIREBASE_PROJECT_ID:"jesus-chat-c1ad4", GUEST_HASH_SALT:"test"};
+  const first = await __test.resolveEntitlement(null, req, env);
+  assert.equal(first.allowed, true);
+  await __test.consumeEntitlement(null, first, env);
+  const second = await __test.resolveEntitlement(null, req, env);
+  assert.equal(second.allowed, false);
+  console.log("guest quota fallback ok");
+}
