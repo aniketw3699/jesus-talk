@@ -2229,6 +2229,22 @@
       return Object.assign({ route:"local", reason:"off-topic-redirect" }, base);
     }
     if (!isOnline) return Object.assign({ route:"local", reason:"offline" }, base);
+    if (plan.intent === "named_traditional_prayer" && plan.namedPrayerId) {
+      return Object.assign({ route:"local", reason:"exact-named-prayer" }, base);
+    }
+    if (plan.verseOnly) return Object.assign({ route:"local", reason:"verse-only" }, base);
+    if (!plan.cloudEligible) {
+      /* AI-first (user decision 2026-12-31): ordinary online chat goes
+         to cloud AI for personal intelligence; Worker queue, per-IP
+         and daily pool caps protect free capacity, local is fallback. */
+      return Object.assign({
+        route:"cloud-standard",
+        cloudMode:selectedMode === "prayer" ? "prayer" : selectedMode === "guidance" ? "guidance" : "comfort",
+        reason:"ai-first",
+        priority:opts.isSubscribed ? "plus" : "free",
+        requiresConfirmation:false
+      }, base);
+    }
     if (plan.cloudEligible) {
       return Object.assign({
         route:"cloud-deep",
@@ -2298,7 +2314,7 @@
   }
 
   window.OneIntoOneOffline = {
-    version:"5.1.0-free-first-local-planner",
+    version:"5.2.0-ai-first-queue",
     getDeepModules:function() {
       return DEEP_MODULES.map(function(m) { return { id:m.id, label:m.label, refs:m.refs.slice() }; });
     },

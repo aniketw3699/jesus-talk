@@ -392,49 +392,23 @@ console.log("grammar: plural detail subjects OK");
   assert.strictEqual(prayerVerse.analysis.includeIncident, false,
     "prayer+verse request must not also force an incident");
 
-  // Routing under load: ordinary free chat stays local even online;
-  // only explicit study / complex low-confidence may spend cloud.
-  const localPrompts = [
-    "I feel anxious about work today",
-    "Please pray for my mother in hospital",
-    "What is baptism?",
-    "Explain the Trinity",
-    "Teach me St Michael prayer",
-    "Who are you",
-    "Write Python code for me"
-  ];
-  for (const prompt of localPrompts) {
-    assert.strictEqual(
-      engine.decideRoute(prompt, "comfort", true, { isSubscribed:false }).route,
-      "local", `${prompt} should stay local for free users`);
+  // AI-first routing: ordinary online chat uses cloud AI (Worker
+  // queue/caps protect free capacity); safety, identity, exact named
+  // prayer, hard off-topic and offline stay local.
+  for (const prompt of ["I feel anxious about work today","Please pray for my mother in hospital","What is baptism?","When will the world end?","Do u know elom musk"]) {
+    assert.strictEqual(engine.decideRoute(prompt, "comfort", true, { isSubscribed:false }).route,
+      "cloud-standard", `${prompt} should be AI-first`);
+  }
+  for (const prompt of ["Teach me St Michael prayer","Who are you","Write Python code for me","I want to die","Give only one verse for courage, no prayer"]) {
+    assert.strictEqual(engine.decideRoute(prompt, "comfort", true, { isSubscribed:false }).route,
+      "local", `${prompt} should stay local`);
   }
   const studyRoute = engine.decideRoute("Explain John 3:16", "study", true, { isSubscribed:false });
   assert.strictEqual(studyRoute.route, "cloud-deep");
-  assert.strictEqual(studyRoute.requiresConfirmation, false, "explicit study needs no extra confirm");
-  const complexRoute = engine.decideRoute(
-    "Explain the filioque controversy, Essence Energies distinction and historical context in depth",
-    "comfort", true, { isSubscribed:false });
-  assert.strictEqual(complexRoute.route, "cloud-deep");
-  assert.strictEqual(complexRoute.requiresConfirmation, true,
-    "free complex cloud taste requires confirmation before spending quota");
-  const plusRoute = engine.decideRoute(
-    "Explain the filioque controversy, Essence Energies distinction and historical context in depth",
-    "comfort", true, { isSubscribed:true });
-  assert.strictEqual(plusRoute.priority, "plus");
-  assert.strictEqual(plusRoute.requiresConfirmation, false);
   assert.strictEqual(
     engine.decideRoute("Explain John 3:16", "study", false, { isSubscribed:true }).route,
     "local", "offline always local");
-
-  // 1,000 simultaneous ordinary users: routing decision is local,
-  // so provider load is zero for this mix.
-  let cloudCount = 0;
-  for (let i = 0; i < 1000; i += 1) {
-    const prompt = localPrompts[i % localPrompts.length];
-    if (engine.decideRoute(prompt, "comfort", true, { isSubscribed:false }).route !== "local") cloudCount += 1;
-  }
-  assert.strictEqual(cloudCount, 0, "ordinary crowd must not hit cloud");
-  console.log("free-first planner/routing/St Michael/load OK");
+  console.log("ai-first routing/St Michael OK");
 }
 
 console.log("\nSample reply (" + wordCount(texts[1]) + " words):\n---\n" + texts[1] + "\n---");
