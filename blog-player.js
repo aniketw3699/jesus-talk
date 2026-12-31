@@ -265,8 +265,8 @@
     chunks.forEach((chunk) => {
       const chunkStart = offset; offset += chunk.length;
       const utterance = new SpeechSynthesisUtterance(chunk);
-      /* default device voice */
-      utterance.lang='en-US'; utterance.rate=0.95; utterance.pitch=1; utterance.volume=1;
+      const voice=getSacredVoice(); if(voice)utterance.voice=voice;
+      utterance.lang='en-US'; utterance.rate=0.77; utterance.pitch=0.84; utterance.volume=1;
       utterance.onboundary = (event) => { if (generation !== narrationGeneration) return;
         if (event.name === 'word') { const absolute = chunkStart + event.charIndex;
           const matched = wordCharMap.find(m => absolute >= m.startIndex && absolute < m.endIndex);

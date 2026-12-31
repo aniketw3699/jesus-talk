@@ -2125,9 +2125,9 @@
       const chunks=clean.match(/[^.!?]+[.!?]+\s*|[^.!?]+$/g)||[clean];
       chunks.forEach((chunk,i)=>{
         const u=new SpeechSynthesisUtterance(chunk.trim());
-        u.lang='en-US'; u.rate=0.95; u.pitch=1; u.volume=1;
-        u.onstart=()=>{ if(btn)btn.innerHTML="⏸ Playing — tap to stop"; }; setTimeout(()=>{if(btn&&!speechSynthesis.speaking&&!speechSynthesis.pending)btn.innerHTML="🔊 Voice blocked — tap again";},1200);
-        u.onend=()=>{ if(i===chunks.length-1 && btn)btn.innerHTML=`🔊 ${defaultBtnText}`; };
+        u.lang='en-US'; u.rate=0.82; u.pitch=0.80; u.volume=1; const v=getSacredVoice(); if(v)u.voice=v;
+        u.onstart=()=>{ if(btn)btn.innerHTML="⏸ Playing — tap to stop"; startSacredMusic(); }; setTimeout(()=>{if(btn&&!speechSynthesis.speaking&&!speechSynthesis.pending)btn.innerHTML="🔊 Voice blocked — tap again";},1200);
+        u.onend=()=>{ if(i===chunks.length-1){ if(btn)btn.innerHTML=`🔊 ${defaultBtnText}`; stopSacredMusic(); } };
         u.onerror=(e)=>{ if(btn)btn.innerHTML="🔊 Voice error: "+(e.error||'unknown'); };
         window.__activeUtterance=u;
         speechSynthesis.speak(u);
