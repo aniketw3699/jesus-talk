@@ -562,7 +562,8 @@
     [/\b(doubt|doubting|unbelief)\b[^.?!]*/i, "these doubts"],
     [/\b(rent|emi|loan|debt|mortgage|bills?|salary)\b[^.?!]*/i, "this money pressure"],
     [/\b(surgery|operation)\b[^.?!]*/i, "the surgery"],
-    [/\b(hospital|diagnosis|treatment|chemo\w*)\b[^.?!]*/i, "this hospital situation"],
+    [/\b(biopsy|medical report|test results|scan results)\b[^.?!]*/i, "this medical report you are waiting for"],
+    [/\b(hospital|diagnosis|treatment|chemo\w*|cancer)\b[^.?!]*/i, "this illness and the fear around it"],
     [/\b(my )?(mother|mom|father|dad|parents?|son|daughter|child|children|brother|sister|husband|wife|partner)\b[^.?!]*/i, null],
     [/\b(breakup|broke up|divorce|separation)\b[^.?!]*/i, "this breakup"],
     [/\b(lost my job|fired|laid off|unemployed)\b[^.?!]*/i, "losing your job"],
@@ -1439,7 +1440,7 @@
     let category = "";
     if (/^(hi|hello|hey|hiya|good morning|good afternoon|good evening|shalom|peace)( there)?$/.test(clean)) category = "greeting";
     else if (/^(how are you|how are you doing|how is it going|hows it going|how have you been)$/.test(clean)) category = "howAreYou";
-    else if (/^(who are you|what are you|what is this|what can you do|tell me about yourself)$/.test(clean)) category = "identity";
+    else if (/\b(who are you|what are you|what is this|what can you do|tell me about yourself|are you jesus|are you god|are you human|your name)\b/.test(clean)) category = "identity";
     else if (/^(thanks|thank you|thank you so much|thanks a lot|appreciate it)$/.test(clean)) category = "thanks";
     else if (/^(bye|goodbye|good night|see you|see you later|talk later)$/.test(clean)) category = "bye";
     else if (/^(can we talk|i want to talk|i just want to talk|talk to me|can i talk to you)$/.test(clean)) category = "talk";
@@ -1657,7 +1658,7 @@
     const clean = normalize(text);
     if (/^(hi|hello|hey|hiya|good morning|good afternoon|good evening|shalom|peace)( there)?$/.test(clean)) return "greeting";
     if (/^(how are you|how are you doing|how is it going|hows it going|how have you been)$/.test(clean)) return "howAreYou";
-    if (/^(who are you|what are you|what is this|what can you do|tell me about yourself)$/.test(clean)) return "identity";
+    if (/\b(who are you|what are you|what is this|what can you do|tell me about yourself|are you jesus|are you god|are you human|your name)\b/.test(clean)) return "identity";
     if (/^(thanks|thank you|thank you so much|thanks a lot|appreciate it)$/.test(clean)) return "thanks";
     if (/^(bye|goodbye|good night|see you|see you later|talk later)$/.test(clean)) return "bye";
     if (/^(can we talk|i want to talk|i just want to talk|talk to me|can i talk to you)$/.test(clean)) return "talk";
@@ -1671,7 +1672,9 @@
     const effectiveAnalysis = analysis || analyze(text);
     const namedPrayer = namedPrayerFor(text);
     const namedTraditionalPrayer = isNamedTraditionalPrayerRequest(text);
-    const wantsPrayer = /\b(pray|prayer|blessing|bless me|intercede)\b/.test(clean);
+    const noPrayer = /\b(no|without|not|dont|don't) (a )?(prayer|praying)\b/.test(clean);
+    const verseOnly = /\b(only|just) (one )?(a )?(verse|passage)\b|\bverse only\b/.test(clean);
+    const wantsPrayer = !noPrayer && /\b(pray|prayer|blessing|bless me|intercede)\b/.test(clean);
     const wantsVerse = /\b(verse|passage|scripture quote|quote from the bible)\b/.test(clean);
     const wantsIncident = /\b(incident|story|example)\b.*\b(bible|scripture)\b|\b(bible|scripture)\b.*\b(incident|story|example)\b/.test(clean);
     const wantsList = /\b(list|bullet|numbered|steps|points)\b/.test(clean);
@@ -1712,8 +1715,8 @@
       localConfidence = qaTop ? Math.min(0.85, 0.3 + qaTop.score / 20) : 0.3;
     }
 
-    const includePrayer = wantsPrayer || selectedMode === "prayer" ||
-      effectiveAnalysis.primary.id === "gratitude";
+    const includePrayer = !noPrayer && !verseOnly && (wantsPrayer || selectedMode === "prayer" ||
+      effectiveAnalysis.primary.id === "gratitude");
     const includeVerse = wantsVerse ||
       (["personal_prayer_comfort", "guidance", "follow_up"].includes(intent) &&
         effectiveAnalysis.confidence >= 0.2);
@@ -1725,6 +1728,8 @@
       wantsVerse:wantsVerse,
       wantsIncident:wantsIncident,
       wantsList:wantsList,
+      noPrayer:noPrayer,
+      verseOnly:verseOnly,
       namedTraditionalPrayer:namedTraditionalPrayer,
       namedPrayerId:namedPrayer ? namedPrayer.id : "",
       includePrayer:includePrayer,
@@ -1791,7 +1796,7 @@
       ((options && options.history) ? options.history.length : 0);
     const details = extractDetails(text);
     const prevDetails = prev ? extractDetails(prev.text) : [];
-    const detail = details[0] || (followUp ? prevDetails[0] : "") || "";
+    const detail = details[0] || (followUp && prevTopic === topic.id ? prevDetails[0] : "") || "";
     const prevRelated = followUp && (prevTopic === topic.id || (effective.secondary && prevTopic === effective.secondary.id));
     const secondDetail = details[1] || (prevRelated && prevDetails[0] !== detail ? prevDetails[0] : "") || "";
     const echo = userEcho(text);
@@ -2027,6 +2032,17 @@
     }
     if (!offTopicAction && plan.intent === "named_traditional_prayer") {
       return buildNamedPrayerExperience(text, plan);
+    }
+    if (!offTopicAction && plan.verseOnly) {
+      const courage = /\b(courage|brave|strength|afraid|fear)\b/.test(normalize(text));
+      const ref = courage ? "Joshua 1:9" : (scriptureRefs(analysis)[0] || "Matthew 11:28");
+      const gist = courage
+        ? "Be strong and courageous; do not be afraid or discouraged, for the LORD your God will be with you wherever you go."
+        : "Hold this promise from Scripture today, slowly and by name.";
+      return { route:"local-verse-only", reply:ref + " \u2014 " + gist,
+        analysis:{ topic:analysis.primary.id, topicLabel:analysis.primary.label, intent:"verse_only",
+          confidence:1, needs:[], includeIncident:false, includeVerse:true, includePrayer:false },
+        scriptureRefs:[ref], journey:"", privacy:"local" };
     }
     const qaEarly = window.OneIntoOneBibleQA;
     if (qaEarly && deepModule && deepModule.id === "deep_suffering" &&

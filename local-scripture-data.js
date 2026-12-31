@@ -169,7 +169,7 @@
     ),
     topic(
       "health","Health, illness & caregiving",
-      ["sick","ill","illness","disease","diagnosis","new diagnosis","hospital","in hospital","surgery","has surgery","having surgery","surgery tomorrow","operation","doctor","medical","pain","cancer","cancer treatment","treatment","health","healing","caregiver","caregiving"],
+      ["sick","ill","illness","disease","diagnosis","new diagnosis","hospital","in hospital","surgery","has surgery","having surgery","surgery tomorrow","operation","doctor","medical","pain","cancer","cancer treatment","treatment","health","healing","caregiver","caregiving","biopsy","test results","medical report","scan results","waiting for results"],
       ["Psalm 41:3","James 5:14–15","Isaiah 41:10","Psalm 121:1–2"],
       ["strength","healing","wisdom"],
       [
@@ -406,7 +406,7 @@
 
   const safetyPatterns = {
     selfHarm:[
-      /\b(kill myself|end my life|take my life|want to die|wish i was dead|suicide|suicidal|hurt myself|self[- ]?harm)\b/i
+      /\b(kill myself|end my life|take my life|want to die|wish i was dead|suicide|suicidal|hurt myself|harm myself|harming myself|hurting myself|self[- ]?harm|harm me|end it all|no reason to live)\b/i
     ],
     violence:[
       /\b(kill (him|her|them|someone)|hurt (him|her|them|someone)|attack (him|her|them|someone))\b/i
