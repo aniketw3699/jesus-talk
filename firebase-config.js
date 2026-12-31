@@ -7,7 +7,7 @@
   // Firebase Authentication, Firestore security rules, and authorized domains.
   const firebaseConfig = {
     apiKey: "AIzaSyDy88ukl5IXRca6Hx_w9tvBYDvwhzrOT2g",
-    authDomain: "jesus-chat-c1ad4.firebaseapp.com",
+    authDomain: "jesus.1into1.com",
     projectId: "jesus-chat-c1ad4",
     storageBucket: "jesus-chat-c1ad4.firebasestorage.app",
     messagingSenderId: "724528866652",

@@ -41,5 +41,8 @@ cat > "$OUT_DIR/_headers" <<'EOF'
   Cache-Control: no-store
 EOF
 
+cat > "$OUT_DIR/_redirects" <<'EOF'
+/__/auth/* https://jesus-chat-c1ad4.firebaseapp.com/__/auth/:splat 200
+EOF
 echo "Cloudflare static bundle ready: $OUT_DIR"
 find "$OUT_DIR" -type f | sort
