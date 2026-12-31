@@ -736,7 +736,7 @@
     .auth-status-message.info { display:block; }
     #privacySignInBtn:disabled { opacity:.68; cursor:wait; }
 
-    @media (max-width: 640px) {
+    @media (max-width: 1024px) {
       /* MOBILE BLESSING MODAL FIT */
       .blessing-modal-overlay {
         align-items: flex-start;
@@ -2128,30 +2128,18 @@
 
       stopSacredMusic();
       const cadenceText = preprocessTextForSpeech(text);
-      const utterance = new SpeechSynthesisUtterance(cadenceText);
-      const chosenVoice = getSacredVoice();
-      if (chosenVoice) utterance.voice = chosenVoice;
-
-      utterance.rate = 0.82;
-      utterance.pitch = 0.80;
-
-      btn.innerHTML = "⏳ Preparing voice…";
-      utterance.onstart = () => { btn.innerHTML = "⏸ Playing — tap to stop";
-        startSacredMusic();
-        acquireWakeLock();
-        trackSanctuaryEvent('audio_listened');
-      };
-
-      const cleanup = () => {
-        btn.innerHTML = `🔊 ${defaultBtnText}`;
-        stopSacredMusic();
-        releaseAppWakeLock();
-      };
-
-      utterance.onend = cleanup;
-      utterance.onerror = () => { btn.innerHTML="🔊 Listen unavailable here"; setTimeout(cleanup,2500); };
-
-      window.__activeUtterance=utterance; speechSynthesis.resume(); speechSynthesis.speak(utterance);
+      const chunks = cadenceText.match(/[^.!?]+[.!?]+\s*|[^.!?]+$/g) || [cadenceText];
+      const cleanup = () => { btn.innerHTML = `🔊 ${defaultBtnText}`; stopSacredMusic(); releaseAppWakeLock(); };
+      chunks.forEach((chunk,i)=>{
+        const utterance = new SpeechSynthesisUtterance(chunk);
+        const chosenVoice = getSacredVoice(); if (chosenVoice) utterance.voice = chosenVoice;
+        utterance.rate=0.82; utterance.pitch=0.80;
+        utterance.onstart=()=>{btn.innerHTML="⏸ Playing — tap to stop"; startSacredMusic(); acquireWakeLock();};
+        utterance.onend=()=>{ if(i===chunks.length-1) cleanup(); };
+        utterance.onerror=()=>{ btn.innerHTML="🔊 Listen unavailable here"; setTimeout(cleanup,2500); };
+        window.__activeUtterance=utterance; speechSynthesis.speak(utterance);
+      });
+      speechSynthesis.resume();
     }
 
     function stopAllAudio() {
