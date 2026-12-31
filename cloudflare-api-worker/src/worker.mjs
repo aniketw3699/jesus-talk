@@ -1581,11 +1581,16 @@ function cleanCloudReply(rawReply, fallbackPsyche, invalidReferences, plan) {
     stripKnownInvalidReferences(stripModelMetadata(rawText), invalidReferences || [])
   );
   text = repairReplyQuality(text, plan || planResponse("", "conversation"), null);
-  if (!cardText) {
-    const verse = text.match(/“([^”]+)”\s*\(([^)]+)\)/);
+  if (!cardText || (cardText.trim().length < 90 && /[“”]/.test(cardText))) {
+    const verse = text.match(/“([^”]{40,})”\s*\(([^)]+)\)/);
+    const ref = (text.match(/\b(?:[1-3] )?[A-Z][a-z]+ \d+:\d+(?:-\d+)?\b/) || [])[0];
+    const sentences = text.replace(/\s+/g, " ").match(/[^.!?]+[.!?]/g) || [];
+    const insight = sentences.map(x => x.trim()).filter(x => x.length >= 60 && x.length <= 220 && !x.endsWith("?")).sort((a,b)=>b.length-a.length)[0];
     cardText = verse
-      ? "“" + verse[1].trim() + "” (" + verse[2].trim() + ")\n\nMay His peace, purpose, and strength guide your steps today."
-      : "May the peace of Christ rule in your heart and renew your strength today. (Colossians 3:15)";
+      ? "“" + verse[1].trim() + "”\n\n— " + verse[2].trim() + "\n\nMay His peace, purpose, and strength guide your steps today."
+      : insight
+        ? insight + (ref ? "\n\n— " + ref : "") + "\n\nMay His peace guide your steps today."
+        : "May the peace of Christ rule in your heart and renew your strength today.\n\n— Colossians 3:15";
   }
   return { reply:text, cardText:cardText, updatedPsyche:updatedPsyche };
 }
