@@ -539,7 +539,15 @@ async function resolveEntitlement(user, request, env) {
   const today = utcDay();
 
   if (user && user.uid) {
-    const doc = await getFirestoreDoc(env, "users/" + user.uid);
+    // Cloudflare KV is primary entitlement store (no Firebase admin key needed).
+    let doc = null;
+    if (env.ENTITLEMENTS) {
+      const raw = await env.ENTITLEMENTS.get("user:" + user.uid);
+      if (raw) { try { doc = JSON.parse(raw); } catch (_) { doc = null; } }
+      if (!doc) doc = { credits:FREE_DAILY_CREDITS, isSubscribed:false, lastResetDate:today };
+    } else {
+      doc = await getFirestoreDoc(env, "users/" + user.uid);
+    }
     const data = doc || {};
 
     if (data.isSubscribed === true) {
@@ -589,6 +597,16 @@ async function resolveEntitlement(user, request, env) {
   return { allowed:true, remaining:0, tier:"guest", guestKey:key };
 }
 
+async function saveEntitlement(env, uid, fields) {
+  if (env.ENTITLEMENTS) {
+    const raw = await env.ENTITLEMENTS.get("user:" + uid);
+    let current = {};
+    if (raw) { try { current = JSON.parse(raw); } catch (_) {} }
+    await env.ENTITLEMENTS.put("user:" + uid, JSON.stringify(Object.assign({}, current, fields)));
+    return;
+  }
+  await patchFirestoreDoc(env, "users/" + uid, fields);
+}
 async function consumeEntitlement(user, decision, env) {
   const now = new Date().toISOString();
   const today = utcDay();
@@ -615,7 +633,7 @@ async function consumeEntitlement(user, decision, env) {
     const previous = decision.current && decision.current.plusUsageDate === today
       ? Number(decision.current.plusUsageCount || 0)
       : 0;
-    await patchFirestoreDoc(env, "users/" + user.uid, {
+    await saveEntitlement(env, user.uid, {
       plusUsageDate:today,
       plusUsageCount:previous + 1,
       lastActive:now
@@ -627,7 +645,7 @@ async function consumeEntitlement(user, decision, env) {
     const previousCredits = decision.current && decision.current.lastResetDate === today
       ? Number(decision.current.credits ?? FREE_DAILY_CREDITS)
       : FREE_DAILY_CREDITS;
-    await patchFirestoreDoc(env, "users/" + user.uid, {
+    await saveEntitlement(env, user.uid, {
       email:user.email || "",
       credits:Math.max(0, previousCredits - 1),
       isSubscribed:Boolean(decision.current && decision.current.isSubscribed),
@@ -2111,7 +2129,7 @@ async function handleLemonWebhook(request, env) {
   }
 
   if (shouldActivate !== null) {
-    await patchFirestoreDoc(env, "users/" + userId, {
+    await saveEntitlement(env, userId, {
       isSubscribed:shouldActivate,
       lastPlanUpdate:now.toISOString()
     });
@@ -2128,7 +2146,7 @@ function health(env) {
     cloud_provider:"scarce-provider-pool",
     cloud_configured:providerPoolSummary(env).some(function (item) { return item.configured; }),
     providers:providerPoolSummary(env),
-    db_connected:Boolean(env.FIREBASE_SERVICE_ACCOUNT && env.FIREBASE_PROJECT_ID), db_verified:false
+    db_connected:Boolean(env.ENTITLEMENTS || env.FIREBASE_SERVICE_ACCOUNT), db_verified:Boolean(env.ENTITLEMENTS), entitlement_store:env.ENTITLEMENTS ? "cloudflare-kv" : "firestore"
   };
 }
 
