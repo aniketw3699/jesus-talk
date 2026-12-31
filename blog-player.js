@@ -259,59 +259,31 @@
       speechSynthesis.cancel();
     }
 
-    // Bind utterance to window to protect against mobile GC cleanup
-    window._sacredUtterance = new SpeechSynthesisUtterance(fullArticleText.substring(target.startIndex));
-    const utterance = window._sacredUtterance;
-    
-    const voice = getSacredVoice();
-    if (voice) utterance.voice = voice;
-    
-    // Slow, soothing pastoral rate with deliberate pauses
-    utterance.rate = 0.77;
-    utterance.pitch = 0.84;
-
-    utterance.onboundary = (event) => { if (generation !== narrationGeneration) return;
-      if (event.name === 'word') {
-        const absolute = target.startIndex + event.charIndex;
-        const matched = wordCharMap.find(m => absolute >= m.startIndex && absolute < m.endIndex);
-        if (matched) {
-          currentWordIndex = matched.index;
-          highlightWord(currentWordIndex);
-        }
-      }
-    };
-
-    utterance.onstart = () => { if (generation !== narrationGeneration) return;
-      isPlaying = true;
-      isPaused = false;
-      requestScreenLock();
-      startKeepAlive();
-      const btn = document.getElementById("podPlayBtn");
-      const status = document.getElementById("podStatus");
-      if (btn) btn.innerHTML = "⏸ Pause";
-      if (status) status.textContent = "Narrating devotional...";
-      try { 
-        blogMusicAudio.currentTime = 0; 
-        blogMusicAudio.play().catch(() => {}); 
-      } catch(e) {}
-    };
-
-    utterance.onend = () => { if (generation !== narrationGeneration) return;
-      stopAudiobook();
-    };
-
-    utterance.onerror = (e) => { if (generation !== narrationGeneration) return;
-      if (e.error === 'interrupted' || e.error === 'canceled') {
-        return;
-      }
-      console.warn("Audiobook speech note:", e);
-      stopAudiobook();
-    };
-
-    // Small delay ensures mobile speech synthesis engine initializes cleanly
-    setTimeout(() => { if (generation !== narrationGeneration) return;
-      speechSynthesis.resume(); speechSynthesis.speak(utterance);
-    }, 40);
+    const remaining = fullArticleText.substring(target.startIndex);
+    const chunks = remaining.match(/[^.!?]+[.!?]+\s*|[^.!?]+$/g) || [remaining];
+    let offset = target.startIndex;
+    chunks.forEach((chunk) => {
+      const chunkStart = offset; offset += chunk.length;
+      const utterance = new SpeechSynthesisUtterance(chunk);
+      const voice = getSacredVoice(); if (voice) utterance.voice = voice;
+      utterance.rate = 0.77; utterance.pitch = 0.84;
+      utterance.onboundary = (event) => { if (generation !== narrationGeneration) return;
+        if (event.name === 'word') { const absolute = chunkStart + event.charIndex;
+          const matched = wordCharMap.find(m => absolute >= m.startIndex && absolute < m.endIndex);
+          if (matched) { currentWordIndex = matched.index; highlightWord(currentWordIndex); } } };
+      utterance.onstart = () => { if (generation !== narrationGeneration) return;
+        isPlaying = true; isPaused = false; requestScreenLock(); startKeepAlive();
+        const btn=document.getElementById("podPlayBtn"), status=document.getElementById("podStatus");
+        if(btn)btn.innerHTML="⏸ Pause"; if(status)status.textContent="Narrating devotional...";
+        try{blogMusicAudio.play().catch(()=>{});}catch(e){} };
+      utterance.onend = () => { if (generation !== narrationGeneration) return;
+        if (chunk === chunks[chunks.length-1]) stopAudiobook(); };
+      utterance.onerror = (e) => { if (generation !== narrationGeneration) return;
+        if (e.error==='interrupted'||e.error==='canceled') return; stopAudiobook(); };
+      window._sacredUtterance = utterance;
+      speechSynthesis.speak(utterance);
+    });
+    speechSynthesis.resume();
   }
 
   function highlightWord(idx) {
