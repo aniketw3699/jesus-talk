@@ -1009,7 +1009,7 @@
       <h3>Why people stay — and why Plus is worth $2.99</h3>
       <ul>
         <li><b>Personal, not generic:</b> answers use your exact situation, a Bible incident and a verse — inside the Bible only.</li>
-        <li><b>Private by design:</b> unlimited local prayer stays on your device, works offline, no account needed.</li>
+        <li><b>Private by design:</b> journal and Lay It Down stay on your device, Bible and local prayer work offline after first load, no account needed.</li>
         <li><b>A daily rhythm:</b> verse of the day, 2-minute ritual, journeys, journal and streak — in one calm place.</li>
         <li><b>Plus adds depth:</b> Ask Deeper cloud Bible study for hard questions, for less than a coffee a month ($2.99, or $1.67/mo yearly). Comparable prayer apps charge about $9.99/month.</li>
       </ul>
@@ -1221,7 +1221,7 @@
       <button class="modal-close" onclick="closePrivacyModal()">✕</button>
       <div class="modal-header">
         <h3 class="modal-title">YOUR PRIVACY COMES FIRST</h3>
-        <p class="modal-desc">Free chat runs mainly on this device. Cloud AI is reserved for Ask Deeper and a limited free taste, with Plus priority.</p>
+        <p class="modal-desc">Online chat uses cloud AI first within free daily limits and a queue. Safety, journal, Lay It Down and offline chat stay on this device. Plus gets priority.</p>
       </div>
 
       <div class="privacy-notice-box">
@@ -3185,7 +3185,7 @@
             if (!persisted) await navigator.storage.persist();
           } catch (_) {}
         }
-        setConnectionStatus(navigator.onLine ? 'Offline ready' : 'Offline · local mode', navigator.onLine ? 'ready' : 'offline');
+        setConnectionStatus(navigator.onLine ? 'Online · AI-first' : 'Offline · local mode', navigator.onLine ? 'ready' : 'offline');
       } catch (err) {
         console.warn('Offline foundation registration note:', err);
         setConnectionStatus(navigator.onLine ? 'Online' : 'Offline', navigator.onLine ? 'ready' : 'offline');
@@ -3194,7 +3194,7 @@
 
     function updateOnlineState() {
       if (navigator.onLine) {
-        setConnectionStatus(offlineFoundationReady ? 'Offline ready' : 'Online · preparing offline', offlineFoundationReady ? 'ready' : 'preparing');
+        setConnectionStatus(offlineFoundationReady ? 'Online · AI-first' : 'Online · preparing offline Bible', offlineFoundationReady ? 'ready' : 'preparing');
       } else {
         setConnectionStatus('Offline · local mode','offline');
       }
