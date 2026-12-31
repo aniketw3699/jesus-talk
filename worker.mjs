@@ -39,7 +39,8 @@ function planResponse(message, mode) {
   const wantsIncident = /\b(?:incident|story|example)\b.*\b(?:bible|scripture)\b|\b(?:bible|scripture)\b.*\b(?:incident|story|example)\b/.test(clean);
   const countWords={two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,twelve:12};
   const countMatch=clean.match(/\b(two|three|four|five|six|seven|eight|nine|ten|twelve|\d+)\b/);
-  const requestedCount=countMatch ? (countWords[countMatch[1]] || Number(countMatch[1])) : 0;
+  let requestedCount=countMatch ? (countWords[countMatch[1]] || Number(countMatch[1])) : 0;
+  if(!requestedCount){ if(/armou?r of god/.test(clean))requestedCount=6; else if(/commandments/.test(clean))requestedCount=10; else if(/plagues/.test(clean))requestedCount=10; else if(/apostles|disciples/.test(clean))requestedCount=12; else if(/fruits of the spirit/.test(clean))requestedCount=9; else if(/books of moses|pentateuch/.test(clean))requestedCount=5; else if(/beatitudes/.test(clean))requestedCount=8; }
   const wantsCompleteSet=/\b(?:teach|list|name|all|complete|commandments|beatitudes|plagues|tribes|apostles|disciples|fruits of the spirit|gifts of the spirit|armou?r of god|books of moses|pentateuch)\b/.test(clean) ;
   const wantsList = wantsCompleteSet || /\b(?:list|bullet|numbered|steps|points)\b/.test(clean);
   let intent = "conversation";
@@ -1545,7 +1546,7 @@ function validateReplyQuality(message, reply, plan, grounding) {
   }
   if (effectivePlan.wantsCompleteSet && effectivePlan.requestedCount) {
     const numbered=(text.match(/(?:^|\n|\s)(?:\d{1,2})[.)]\s/g)||[]).length;
-    if (numbered < effectivePlan.requestedCount) problems.push("Incomplete set: user requested " + effectivePlan.requestedCount + " items but reply lists only " + numbered + ". Rewrite with ALL " + effectivePlan.requestedCount + " items numbered in order, none missing or duplicated.");
+    if (numbered < effectivePlan.requestedCount || /(?:^|\s)\d{1,2}[.)]\s*(?:\d{1,2}[.)]|$)/.test(text.trim())) problems.push("Incomplete set: user requested " + effectivePlan.requestedCount + " items but reply lists only " + numbered + ". Rewrite with ALL " + effectivePlan.requestedCount + " items numbered in order, none missing or duplicated.");
   }
   if (effectivePlan.wantsVerse && !extractBibleReferences(text).length) {
     problems.push("The user asked for a verse/passage; include one fitting, verified reference.");
@@ -1699,7 +1700,7 @@ function sharedCacheKey(payload, message, mode, plan) {
       plan.intent !== "named_traditional_prayer") return "";
   if (/[\w.+-]+@[\w-]+\.[\w.]+|\b\d{7,}\b/.test(message)) return "";
   const normalized = message.toLowerCase().replace(/[^a-z0-9\s'-]/g, " ").replace(/\s+/g, " ").trim();
-  return "v3:" + mode + ":" + plan.intent + ":" + normalized;
+  return "v4:" + mode + ":" + plan.intent + ":" + normalized;
 }
 
 function getSharedCachedAnswer(key, env) {
