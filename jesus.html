@@ -953,7 +953,7 @@
       <p class="daily-verse-text" id="dailyVerseText"></p>
       <div class="daily-verse-ref" id="dailyVerseRef"></div>
       <div class="daily-verse-actions">
-        <button type="button" onclick="listenDailyVerse()">🔊 Listen</button>
+        <button type="button" onclick="listenDailyVerse(this)">🔊 Listen</button>
         <button type="button" onclick="shareDailyVerse()">✝ Share card</button>
         <button type="button" onclick="prayDailyVerse()">🙏 Pray this verse</button>
         <button type="button" onclick="window.location.href='bible.html'">📖 Read in Bible</button>
@@ -2126,7 +2126,7 @@
       chunks.forEach((chunk,i)=>{
         const u=new SpeechSynthesisUtterance(chunk.trim());
         u.lang='en-US'; u.rate=0.95; u.pitch=1; u.volume=1;
-        u.onstart=()=>{ if(btn)btn.innerHTML="⏸ Playing — tap to stop"; };
+        u.onstart=()=>{ if(btn)btn.innerHTML="⏸ Playing — tap to stop"; }; setTimeout(()=>{if(btn&&!speechSynthesis.speaking&&!speechSynthesis.pending)btn.innerHTML="🔊 Voice blocked — tap again";},1200);
         u.onend=()=>{ if(i===chunks.length-1 && btn)btn.innerHTML=`🔊 ${defaultBtnText}`; };
         u.onerror=(e)=>{ if(btn)btn.innerHTML="🔊 Voice error: "+(e.error||'unknown'); };
         window.__activeUtterance=u;
@@ -4207,7 +4207,7 @@
     var streak=parseInt(localStorage.getItem('jesus_prayer_streak')||'1',10);
     var pill=document.getElementById('homeStreakPill');
     if(pill) pill.textContent='🔥 '+streak+'-day streak';
-    window.listenDailyVerse=function(){ if(typeof playVoice==='function'){var b=document.createElement('button');playVoice(b, v[0]+' '+v[1], 'Listen');} };
+    window.listenDailyVerse=function(btn){ if(typeof playVoice==='function'){playVoice(btn||document.createElement('button'), v[0]+' '+v[1], 'Listen');} };
     window.shareDailyVerse=function(){ if(typeof prepareScriptureCard==='function') prepareScriptureCard(v[0]+' ('+v[1]+')','',v[0]+' — '+v[1]); };
     window.prayDailyVerse=function(){ if(typeof sendQuickPrompt==='function') sendQuickPrompt('Pray with me using today\'s verse: '+v[0]+' ('+v[1]+'). Apply it to what I am carrying today.','prayer'); };
   })();
