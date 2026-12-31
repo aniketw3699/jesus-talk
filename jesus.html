@@ -2148,7 +2148,7 @@
       };
 
       utterance.onend = cleanup;
-      utterance.onerror = cleanup;
+      utterance.onerror = () => { btn.innerHTML="🔊 Listen unavailable here"; setTimeout(cleanup,2500); };
 
       window.__activeUtterance=utterance; speechSynthesis.resume(); speechSynthesis.speak(utterance);
     }
@@ -3014,7 +3014,7 @@
         };
 
         utterance.onend = cleanup;
-        utterance.onerror = cleanup;
+        utterance.onerror = () => { btn.innerHTML="🔊 Listen unavailable here"; setTimeout(cleanup,2500); };
         window.speechSynthesis.speak(utterance);
       } else {
         window.speechSynthesis.cancel();
