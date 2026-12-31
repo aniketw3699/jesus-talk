@@ -1699,7 +1699,7 @@ function sharedCacheKey(payload, message, mode, plan) {
       plan.intent !== "named_traditional_prayer") return "";
   if (/[\w.+-]+@[\w-]+\.[\w.]+|\b\d{7,}\b/.test(message)) return "";
   const normalized = message.toLowerCase().replace(/[^a-z0-9\s'-]/g, " ").replace(/\s+/g, " ").trim();
-  return mode + ":" + plan.intent + ":" + normalized;
+  return "v3:" + mode + ":" + plan.intent + ":" + normalized;
 }
 
 function getSharedCachedAnswer(key, env) {
