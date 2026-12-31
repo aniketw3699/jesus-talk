@@ -30,7 +30,7 @@ const conversational = __test.buildMessages({
 });
 assert.equal(conversational.mode, "conversation");
 assert.match(conversational.messages[0].content, /BIBLE-ONLY RADIUS/);
-assert.match(conversational.messages[0].content, /50-80 words/i);
+assert.match(conversational.messages[0].content, /LENGTH BY QUESTION/i);
 
 assert.deepEqual(
   __test.modelCandidates({ AI_MODELS:"openai/gpt-oss-20b,openai/gpt-oss-120b" }, "standard"),
@@ -336,11 +336,11 @@ assert.equal(notFound.status, 404);
   assert(/BIBLE-ONLY RADIUS/.test(system), "prompt must state Bible radius");
   assert(/do not answer it as a general-purpose assistant/i.test(system), "prompt must handle off-topic requests");
   assert(/Do not promise healing/i.test(system), "prompt must forbid guaranteed outcomes");
-  assert(/50-80 words/i.test(system) && /90-150/i.test(system), "prompt length contract");
+  assert(/LENGTH BY QUESTION/i.test(system) && /110-180/i.test(system), "prompt length contract");
   assert(/verse, Bible incident, prayer/i.test(system), "prompt optional components");
   assert(/never invent/i.test(system), "prompt must forbid invented prayer text");
   assert(/NOT Jesus Christ/.test(system), "prompt must not impersonate Jesus");
-  assert(system.trim().split(/\s+/).length < 500, "system prompt should stay cache/cost friendly");
+  assert(system.trim().split(/\s+/).length < 560, "system prompt should stay cache/cost friendly");
 }
 
 // --- Standard-chat rate limit ---

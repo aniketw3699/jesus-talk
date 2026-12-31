@@ -11,7 +11,7 @@
     "CLOUD_QUEUE_WAIT_MS": "2500",
     "FIREBASE_PROJECT_ID": "jesus-chat-c1ad4",
     "FREE_DAILY_CLOUD_LIMIT": "200",
-    "FREE_STANDARD_DAILY_PER_IP": "3",
+    "FREE_STANDARD_DAILY_PER_IP": "10",
     "GEMINI_ALLOW_NON_PRIVATE": "false",
     "GEMINI_DAILY_REQUEST_LIMIT": "1000",
     "GLOBAL_DAILY_CLOUD_LIMIT": "0",
@@ -31,12 +31,3 @@
     }
   }
 }
-
-
-
-
-
-
-
-
-
