@@ -2115,6 +2115,7 @@
     }
 
     function playVoice(btn, text, defaultBtnText = "Listen") {
+      if(btn) btn.innerHTML="⏳ Preparing voice…";
       if (!('speechSynthesis' in window)) return alert("Speech is not supported on this browser.");
 
       if (speechSynthesis.speaking) {
