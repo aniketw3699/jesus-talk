@@ -1585,7 +1585,7 @@ function cleanCloudReply(rawReply, fallbackPsyche, invalidReferences, plan) {
     const verse = text.match(/“([^”]{40,})”\s*\(([^)]+)\)/);
     const ref = (text.match(/\b(?:[1-3] )?[A-Z][a-z]+ \d+:\d+(?:-\d+)?\b/) || [])[0];
     const sentences = text.replace(/\s+/g, " ").match(/[^.!?]+[.!?]/g) || [];
-    const insight = sentences.map(x => x.trim()).filter(x => x.length >= 60 && x.length <= 220 && !x.endsWith("?")).sort((a,b)=>b.length-a.length)[0];
+    const insight = sentences.map(x => x.trim().replace(/^[“”"]+\s*/,"")).filter(x => x.length >= 60 && x.length <= 220 && !x.endsWith("?")).sort((a,b)=>b.length-a.length)[0];
     cardText = verse
       ? "“" + verse[1].trim() + "”\n\n— " + verse[2].trim() + "\n\nMay His peace, purpose, and strength guide your steps today."
       : insight
