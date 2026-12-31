@@ -125,6 +125,7 @@
   let currentWordIndex = 0;
   let fullArticleText = "";
   let wordCharMap = [];
+  let narrationGeneration = 0;
 
   function cleanScriptureSpokenText(raw) {
     if (!raw) return "";
@@ -236,6 +237,7 @@
   };
 
   window.jumpToWord = function(wordIdx) {
+    narrationGeneration++;
     if ('speechSynthesis' in window) speechSynthesis.cancel();
     blogMusicAudio.pause();
     stopKeepAlive();
@@ -245,6 +247,7 @@
   };
 
   function startNarrationFrom(startIndex) {
+    const generation = ++narrationGeneration;
     if (wordElements.length === 0) buildTextAndMap();
     if (startIndex >= wordCharMap.length) return stopAudiobook();
 
@@ -267,7 +270,7 @@
     utterance.rate = 0.77;
     utterance.pitch = 0.84;
 
-    utterance.onboundary = (event) => {
+    utterance.onboundary = (event) => { if (generation !== narrationGeneration) return;
       if (event.name === 'word') {
         const absolute = target.startIndex + event.charIndex;
         const matched = wordCharMap.find(m => absolute >= m.startIndex && absolute < m.endIndex);
@@ -278,7 +281,7 @@
       }
     };
 
-    utterance.onstart = () => {
+    utterance.onstart = () => { if (generation !== narrationGeneration) return;
       isPlaying = true;
       isPaused = false;
       requestScreenLock();
@@ -293,11 +296,11 @@
       } catch(e) {}
     };
 
-    utterance.onend = () => {
+    utterance.onend = () => { if (generation !== narrationGeneration) return;
       stopAudiobook();
     };
 
-    utterance.onerror = (e) => {
+    utterance.onerror = (e) => { if (generation !== narrationGeneration) return;
       if (e.error === 'interrupted' || e.error === 'canceled') {
         return;
       }
@@ -306,8 +309,8 @@
     };
 
     // Small delay ensures mobile speech synthesis engine initializes cleanly
-    setTimeout(() => {
-      speechSynthesis.speak(utterance);
+    setTimeout(() => { if (generation !== narrationGeneration) return;
+      speechSynthesis.resume(); speechSynthesis.speak(utterance);
     }, 40);
   }
 
