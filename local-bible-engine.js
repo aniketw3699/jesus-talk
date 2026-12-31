@@ -53,9 +53,19 @@
       rememberBook(book.name, parsed);
       return parsed;
     }
-    const response = await fetch(sourceUrl(book.name), { cache:"default" });
-    if (!response.ok) throw new Error("Unable to load " + book.name);
-    const raw = await response.json();
+    let raw = null;
+    let lastError = null;
+    for (let attempt = 0; attempt < 3 && !raw; attempt += 1) {
+      try {
+        const response = await fetch(sourceUrl(book.name), { cache: attempt ? "reload" : "default" });
+        if (!response.ok) throw new Error("Unable to load " + book.name + " (" + response.status + ")");
+        raw = await response.json();
+      } catch (err) {
+        lastError = err;
+        if (attempt < 2) await new Promise(function(r){ setTimeout(r, 700 * (attempt + 1)); });
+      }
+    }
+    if (!raw) throw lastError || new Error("Unable to load " + book.name);
     const parsed = parseSource(raw);
     rememberBook(book.name, parsed);
     return parsed;

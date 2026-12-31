@@ -614,7 +614,7 @@
         );
       } catch (err) {
         currentLoadedVerses = [];
-        versesContainer.innerHTML = '<p style="text-align:center;color:#e07a5f;">This Bible book has not finished preparing on this device yet. Reconnect once and keep 1into1 open briefly while the offline Bible completes.</p>';
+        versesContainer.innerHTML = '<p style="text-align:center;color:#e07a5f;">This chapter could not load yet. Check connection and tap Retry.</p><p style="text-align:center;"><button class="reflect-btn" onclick="loadCurrentChapter()">Retry loading chapter</button></p>';
       }
     }
 
