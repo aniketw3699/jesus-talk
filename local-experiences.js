@@ -168,7 +168,7 @@
   function getWordless(seedText) {
     const item = WORDLESS[hash(seedText || String(Date.now()).slice(0, -4)) % WORDLESS.length];
     return {
-      reply:["A prayer when words are hard",item.prayer,"Scripture anchor: "+item.scripture,item.reflection].join("\n\n"),
+      reply:["A prayer when words are hard",item.prayer,"— "+item.scripture,item.reflection].join("\n\n"),
       scripture:item.scripture
     };
   }
@@ -188,7 +188,7 @@
       theme:raw[0],scripture:raw[1],reflection:raw[2],prayer:raw[3],action:raw[4],
       reply:[
         journey.icon+" Day "+day+" of "+journey.total+" — "+raw[0],
-        "Scripture anchor: "+raw[1],
+        "— "+raw[1],
         raw[2],
         "Prayer: "+raw[3],
         "Practice for today: "+raw[4]
@@ -222,9 +222,10 @@
       "Give them what is wise and good for the next step, and surround them with the right people and support.",
       "Amen."
     ].filter(Boolean).join(" ");
-    const card=cardBlessing+" Scripture: "+mapped.scripture;
+    const cardExtra=detail ? "May God be especially near in this situation, and surround you with the right people and support." : "May His peace guard your heart, and may you feel His nearness in every next step.";
+    const card=cardBlessing+" "+cardExtra+"\n\n— "+mapped.scripture;
     return {
-      reply:["A prayer for "+safeName,prayer,"Scripture anchor: "+mapped.scripture].join("\n\n"),
+      reply:["A prayer for "+safeName,prayer,"— "+mapped.scripture].join("\n\n"),
       cardText:card,
       topic:analysis && analysis.primary ? analysis.primary.id : "general",
       scripture:mapped.scripture

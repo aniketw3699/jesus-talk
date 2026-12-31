@@ -1975,7 +1975,7 @@
       const seed = String(Date.now()) + "|" + (currentPsyche || "");
       const result = experiences && typeof experiences.getWordless === 'function'
         ? experiences.getWordless(seed)
-        : { reply:"God, I do not have the right words. Receive what I cannot explain and give me peace for the next step.\n\nScripture anchor: Romans 8:26" };
+        : { reply:"God, I do not have the right words. Receive what I cannot explain and give me peace for the next step.\n\n— Romans 8:26" };
 
       const userLabel = "I don't know what to pray.";
       appendUserBubble(userLabel);
@@ -2080,8 +2080,12 @@
       const result = experiences && typeof experiences.buildIntercessory === 'function'
         ? experiences.buildIntercessory(name, need, note, engine)
         : {
-            reply:'A prayer for ' + name + '\n\nGod, be near to ' + name + '. Give wisdom, peace, strength, and the right support for the next step.\n\nScripture anchor: James 1:5',
-            cardText:'May God give ' + name + ' wisdom, peace, and strength for the next step. Scripture: James 1:5'
+            reply:'A prayer for ' + name + '\n\nGod, be near to ' + name + '. Give wisdom, peace, strength, and the right support for the next step.\n\n— James 1:5',
+            cardText:'May God give ' + name + ' wisdom, peace, and strength for the next step.
+
+May His peace guard your heart and His wisdom guide every next step.
+
+— James 1:5'
           };
 
       const userLabel = 'Praying for ' + name + ' · ' + need;
