@@ -744,8 +744,8 @@ function modelCandidates(env, quality) {
 
 function completionSettings(quality) {
   return quality === "deep"
-    ? { temperature:0.35, max_tokens:560, reasoning_effort:"medium" }
-    : { temperature:0.45, max_tokens:340, reasoning_effort:"low" };
+    ? { temperature:0.35, max_tokens:900, reasoning_effort:"medium" }
+    : { temperature:0.45, max_tokens:700, reasoning_effort:"low" };
 }
 
 /* ---- Scarce provider pool -----------------------------------------
@@ -1700,7 +1700,7 @@ function sharedCacheKey(payload, message, mode, plan) {
       plan.intent !== "named_traditional_prayer") return "";
   if (/[\w.+-]+@[\w-]+\.[\w.]+|\b\d{7,}\b/.test(message)) return "";
   const normalized = message.toLowerCase().replace(/[^a-z0-9\s'-]/g, " ").replace(/\s+/g, " ").trim();
-  return "v4:" + mode + ":" + plan.intent + ":" + normalized;
+  return "v5:" + mode + ":" + plan.intent + ":" + normalized;
 }
 
 function getSharedCachedAnswer(key, env) {
