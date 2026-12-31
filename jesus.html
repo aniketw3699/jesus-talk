@@ -2116,30 +2116,22 @@
 
     function playVoice(btn, text, defaultBtnText = "Listen") {
       if(btn) btn.innerHTML="⏳ Preparing voice…";
-      if (!('speechSynthesis' in window)) return alert("Speech is not supported on this browser.");
-
-      if (speechSynthesis.speaking) {
-        speechSynthesis.cancel();
-        stopSacredMusic();
-        releaseAppWakeLock();
-        btn.innerHTML = `🔊 ${defaultBtnText}`;
-        return;
+      if (!('speechSynthesis' in window)) { if(btn)btn.innerHTML="🔊 Voice not supported"; return; }
+      if (speechSynthesis.speaking || speechSynthesis.pending) {
+        speechSynthesis.cancel(); if(btn)btn.innerHTML=`🔊 ${defaultBtnText}`; return;
       }
-
-      stopSacredMusic();
-      const cadenceText = preprocessTextForSpeech(text);
-      const chunks = cadenceText.match(/[^.!?]+[.!?]+\s*|[^.!?]+$/g) || [cadenceText];
-      const cleanup = () => { btn.innerHTML = `🔊 ${defaultBtnText}`; stopSacredMusic(); releaseAppWakeLock(); };
+      const clean=String(text||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
+      if(!clean){ if(btn)btn.innerHTML="🔊 Nothing to read"; return; }
+      const chunks=clean.match(/[^.!?]+[.!?]+\s*|[^.!?]+$/g)||[clean];
       chunks.forEach((chunk,i)=>{
-        const utterance = new SpeechSynthesisUtterance(chunk);
-        /* default device voice */
-        utterance.rate=0.95; utterance.pitch=1;
-        utterance.onstart=()=>{btn.innerHTML="⏸ Playing — tap to stop"; acquireWakeLock();};
-        utterance.onend=()=>{ if(i===chunks.length-1) cleanup(); };
-        utterance.onerror=()=>{ btn.innerHTML="🔊 Listen unavailable here"; setTimeout(cleanup,2500); };
-        window.__activeUtterance=utterance; speechSynthesis.speak(utterance);
+        const u=new SpeechSynthesisUtterance(chunk.trim());
+        u.lang='en-US'; u.rate=0.95; u.pitch=1; u.volume=1;
+        u.onstart=()=>{ if(btn)btn.innerHTML="⏸ Playing — tap to stop"; };
+        u.onend=()=>{ if(i===chunks.length-1 && btn)btn.innerHTML=`🔊 ${defaultBtnText}`; };
+        u.onerror=(e)=>{ if(btn)btn.innerHTML="🔊 Voice error: "+(e.error||'unknown'); };
+        window.__activeUtterance=u;
+        speechSynthesis.speak(u);
       });
-      speechSynthesis.resume();
     }
 
     function stopAllAudio() {
