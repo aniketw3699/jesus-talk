@@ -3732,7 +3732,7 @@
       if (recipient && recipient.toLowerCase() !== "beloved") {
         const trimmedName = recipient.trim();
         const startsWithName = new RegExp(`^${escapeRegex(trimmedName)}\\b`, 'i').test(cardText);
-        if (!startsWithName) {
+        if (!startsWithName && !new RegExp(`\\b${escapeRegex(trimmedName)}\\b`, 'i').test(cardText)) {
           cardText = `${trimmedName}, ${cardText}`;
         }
       }

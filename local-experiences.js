@@ -202,7 +202,19 @@
     const detail=String(note||"").trim().slice(0,180);
     const analysis=engine && typeof engine.analyze==="function" ? engine.analyze(mapped.query+" "+detail) : null;
     const seed=hash(safeName+"|"+need+"|"+detail);
-    const blessing=fillName(mapped.blessings[seed % mapped.blessings.length],safeName);
+    const rawBlessing=mapped.blessings[seed % mapped.blessings.length];
+    // Name is already in the opening line; use pronouns after that so
+    // the prayer does not read "Raj ... give Raj ... Raj".
+    const blessing=rawBlessing
+      .replace(/May \{name\}/g,"May they")
+      .replace(/give \{name\}/g,"give them")
+      .replace(/\{name\}/g,"them");
+    const cardBlessing=safeName+", "+rawBlessing
+      .replace(/May \{name\}/g,"may you")
+      .replace(/give \{name\}/g,"give you")
+      .replace(/\{name\}/g,"you")
+      .replace(/with them/g,"with you")
+      .replace(/^May /,"may ");
     const prayer=[
       "God, I bring "+safeName+" before You today.",
       blessing,
@@ -210,7 +222,7 @@
       "Give them what is wise and good for the next step, and surround them with the right people and support.",
       "Amen."
     ].filter(Boolean).join(" ");
-    const card=blessing+" Scripture: "+mapped.scripture;
+    const card=cardBlessing+" Scripture: "+mapped.scripture;
     return {
       reply:["A prayer for "+safeName,prayer,"Scripture anchor: "+mapped.scripture].join("\n\n"),
       cardText:card,
