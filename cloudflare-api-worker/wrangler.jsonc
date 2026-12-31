@@ -24,6 +24,7 @@
     "STANDARD_DAILY_LIMIT_PER_IP": "300",
     "STANDARD_RATE_LIMIT_PER_MINUTE": "12"
   },
+  "kv_namespaces": [{ "binding": "ENTITLEMENTS", "id": "97205635aa9544ab85dab745097a68b6" }],
   "workers_dev": true,
   "observability": {
     "enabled": true,
