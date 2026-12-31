@@ -16,12 +16,13 @@ service cloud.firestore {
       // Allow initial document creation with default free quota
       allow create: if isOwner(userId)
         && request.resource.data.isSubscribed == false
-        && request.resource.data.credits <= 5;
+        && request.resource.data.credits == 5
+        && !request.resource.data.keys().hasAny(['passExpiresAt','subscriptionStatus','plusUsageCount','lastPlanUpdate','lastResetDate']);
 
       // Restrict client updates to safe non-billing fields
       allow update: if isOwner(userId)
         && !request.resource.data.diff(resource.data).affectedKeys()
-             .hasAny(['isSubscribed', 'credits', 'passExpiresAt', 'subscriptionStatus', 'lastPlanUpdate', 'lastResetDate']);
+             .hasAny(['isSubscribed', 'credits', 'passExpiresAt', 'subscriptionStatus', 'lastPlanUpdate', 'lastResetDate', 'plusUsageCount']);
 
       allow delete: if false;
 

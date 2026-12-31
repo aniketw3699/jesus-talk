@@ -3485,10 +3485,16 @@
       handleUserSubmit(new Event('submit'));
     }
 
+    let chatSubmitInFlight = false;
     async function handleUserSubmit(e) {
       if (e) e.preventDefault();
+      if (chatSubmitInFlight) return;
       const text = messageInput.value.trim();
       if (!text) return;
+      chatSubmitInFlight = true;
+      try { await handleUserSubmitInner(text); } finally { chatSubmitInFlight = false; }
+    }
+    async function handleUserSubmitInner(text) {
       cancelOnboardingPrompt();
       hideMobileHome();
 
@@ -3574,6 +3580,7 @@
 
       try {
         const res = await fetch(`${BACKEND_API_URL}/chat`, {
+          signal: (window.AbortSignal && AbortSignal.timeout) ? AbortSignal.timeout(40000) : undefined,
           method: "POST",
           headers: {
             "Content-Type": "application/json",
