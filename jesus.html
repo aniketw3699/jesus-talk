@@ -3249,7 +3249,7 @@
       /* Deep answers (up to 150 words) already carry their references
          inline; do not truncate their nuance to the normal budget. */
       const originalWords = original.split(/\s+/).filter(Boolean).length;
-      if (originalWords > 80) return original;
+      if (originalWords > 80 || /^\s*\d+[.)]\s/m.test(original)) return original;
 
       const MIN_WORDS = 50;
       const MAX_WORDS = 80;
