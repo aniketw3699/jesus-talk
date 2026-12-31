@@ -1379,6 +1379,18 @@ function repairRemainingGroundingIssues(text, grounding) {
     );
   }
 
+  // Drop a repeated verse sentence attributed to a second reference
+  // (e.g. Philippians wording repeated as 1 Peter): keep first only.
+  const seenSentences = new Set();
+  repaired = repaired.split(/(?<=[.!?])\s+/).filter(function (sentence) {
+    const key = normalizeQuotedText(sentence.replace(/\([^)]*\)/g, ""));
+    if (/^\(?\d?\s?[A-Za-z]+\s+\d+:\d+\)?\.?$/.test(sentence.trim())) return false;
+    if (key.length < 40) return true;
+    for (const seen of seenSentences) { if (key.includes(seen) || seen.includes(key)) return false; }
+    seenSentences.add(key);
+    return true;
+  }).join(" ");
+
   return repaired
     .replace(/[ \t]{2,}/g, " ")
     .replace(/\n{3,}/g, "\n\n")
