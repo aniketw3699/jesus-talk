@@ -1765,7 +1765,7 @@ async function handleChat(request, env) {
   if (!message) return jsonResponse(request, env, { detail:"Message cannot be empty." }, 400);
 
   const mode = selectedMode(payload && payload.mode);
-  if (!["study", "conversation"].includes(mode)) {
+  if (!["study", "conversation", "comfort", "guidance", "prayer"].includes(mode)) {
     return jsonResponse(request, env, {
       error:"LOCAL_ROUTE_REQUIRED",
       degraded:true,
