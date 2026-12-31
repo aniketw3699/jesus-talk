@@ -95,8 +95,8 @@
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    button, a, [role="button"] { transition: transform .12s ease, background-color .15s ease, border-color .15s ease, box-shadow .15s ease, opacity .15s ease; }
-    button:active, a:active, [role="button"]:active { transform: scale(0.97); opacity: .88; }
+    button, a, [role="button"], [onclick] { cursor:pointer; transition: transform .12s ease, background-color .15s ease, border-color .15s ease, box-shadow .15s ease, opacity .15s ease; }
+    button:active, a:active, [role="button"]:active, [onclick]:active, .chip-btn:active, .action-btn:active, .mobile-nav-btn:active, .journey-card-item:active, .ritual-banner-strip:active { transform: scale(0.96); background-color: #f3d98b !important; border-color: #b8860b !important; color: #3a2a05 !important; box-shadow: 0 0 0 3px rgba(212,175,55,.45), 0 6px 18px rgba(120,85,20,.25) !important; opacity: 1; }
     button:focus-visible, a:focus-visible, [role="button"]:focus-visible { outline: 2px solid var(--gold-deep, #b8860b); outline-offset: 2px; }
     @media (hover:hover) { button:hover, [role="button"]:hover { filter: brightness(1.03); box-shadow: 0 4px 14px rgba(120,85,20,.14); } }
 
