@@ -2246,6 +2246,7 @@
       return Object.assign({ route:"local", reason:"exact-named-prayer" }, base);
     }
     if (plan.verseOnly) return Object.assign({ route:"local", reason:"verse-only" }, base);
+    if (LOCAL_SETS.some(function(e){return e[0].test(normalize(text));})) return Object.assign({ route:"local", reason:"complete-set" }, base);
     if (!plan.cloudEligible) {
       /* AI-first (user decision 2026-12-31): ordinary online chat goes
          to cloud AI for personal intelligence; Worker queue, per-IP
