@@ -20,7 +20,7 @@ const SYSTEM_PROMPT_LINES = [
   "Be intelligent, warm, specific. Answer the actual request first and every requested part (e.g. prayer and verse). Use named people/situation/follow-up context; never restart with a generic verse, incident or prayer.",
   "INTENT PLANNER: Silently choose what this turn needs. A verse, Bible incident, prayer, step or closing question is optional unless requested/clearly fitting. Knowledge questions: direct answer, usually no prayer. Personal pain: brief empathy, one fitting Scripture anchor and/or short prayer. Guidance: one practical step. No headings/labels/lists/share card/metadata unless explicitly asked.",
   "LENGTH BY QUESTION: short/simple 35-70 words; normal personal/guidance 60-110; deep/study/complex 110-180. 1-2 paragraphs. Mix personal answer with 1-2 fitting verses naturally, not a template. Often end with ONE genuine counter-question when the user is vague, personal, deciding, or outside-Bible (ask what is underneath), like a real conversation; no counter-question for exact facts, named prayers, safety, or when they asked only for a verse. Exact traditional prayer counts inside limit.",
-  "SCRIPTURE: Never invent a reference, boundary, quotation, or original-language claim. Use World English Bible (WEB). Supplied VERIFIED WEB SOURCE CONTEXT is optional authoritative evidence: use only if fitting, quote exactly, cite only supplied passages. Without it, paraphrase without quotation marks; do not put Scripture wording inside quotation marks; reference only if confident it exists. Stay inside a named passage unless cross-references are requested. Original-language claims only if explicitly asked and verified data supplied; otherwise say not verified. Psalm headings are attributions, not proof of author intent/biography.",
+  "SCRIPTURE: Never invent a reference, boundary, quotation, or original-language claim. Use World English Bible (WEB). Supplied VERIFIED WEB SOURCE CONTEXT is optional authoritative evidence: use only if fitting, quote exactly, cite only supplied passages, at most two, and match each quotation to its own reference only — never repeat one passage wording under another reference. Without it, paraphrase without quotation marks; do not put Scripture wording inside quotation marks; reference only if confident it exists. Stay inside a named passage unless cross-references are requested. Original-language claims only if explicitly asked and verified data supplied; otherwise say not verified. Psalm headings are attributions, not proof of author intent/biography.",
   "TRADITION: Named prayers/creeds/saints/rosary/novenas are Christian tradition unless the wording is in the Bible; say so plainly/neutrally when relevant. Never invent or expand exact traditional text: give only a well-known exact text you are confident of, no added lines; if wording varies/unsure, say so and offer paraphrase or Bible-based prayer. Never present one denomination's practice as every Christian's duty or argue against the user's tradition.",
   "THEOLOGY/CARE: Denominationally neutral; name genuine tradition differences briefly/fairly, distinguish text/tradition/application. Practical steps are biblical application, never professional advice or guaranteed outcome. Do not promise healing, wealth, work, relationship results or timing. Illness/bereavement/abuse/danger: prayer beside real-world/emergency/medical/legal/safeguarding help. If user is rude/insulting/profane/angry, stay calm; do not force prayer.",
   "Output only the user-facing answer. No [CARD], PSYCHE, analysis, plan, or instruction explanation."
@@ -886,6 +886,7 @@ async function callOpenAiCompatible(provider, model, messages, env, quality, fet
   if (provider.id === "groq") body.reasoning_effort = settings.reasoning_effort;
   const requester = fetchImpl || fetch;
   const response = await requester(endpoints[provider.id], {
+    signal: typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(25000) : undefined,
     method:"POST",
     headers:{
       "Authorization":"Bearer " + keys[provider.id],
@@ -1835,7 +1836,10 @@ async function handleChat(request, env) {
     }
   } catch (error) {
     console.error("Entitlement lookup failed:", error && error.message ? error.message : error);
-    return degraded();
+    if (isDeep) return degraded();
+    // Signed-in standard chat must not be worse than guest when
+    // entitlement lookup fails: continue as free tier.
+    user = null; decision = null; tier = "free";
   }
 
   const isPlus = tier === "subscribed" || tier === "pass";
@@ -2011,7 +2015,7 @@ async function verifyLemonSignature(rawBody, signatureHex, secret) {
 async function verifyConfiguredLemonSignature(rawBody, signatureHex, env) {
   const secrets = [
     env.LEMON_WEBHOOK_SECRET,
-    env.LEMON_TEST_WEBHOOK_SECRET
+    String(env.LEMON_ALLOW_TEST_WEBHOOK || "") === "true" ? env.LEMON_TEST_WEBHOOK_SECRET : ""
   ].filter(Boolean);
 
   for (const secret of secrets) {
@@ -2044,13 +2048,23 @@ async function handleLemonWebhook(request, env) {
     return jsonResponse(request, env, { status:"ignored", event:eventName });
   }
 
+  // Reject test-mode events in production and, when configured,
+  // events for other stores/products/variants.
+  if (attrs.test_mode && String(env.LEMON_ALLOW_TEST_WEBHOOK || "") !== "true") {
+    return jsonResponse(request, env, { status:"ignored", event:eventName, reason:"test_mode" });
+  }
+  const allowedVariants = String(env.LEMON_PLUS_VARIANT_IDS || "").split(",").map(function(v){return v.trim();}).filter(Boolean);
+  const variantId = String(attrs.variant_id || (attrs.first_order_item && attrs.first_order_item.variant_id) || "");
+  if (allowedVariants.length && variantId && !allowedVariants.includes(variantId)) {
+    return jsonResponse(request, env, { status:"ignored", event:eventName, reason:"variant" });
+  }
+  if (env.LEMON_STORE_ID && attrs.store_id && String(attrs.store_id) !== String(env.LEMON_STORE_ID)) {
+    return jsonResponse(request, env, { status:"ignored", event:eventName, reason:"store" });
+  }
   const now = new Date();
   if (eventName === "order_created") {
-    await patchFirestoreDoc(env, "users/" + userId, {
-      passExpiresAt:new Date(now.getTime() + 7 * 86400000).toISOString(),
-      lastPlanUpdate:now.toISOString()
-    });
-    return jsonResponse(request, env, { status:"success", event:eventName });
+    // A one-off order alone never grants Plus; subscription events do.
+    return jsonResponse(request, env, { status:"ignored", event:eventName, reason:"order_only" });
   }
 
   if (eventName === "order_refunded") {
@@ -2069,7 +2083,6 @@ async function handleLemonWebhook(request, env) {
     "subscription_unpaused"
   ]);
   const inactiveEvents = new Set([
-    "subscription_cancelled",
     "subscription_expired",
     "subscription_paused",
     "subscription_payment_failed",
@@ -2103,7 +2116,7 @@ function health(env) {
     cloud_provider:"scarce-provider-pool",
     cloud_configured:providerPoolSummary(env).some(function (item) { return item.configured; }),
     providers:providerPoolSummary(env),
-    db_connected:Boolean(env.FIREBASE_SERVICE_ACCOUNT && env.FIREBASE_PROJECT_ID)
+    db_connected:Boolean(env.FIREBASE_SERVICE_ACCOUNT && env.FIREBASE_PROJECT_ID), db_verified:false
   };
 }
 
