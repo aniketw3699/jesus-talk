@@ -534,6 +534,7 @@ async function guestKey(request, env) {
   return utcDay() + "_" + base64UrlEncodeBytes(new Uint8Array(digest)).slice(0, 32);
 }
 
+const guestUsageMemory = new Map();
 async function resolveEntitlement(user, request, env) {
   const today = utcDay();
 
@@ -571,8 +572,17 @@ async function resolveEntitlement(user, request, env) {
   }
 
   const key = await guestKey(request, env);
-  const doc = await getFirestoreDoc(env, "guest_usage/" + key);
-  const used = Number(doc && doc.count ? doc.count : 0);
+  let used = guestUsageMemory.get(key) || 0;
+  try {
+    const doc = await getFirestoreDoc(env, "guest_usage/" + key);
+    used = Math.max(used, Number(doc && doc.count ? doc.count : 0));
+  } catch (error) {
+    /* Guest quota must not block Ask Deeper when Firestore service
+       account is misconfigured; scarce pool caps still protect cost,
+       and this isolate remembers the guest taste. Signed-in/Plus
+       entitlement still requires Firestore. */
+    console.warn("Guest usage lookup unavailable, using local guest quota:", error && error.message ? error.message : error);
+  }
   if (used >= GUEST_DAILY_CREDITS) {
     return { allowed:false, remaining:0, tier:"guest", reason:"guest_quota_exhausted", guestKey:key };
   }
@@ -584,12 +594,18 @@ async function consumeEntitlement(user, decision, env) {
   const today = utcDay();
 
   if (decision.tier === "guest") {
-    const current = await getFirestoreDoc(env, "guest_usage/" + decision.guestKey);
-    await patchFirestoreDoc(env, "guest_usage/" + decision.guestKey, {
-      count:Number(current && current.count ? current.count : 0) + 1,
-      date:today,
-      updatedAt:now
-    });
+    guestUsageMemory.set(decision.guestKey, (guestUsageMemory.get(decision.guestKey) || 0) + 1);
+    if (guestUsageMemory.size > 5000) guestUsageMemory.clear();
+    try {
+      const current = await getFirestoreDoc(env, "guest_usage/" + decision.guestKey);
+      await patchFirestoreDoc(env, "guest_usage/" + decision.guestKey, {
+        count:Number(current && current.count ? current.count : 0) + 1,
+        date:today,
+        updatedAt:now
+      });
+    } catch (error) {
+      console.warn("Guest usage save unavailable, kept local guest quota:", error && error.message ? error.message : error);
+    }
     return;
   }
 
@@ -2167,6 +2183,8 @@ export const __test = {
   cleanCloudReply:cleanCloudReply,
   verifyLemonSignature:verifyLemonSignature,
   verifyConfiguredLemonSignature:verifyConfiguredLemonSignature,
+  resolveEntitlement:resolveEntitlement,
+  consumeEntitlement:consumeEntitlement,
   parseFsDocument:parseFsDocument,
   fsValue:fsValue
 };
