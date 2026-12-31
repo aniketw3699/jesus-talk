@@ -2085,7 +2085,7 @@ async function handleLemonWebhook(request, env) {
   }
   const allowedVariants = String(env.LEMON_PLUS_VARIANT_IDS || "").split(",").map(function(v){return v.trim();}).filter(Boolean);
   const variantId = String(attrs.variant_id || (attrs.first_order_item && attrs.first_order_item.variant_id) || "");
-  if (allowedVariants.length && variantId && !allowedVariants.includes(variantId)) {
+  if (!attrs.test_mode && allowedVariants.length && variantId && !allowedVariants.includes(variantId)) {
     return jsonResponse(request, env, { status:"ignored", event:eventName, reason:"variant" });
   }
   if (env.LEMON_STORE_ID && attrs.store_id && String(attrs.store_id) !== String(env.LEMON_STORE_ID)) {
