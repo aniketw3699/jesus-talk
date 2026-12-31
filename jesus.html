@@ -3748,7 +3748,7 @@
         }
       }
 
-      cardQuoteText.textContent = cardText;
+      cardQuoteText.textContent = cardText.replace(/\*\*/g, '');
       cardBrandTag.textContent = (recipient && recipient.toLowerCase() !== "beloved") 
         ? `† A BLESSING FOR ${recipient.toUpperCase()} †` 
         : `† WORDS OF PEACE †`;
