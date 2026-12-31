@@ -2132,9 +2132,9 @@
       const cleanup = () => { btn.innerHTML = `🔊 ${defaultBtnText}`; stopSacredMusic(); releaseAppWakeLock(); };
       chunks.forEach((chunk,i)=>{
         const utterance = new SpeechSynthesisUtterance(chunk);
-        const chosenVoice = getSacredVoice(); if (chosenVoice) utterance.voice = chosenVoice;
+        /* default device voice */
         utterance.rate=0.95; utterance.pitch=1;
-        utterance.onstart=()=>{btn.innerHTML="⏸ Playing — tap to stop"; startSacredMusic(); acquireWakeLock();};
+        utterance.onstart=()=>{btn.innerHTML="⏸ Playing — tap to stop"; acquireWakeLock();};
         utterance.onend=()=>{ if(i===chunks.length-1) cleanup(); };
         utterance.onerror=()=>{ btn.innerHTML="🔊 Listen unavailable here"; setTimeout(cleanup,2500); };
         window.__activeUtterance=utterance; speechSynthesis.speak(utterance);

@@ -265,7 +265,7 @@
     chunks.forEach((chunk) => {
       const chunkStart = offset; offset += chunk.length;
       const utterance = new SpeechSynthesisUtterance(chunk);
-      const voice = getSacredVoice(); if (voice) utterance.voice = voice;
+      /* default device voice */
       utterance.rate = 0.95; utterance.pitch = 1;
       utterance.onboundary = (event) => { if (generation !== narrationGeneration) return;
         if (event.name === 'word') { const absolute = chunkStart + event.charIndex;
