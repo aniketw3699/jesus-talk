@@ -22,5 +22,21 @@
     "STANDARD_DAILY_LIMIT_PER_IP": "300",
     "STANDARD_RATE_LIMIT_PER_MINUTE": "12"
   },
-  "workers_dev": true
+  "workers_dev": true,
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true
+    }
+  }
 }
+
+
+
+
+
+
+
+
+
