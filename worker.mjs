@@ -1478,7 +1478,7 @@ function trimToWordLimit(text, maxWords, plan) {
   if (wordCountText(value) <= maxWords) return value;
   /* Never cut an exact named prayer in half; validation sends that
      case to one correction pass instead. */
-  if (plan && plan.namedTraditionalPrayer) return value;
+  if (plan && (plan.namedTraditionalPrayer || plan.wantsCompleteSet)) return value;
   const paragraphs = value.split(/\n\s*\n/);
   const keptParagraphs = [];
   let keptWords = 0;
