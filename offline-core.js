@@ -2006,6 +2006,17 @@
     };
   }
 
+
+  const LOCAL_SETS=[
+    [/apostles|disciples/, "The twelve apostles Jesus chose (Matthew 10:2-4; Luke 6:13-16):\n1. Simon Peter\n2. Andrew\n3. James son of Zebedee\n4. John\n5. Philip\n6. Bartholomew\n7. Thomas\n8. Matthew\n9. James son of Alphaeus\n10. Thaddaeus (Judas son of James)\n11. Simon the Zealot\n12. Judas Iscariot, later replaced by Matthias (Acts 1:26)."],
+    [/plagues/, "The ten plagues on Egypt (Exodus 7-12):\n1. Water turned to blood\n2. Frogs\n3. Gnats/lice\n4. Flies\n5. Livestock disease\n6. Boils\n7. Hail\n8. Locusts\n9. Darkness\n10. Death of the firstborn, after which Pharaoh let Israel go."],
+    [/books of moses|pentateuch|torah/, "The five books of Moses (the Pentateuch/Torah):\n1. Genesis\n2. Exodus\n3. Leviticus\n4. Numbers\n5. Deuteronomy."],
+    [/armou?r of god/, "The armour of God (Ephesians 6:13-17):\n1. Belt of truth\n2. Breastplate of righteousness\n3. Shoes of the gospel of peace\n4. Shield of faith\n5. Helmet of salvation\n6. Sword of the Spirit, which is the word of God. Prayer follows in verse 18."],
+    [/gifts of the spirit|spiritual gifts/, "Gifts of the Spirit listed in 1 Corinthians 12:8-10:\n1. Wisdom\n2. Knowledge\n3. Faith\n4. Healing\n5. Miracles\n6. Prophecy\n7. Discernment of spirits\n8. Tongues\n9. Interpretation of tongues. Other lists appear in Romans 12 and Ephesians 4."],
+    [/beatitudes/, "The Beatitudes (Matthew 5:3-10):\n1. Poor in spirit — theirs is the kingdom of heaven\n2. Those who mourn — they will be comforted\n3. The meek — they will inherit the earth\n4. Those who hunger and thirst for righteousness — they will be filled\n5. The merciful — they will obtain mercy\n6. The pure in heart — they will see God\n7. The peacemakers — they will be called children of God\n8. Those persecuted for righteousness — theirs is the kingdom of heaven."],
+    [/grace.*mercy|mercy.*grace/, "Grace and mercy are close but distinct. Mercy is God withholding the judgment we deserve — compassion toward us in our guilt and suffering (Psalm 103:8-10). Grace goes further: God giving us favour and blessing we do not deserve, supremely salvation in Christ (Ephesians 2:8-9). Mercy spares; grace also gives."],
+    [/\bhell\b/, "The Bible speaks of hell as real judgment and separation from God, using images of fire and darkness (Matthew 25:41,46; Revelation 20:14-15). Christians differ on whether its punishment is eternal conscious torment, destruction, or in some traditions restoration, but Jesus' warnings are serious and call us to repentance and trust in Him. What part of this troubles you most?"]
+  ];
   function buildExperience(text, mode, options) {
     const selectedMode = mode || "comfort";
     const analysis = analyze(text);
@@ -2023,6 +2034,8 @@
         privacy:"local"
       };
     }
+    const setHit=LOCAL_SETS.find(function(e){return e[0].test(normalize(text));});
+    if (setHit) return {route:"local-complete-set",reply:setHit[1],analysis:{topic:"general",intent:"knowledge_question",confidence:1,needs:[],includeIncident:false,includeVerse:true,includePrayer:false},scriptureRefs:[],journey:"",privacy:"local"};
     const offTopicAction = explicitOffTopic(text);
     const genericOutsideBible = offTopicAction &&
       offTopicAction.label === "answer outside the Bible";

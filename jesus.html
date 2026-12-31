@@ -3460,7 +3460,7 @@
       if (reason === 'network-fallback') {
         /* Inline, before enrichment, so the note counts inside the
            50-80 word / two-paragraph displayed-answer budget. */
-        reply = 'Cloud is unavailable, so I am continuing on this device. ' + reply;
+        /* no system-error leakage into user answer */
       }
 
       reply = await enrichReplyWithExactVerse(reply, experience && experience.analysis && experience.analysis.includeVerse ? experience.scriptureRefs : []);
@@ -3693,7 +3693,7 @@
       const cleanParagraphs = rawParagraphs.map(p => `<p>${formatMarkdown(p)}</p>`).join("");
       
       const safeChatText = chatOnlyText.replace(/[`"'\\]/g, ' ').replace(/\$\{/g, '{');
-      const safeCardText = (cardText || '').replace(/[`"'\\]/g, ' ').replace(/\$\{/g, '{');
+      const safeCardText = (cardText || '').replace(/[`"\\]/g, ' ').replace(/\$\{/g, '{');
       const safeRecipient = (recipient || '').replace(/[`"'\\]/g, '');
 
       group.innerHTML = `
@@ -3889,7 +3889,6 @@
     }
 
     function startNewPrayer(isManual = false) {
-      if (!currentUser) { openPrivacyModal(); return; }
       stopAllAudio();
       if (isManual) {
         localStorage.removeItem("jesus_active_conversation_history");
