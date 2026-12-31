@@ -1955,14 +1955,14 @@
       recognition.lang = 'en-US';
       recognition.interimResults = false;
 
-      recognition.onstart = () => { isRecordingVoice = true; micBtn.classList.add("recording"); };
+      recognition.onstart = () => { isRecordingVoice = true; micBtn.classList.add("recording"); micBtn.textContent="● Listening… tap to stop"; };
       recognition.onresult = (e) => {
         const transcript = e.results[0][0].transcript;
         messageInput.value = (messageInput.value ? messageInput.value + " " : "") + transcript;
         messageInput.focus();
       };
-      recognition.onend = () => { isRecordingVoice = false; micBtn.classList.remove("recording"); };
-      recognition.onerror = () => { isRecordingVoice = false; micBtn.classList.remove("recording"); };
+      recognition.onend = () => { isRecordingVoice = false; micBtn.classList.remove("recording"); micBtn.textContent="🎤"; };
+      recognition.onerror = (e) => { isRecordingVoice = false; micBtn.classList.remove("recording"); micBtn.textContent="🎤"; alert("Microphone could not start. Check browser microphone permission."); };
       recognition.start();
     }
 
@@ -2136,8 +2136,8 @@
       utterance.rate = 0.82;
       utterance.pitch = 0.80;
 
-      btn.innerHTML = "⏸ Pause";
-      utterance.onstart = () => {
+      btn.innerHTML = "⏳ Preparing voice…";
+      utterance.onstart = () => { btn.innerHTML = "⏸ Playing — tap to stop";
         startSacredMusic();
         acquireWakeLock();
         trackSanctuaryEvent('audio_listened');
@@ -3001,7 +3001,7 @@
         utterance.rate = 0.84;
         utterance.pitch = 0.82;
 
-        utterance.onstart = () => {
+        utterance.onstart = () => { btn.innerHTML = "⏸ Playing — tap to stop";
           isBlessingAudioPlaying = true;
           if (icon) icon.textContent = "⏸";
           if (label) label.textContent = "Pause";
