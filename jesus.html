@@ -2118,7 +2118,9 @@
       window.__voicePlaying=true; speechSynthesis.cancel(); speechSynthesis.resume(); const gen=(window.__voiceGen=(window.__voiceGen||0)+1);
       const clean=preprocessTextForSpeech(String(text||''));
       if(!clean){ if(btn)btn.innerHTML="🔊 Nothing to read"; return; }
-      fetch("https://oneintoone-jesus-api.aniketw3699.workers.dev/tts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:clean})}).then(async r=>{if(!r.ok)throw 0;const blob=await r.blob();const a=new Audio(URL.createObjectURL(blob));window.__naturalAudio=a;a.onplay=()=>{if(btn)btn.innerHTML="⏸ Playing — tap to stop";startSacredMusic();};a.onended=()=>{window.__voicePlaying=false;if(btn)btn.innerHTML=`🔊 ${defaultBtnText}`;stopSacredMusic();};await a.play();}).catch(()=>{window.__voicePlaying=false;if(btn)btn.innerHTML="🔊 Voice unavailable — tap again";});
+      (async()=>{try{const parts=clean.match(/[^.!?]+[.!?]+\s*/g)||[clean];const chunks=[];let cur="";for(const part of parts){if((cur+part).length>170&&cur){chunks.push(cur);cur=part;}else cur+=part;}if(cur)chunks.push(cur);
+      for(const chunk of chunks){if(!window.__voicePlaying)break;const r=await fetch("https://oneintoone-jesus-api.aniketw3699.workers.dev/tts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:chunk})});if(!r.ok)throw 0;const a=new Audio(URL.createObjectURL(await r.blob()));window.__naturalAudio=a;await new Promise((res,rej)=>{a.onplay=()=>{if(btn)btn.innerHTML="⏸ Playing — tap to stop";startSacredMusic();};a.onended=res;a.onerror=rej;a.play().catch(rej);});}
+      window.__voicePlaying=false;if(btn)btn.innerHTML=`🔊 ${defaultBtnText}`;stopSacredMusic();}catch(e){window.__voicePlaying=false;if(btn)btn.innerHTML="🔊 Voice unavailable — tap again";}})();
       return;
       const chunks=clean.match(/[^.!?]+[.!?]+\s*|[^.!?]+$/g)||[clean];
       chunks.forEach((chunk,i)=>{
