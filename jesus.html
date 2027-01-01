@@ -1808,6 +1808,8 @@
       text = text.replace(/(\d+)[:\.](\d+)\s*-\s*(\d+)/g, 'chapter $1, verses $2 to $3');
       text = text.replace(/(\d+)[:\.](\d+)/g, 'chapter $1, verse $2');
 
+      text = text.replace(/(^|\s)(\d{1,2})\.\s+(?=[A-Z])/g, '. Number $2. ');
+      text = text.replace(/\s-\s/g, ', ');
       text = text.replace(/["“”‘’'«»`]/g, ' ');
       text = text.replace(/[\(\)\[\]\{\}]/g, ', ');
       text = text.replace(/\.{2,}/g, '. ');
