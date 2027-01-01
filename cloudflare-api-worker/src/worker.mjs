@@ -2271,7 +2271,7 @@ export default {
       if (request.method === "POST" && path === "/transcribe") {
         const form = await request.formData(); const file = form.get("file");
         if (!file || !env.GROQ_API_KEY) return jsonResponse(request, env, {detail:"Transcription unavailable"}, 503);
-        const out = new FormData(); out.append("file", file, "voice.webm"); out.append("model", "whisper-large-v3-turbo");
+        const out = new FormData(); out.append("file", file, file.name||"voice.webm"); out.append("model", "whisper-large-v3-turbo");
         const r = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {method:"POST", headers:{Authorization:"Bearer "+env.GROQ_API_KEY}, body:out});
         const d = await r.json().catch(()=>({})); return jsonResponse(request, env, {text:d.text||""}, r.ok?200:503);
       }
