@@ -2122,7 +2122,7 @@
         speechSynthesis.cancel(); stopSacredMusic(); if(btn)btn.innerHTML=`🔊 ${defaultBtnText}`; return;
       }
       window.__voicePlaying=true; const gen=(window.__voiceGen=(window.__voiceGen||0)+1);
-      const clean=String(text||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
+      const clean=preprocessTextForSpeech(String(text||''));
       if(!clean){ if(btn)btn.innerHTML="🔊 Nothing to read"; return; }
       const chunks=clean.match(/[^.!?]+[.!?]+\s*|[^.!?]+$/g)||[clean];
       chunks.forEach((chunk,i)=>{
