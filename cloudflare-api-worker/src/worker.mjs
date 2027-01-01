@@ -39,8 +39,9 @@ function planResponse(message, mode) {
   const wantsIncident = /\b(?:incident|story|example)\b.*\b(?:bible|scripture)\b|\b(?:bible|scripture)\b.*\b(?:incident|story|example)\b/.test(clean);
   const countWords={two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,twelve:12};
   const countMatch=clean.match(/\b(two|three|four|five|six|seven|eight|nine|ten|twelve|\d+)\b/);
-  const requestedCount=countMatch ? (countWords[countMatch[1]] || Number(countMatch[1])) : 0;
-  const wantsCompleteSet=/\b(?:teach|list|name|all|complete|commandments|beatitudes|plagues|tribes|apostles|disciples|fruits of the spirit|gifts of the spirit)\b/.test(clean) && (requestedCount>0 || /\b(?:all|complete|teach)\b/.test(clean));
+  let requestedCount=countMatch ? (countWords[countMatch[1]] || Number(countMatch[1])) : 0;
+  if(!requestedCount){ if(/armou?r of god/.test(clean))requestedCount=6; else if(/commandments/.test(clean))requestedCount=10; else if(/plagues/.test(clean))requestedCount=10; else if(/apostles|disciples/.test(clean))requestedCount=12; else if(/fruits of the spirit/.test(clean))requestedCount=9; else if(/books of moses|pentateuch/.test(clean))requestedCount=5; else if(/beatitudes/.test(clean))requestedCount=8; }
+  const wantsCompleteSet=/\b(?:teach|list|name|all|complete|commandments|beatitudes|plagues|tribes|apostles|disciples|fruits of the spirit|gifts of the spirit|armou?r of god|books of moses|pentateuch)\b/.test(clean) ;
   const wantsList = wantsCompleteSet || /\b(?:list|bullet|numbered|steps|points)\b/.test(clean);
   let intent = "conversation";
   if (namedTraditionalPrayer) intent = "named_traditional_prayer";
@@ -743,8 +744,8 @@ function modelCandidates(env, quality) {
 
 function completionSettings(quality) {
   return quality === "deep"
-    ? { temperature:0.35, max_tokens:560, reasoning_effort:"medium" }
-    : { temperature:0.45, max_tokens:340, reasoning_effort:"low" };
+    ? { temperature:0.35, max_tokens:900, reasoning_effort:"medium" }
+    : { temperature:0.45, max_tokens:700, reasoning_effort:"low" };
 }
 
 /* ---- Scarce provider pool -----------------------------------------
@@ -1478,7 +1479,7 @@ function trimToWordLimit(text, maxWords, plan) {
   if (wordCountText(value) <= maxWords) return value;
   /* Never cut an exact named prayer in half; validation sends that
      case to one correction pass instead. */
-  if (plan && plan.namedTraditionalPrayer) return value;
+  if (plan && (plan.namedTraditionalPrayer || plan.wantsCompleteSet)) return value;
   const paragraphs = value.split(/\n\s*\n/);
   const keptParagraphs = [];
   let keptWords = 0;
@@ -1523,6 +1524,7 @@ function validateReplyQuality(message, reply, plan, grounding) {
   if (words > effectivePlan.maxWords + 10) problems.push("Answer is too long (" + words + " words); keep it within " + effectivePlan.minWords + "-" + effectivePlan.maxWords + " words without cutting an exact requested prayer.");
   const paragraphs = text.split(/\n\s*\n/).filter(Boolean).length;
   if (!effectivePlan.wantsList && paragraphs > 2) problems.push("Use 1-2 paragraphs, with no headings or lists.");
+  { const sentences=text.toLowerCase().split(/[.!?]+/).map(x=>x.trim()).filter(x=>x.length>25); if(new Set(sentences).size<sentences.length) problems.push("Repeated sentence detected. Rewrite with no repetition, a real personal prayer/application, not the same verse line repeated."); }
   if (!effectivePlan.wantsList && /(?:^|\n)\s*(?:#{1,6}\s|[-*•]\s|\d+[.)]\s)/.test(text)) {
     problems.push("Remove headings and list formatting; answer in plain paragraphs.");
   }
@@ -1545,7 +1547,7 @@ function validateReplyQuality(message, reply, plan, grounding) {
   }
   if (effectivePlan.wantsCompleteSet && effectivePlan.requestedCount) {
     const numbered=(text.match(/(?:^|\n|\s)(?:\d{1,2})[.)]\s/g)||[]).length;
-    if (numbered < effectivePlan.requestedCount) problems.push("Incomplete set: user requested " + effectivePlan.requestedCount + " items but reply lists only " + numbered + ". Rewrite with ALL " + effectivePlan.requestedCount + " items numbered in order, none missing or duplicated.");
+    if (numbered < effectivePlan.requestedCount || /(?:^|\s)\d{1,2}[.)]\s*(?:\d{1,2}[.)]|$)/.test(text.trim())) problems.push("Incomplete set: user requested " + effectivePlan.requestedCount + " items but reply lists only " + numbered + ". Rewrite with ALL " + effectivePlan.requestedCount + " items numbered in order, none missing or duplicated.");
   }
   if (effectivePlan.wantsVerse && !extractBibleReferences(text).length) {
     problems.push("The user asked for a verse/passage; include one fitting, verified reference.");
@@ -1699,7 +1701,7 @@ function sharedCacheKey(payload, message, mode, plan) {
       plan.intent !== "named_traditional_prayer") return "";
   if (/[\w.+-]+@[\w-]+\.[\w.]+|\b\d{7,}\b/.test(message)) return "";
   const normalized = message.toLowerCase().replace(/[^a-z0-9\s'-]/g, " ").replace(/\s+/g, " ").trim();
-  return mode + ":" + plan.intent + ":" + normalized;
+  return "v5:" + mode + ":" + plan.intent + ":" + normalized;
 }
 
 function getSharedCachedAnswer(key, env) {
@@ -2266,6 +2268,13 @@ export default {
         return jsonResponse(request, env, readiness(env));
       }
 
+      if (request.method === "POST" && path === "/transcribe") {
+        const form = await request.formData(); const file = form.get("file");
+        if (!file || !env.GROQ_API_KEY) return jsonResponse(request, env, {detail:"Transcription unavailable"}, 503);
+        const out = new FormData(); out.append("file", file, "voice.webm"); out.append("model", "whisper-large-v3-turbo");
+        const r = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {method:"POST", headers:{Authorization:"Bearer "+env.GROQ_API_KEY}, body:out});
+        const d = await r.json().catch(()=>({})); return jsonResponse(request, env, {text:d.text||""}, r.ok?200:503);
+      }
       if (request.method === "POST" && ["/chat", "/api/chat"].includes(path)) {
         return await handleChat(request, env);
       }
