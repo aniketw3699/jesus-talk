@@ -1524,6 +1524,7 @@ function validateReplyQuality(message, reply, plan, grounding) {
   if (words > effectivePlan.maxWords + 10) problems.push("Answer is too long (" + words + " words); keep it within " + effectivePlan.minWords + "-" + effectivePlan.maxWords + " words without cutting an exact requested prayer.");
   const paragraphs = text.split(/\n\s*\n/).filter(Boolean).length;
   if (!effectivePlan.wantsList && paragraphs > 2) problems.push("Use 1-2 paragraphs, with no headings or lists.");
+  { const sentences=text.toLowerCase().split(/[.!?]+/).map(x=>x.trim()).filter(x=>x.length>25); if(new Set(sentences).size<sentences.length) problems.push("Repeated sentence detected. Rewrite with no repetition, a real personal prayer/application, not the same verse line repeated."); }
   if (!effectivePlan.wantsList && /(?:^|\n)\s*(?:#{1,6}\s|[-*•]\s|\d+[.)]\s)/.test(text)) {
     problems.push("Remove headings and list formatting; answer in plain paragraphs.");
   }
