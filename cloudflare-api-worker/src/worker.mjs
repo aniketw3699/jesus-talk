@@ -2268,6 +2268,12 @@ export default {
         return jsonResponse(request, env, readiness(env));
       }
 
+      if (request.method === "POST" && path === "/tts") {
+        const body=await request.json().catch(()=>({})); const text=String(body.text||"").slice(0,1800);
+        if(!text||!env.AI) return jsonResponse(request,env,{detail:"Voice unavailable"},503);
+        const audio=await env.AI.run("@cf/myshell-ai/melotts",{prompt:text,lang:"en"});
+        return new Response(audio,{headers:{"Content-Type":"audio/mpeg","Access-Control-Allow-Origin":"*","Cache-Control":"public, max-age=86400"}});
+      }
       if (request.method === "POST" && path === "/transcribe") {
         const form = await request.formData(); const file = form.get("file");
         if (!file || !env.GROQ_API_KEY) return jsonResponse(request, env, {detail:"Transcription unavailable"}, 503);
