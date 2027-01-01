@@ -1942,31 +1942,22 @@
     let recognition = null;
     let isRecordingVoice = false;
 
-    function toggleVoiceDictation() {
-      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRecognition) return alert("Voice dictation is not supported on this browser.");
-      const micBtn = document.getElementById("voiceDictationBtn");
-
-      if (isRecordingVoice) {
-        if (recognition) recognition.stop();
-        isRecordingVoice = false;
-        micBtn.classList.remove("recording");
-        return;
-      }
-
-      recognition = new SpeechRecognition();
-      recognition.lang = 'en-US';
-      recognition.interimResults = false;
-
-      recognition.onstart = () => { isRecordingVoice = true; micBtn.classList.add("recording"); micBtn.textContent="●"; messageInput.placeholder="Listening… tap mic to stop"; };
-      recognition.onresult = (e) => {
-        const transcript = e.results[0][0].transcript;
-        messageInput.value = (messageInput.value ? messageInput.value + " " : "") + transcript;
-        messageInput.focus();
-      };
-      recognition.onend = () => { isRecordingVoice = false; micBtn.classList.remove("recording"); micBtn.textContent="🎤"; messageInput.placeholder="What's on your heart today?"; };
-      recognition.onerror = (e) => { isRecordingVoice = false; micBtn.classList.remove("recording"); micBtn.textContent="🎤"; messageInput.placeholder="Mic blocked — check permission"; };
-      recognition.start();
+    let mediaRecorder=null, audioChunks=[];
+    async function toggleVoiceDictation() {
+      const micBtn=document.getElementById("voiceDictationBtn");
+      if(mediaRecorder && mediaRecorder.state==="recording"){ mediaRecorder.stop(); return; }
+      try{
+        const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+        audioChunks=[]; mediaRecorder=new MediaRecorder(stream);
+        mediaRecorder.ondataavailable=e=>audioChunks.push(e.data);
+        mediaRecorder.onstart=()=>{micBtn.classList.add("recording");micBtn.textContent="●";messageInput.placeholder="Listening… tap mic to stop";};
+        mediaRecorder.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());micBtn.classList.remove("recording");micBtn.textContent="🎤";messageInput.placeholder="Writing your words…";
+          try{const fd=new FormData();fd.append("file",new Blob(audioChunks,{type:mediaRecorder.mimeType||"audio/webm"}),"voice.webm");
+          const r=await fetch("https://oneintoone-jesus-api.aniketw3699.workers.dev/transcribe",{method:"POST",body:fd});const d=await r.json();
+          if(d.text){messageInput.value=(messageInput.value?messageInput.value+" ":"")+d.text;messageInput.placeholder="What's on your heart today?";}else messageInput.placeholder="Could not hear — try again";
+          }catch(e){messageInput.placeholder="Mic failed — try again";}};
+        mediaRecorder.start();
+      }catch(e){messageInput.placeholder="Mic blocked — allow microphone";}
     }
 
     /* STILLNESS & DYNAMIC WORDLESS PRAYER */
