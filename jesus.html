@@ -303,7 +303,7 @@
     .prayer-input::placeholder { color: #8c97a5; }
     @media (max-width:640px){ .prayer-input::placeholder{font-size:13.5px} }
 
-    .mic-btn {
+    .mic-btn { flex:0 0 auto; overflow:hidden; white-space:nowrap;
       background: #f4eee3; border: 1px solid var(--gold-border);
       width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
       cursor: pointer; font-size: 14px; color: var(--gold-deep); transition: all 0.2s;
@@ -841,7 +841,7 @@
       input, textarea, select, .prayer-input, .intentions-input { font-size: 16px !important; }
       .mobile-icon-btn { width: 42px; height: 42px; }
       .mobile-nav-btn { min-height: 48px; }
-      .send-btn, .mic-btn { width: 42px; height: 42px; }
+      .send-btn, .mic-btn { flex:0 0 auto; overflow:hidden; white-space:nowrap; width: 42px; height: 42px; }
       .modal-backdrop {
         align-items: flex-start;
         padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom));
@@ -1958,14 +1958,14 @@
       recognition.lang = 'en-US';
       recognition.interimResults = false;
 
-      recognition.onstart = () => { isRecordingVoice = true; micBtn.classList.add("recording"); micBtn.textContent="● Listening… tap to stop"; };
+      recognition.onstart = () => { isRecordingVoice = true; micBtn.classList.add("recording"); micBtn.textContent="●"; messageInput.placeholder="Listening… tap mic to stop"; };
       recognition.onresult = (e) => {
         const transcript = e.results[0][0].transcript;
         messageInput.value = (messageInput.value ? messageInput.value + " " : "") + transcript;
         messageInput.focus();
       };
-      recognition.onend = () => { isRecordingVoice = false; micBtn.classList.remove("recording"); micBtn.textContent="🎤"; };
-      recognition.onerror = (e) => { isRecordingVoice = false; micBtn.classList.remove("recording"); micBtn.textContent="🎤"; alert("Microphone could not start. Check browser microphone permission."); };
+      recognition.onend = () => { isRecordingVoice = false; micBtn.classList.remove("recording"); micBtn.textContent="🎤"; messageInput.placeholder="What's on your heart today?"; };
+      recognition.onerror = (e) => { isRecordingVoice = false; micBtn.classList.remove("recording"); micBtn.textContent="🎤"; messageInput.placeholder="Mic blocked — check permission"; };
       recognition.start();
     }
 
