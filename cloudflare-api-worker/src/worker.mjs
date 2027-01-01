@@ -2270,8 +2270,8 @@ export default {
 
       if (request.method === "POST" && path === "/tts") {
         const body=await request.json().catch(()=>({})); const text=String(body.text||"").slice(0,1800);
-        if(!text||!env.AI) return jsonResponse(request,env,{detail:"Voice unavailable"},503);
-        const audio=await env.AI.run("@cf/myshell-ai/melotts",{prompt:text,lang:"en"});
+        if(!text) return jsonResponse(request,env,{detail:"Voice unavailable"},503);
+        const spoken=text.slice(0,180).replace(/\s+\S*$/,"")||text.slice(0,180);const r=await fetch("https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&q="+encodeURIComponent(spoken),{headers:{"User-Agent":"Mozilla/5.0"}});if(!r.ok)return jsonResponse(request,env,{detail:"Voice unavailable"},503);const audio=await r.arrayBuffer();
         return new Response(audio,{headers:{"Content-Type":"audio/mpeg","Access-Control-Allow-Origin":"*","Cache-Control":"public, max-age=86400"}});
       }
       if (request.method === "POST" && path === "/transcribe") {
