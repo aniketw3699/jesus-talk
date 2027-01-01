@@ -2113,11 +2113,13 @@
       if (!('speechSynthesis' in window)) { if(btn)btn.innerHTML="🔊 Voice not supported"; return; }
       if (window.__voicePlaying) {
         window.__voicePlaying=false; window.__voiceGen=(window.__voiceGen||0)+1;
-        speechSynthesis.cancel(); stopSacredMusic(); if(btn)btn.innerHTML=`🔊 ${defaultBtnText}`; return;
+        if(window.__naturalAudio){window.__naturalAudio.pause();window.__naturalAudio.currentTime=0;} speechSynthesis.cancel(); stopSacredMusic(); if(btn)btn.innerHTML=`🔊 ${defaultBtnText}`; return;
       }
       window.__voicePlaying=true; speechSynthesis.cancel(); speechSynthesis.resume(); const gen=(window.__voiceGen=(window.__voiceGen||0)+1);
       const clean=preprocessTextForSpeech(String(text||''));
       if(!clean){ if(btn)btn.innerHTML="🔊 Nothing to read"; return; }
+      fetch("https://oneintoone-jesus-api.aniketw3699.workers.dev/tts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:clean})}).then(async r=>{if(!r.ok)throw 0;const blob=await r.blob();const a=new Audio(URL.createObjectURL(blob));window.__naturalAudio=a;a.onplay=()=>{if(btn)btn.innerHTML="⏸ Playing — tap to stop";startSacredMusic();};a.onended=()=>{window.__voicePlaying=false;if(btn)btn.innerHTML=`🔊 ${defaultBtnText}`;stopSacredMusic();};await a.play();}).catch(()=>{window.__voicePlaying=false;if(btn)btn.innerHTML="🔊 Voice unavailable — tap again";});
+      return;
       const chunks=clean.match(/[^.!?]+[.!?]+\s*|[^.!?]+$/g)||[clean];
       chunks.forEach((chunk,i)=>{
         const u=new SpeechSynthesisUtterance(chunk.trim());
