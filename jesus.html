@@ -1952,7 +1952,7 @@
         mediaRecorder.ondataavailable=e=>audioChunks.push(e.data);
         mediaRecorder.onstart=()=>{micBtn.classList.add("recording");micBtn.textContent="●";messageInput.placeholder="Listening… tap mic to stop";};
         mediaRecorder.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());micBtn.classList.remove("recording");micBtn.textContent="🎤";messageInput.placeholder="Writing your words…";
-          try{const fd=new FormData();fd.append("file",new Blob(audioChunks,{type:mediaRecorder.mimeType||"audio/webm"}),"voice.webm");
+          try{const fd=new FormData();const mt=mediaRecorder.mimeType||"audio/webm";fd.append("file",new Blob(audioChunks,{type:mt}),mt.includes("mp4")?"voice.mp4":"voice.webm");
           const r=await fetch("https://oneintoone-jesus-api.aniketw3699.workers.dev/transcribe",{method:"POST",body:fd});const d=await r.json();
           if(d.text){messageInput.value=(messageInput.value?messageInput.value+" ":"")+d.text;messageInput.placeholder="What's on your heart today?";}else messageInput.placeholder="Could not hear — try again";
           }catch(e){messageInput.placeholder="Mic failed — try again";}};
