@@ -511,6 +511,62 @@ assert.equal(notFound.status, 404);
   assert.deepEqual(good, [], "multi-concern answer addressing all + steps must pass: "+good.join(" | "));
 }
 
+
+// --- Serious tone / broken citation / exact steps / named-prayer misroute / quota metadata ---
+{
+  const prayerMsg = "Please pray for Leela, for Prakash her husband awaiting a biopsy, for Daniel and his daughter Miriam starting a new school, and for Sara and her mother Rosa having a hip operation.";
+  const pp = __test.planResponse(prayerMsg, "prayer");
+  assert.equal(pp.seriousTone, true);
+  const giggle = __test.validateReplyQuality(prayerMsg,
+    "Lord Jesus, be near Leela and Prakash as he awaits the biopsy, with giggling angels tickled with joy around them. " +
+    "Bless Daniel and Miriam, his daughter, at her new school, and Sara and Rosa, her mother, through the hip operation and recovery. Amen. (cf. )",
+    pp, null);
+  assert(giggle.some((r)=>/serious tone/i.test(r)), "giggling angels flagged: "+giggle.join(" | "));
+  assert(giggle.some((r)=>/broken citation/i.test(r)), "(cf. ) flagged: "+giggle.join(" | "));
+  const griefMsg2 = "My grandmother died last week and I cry every night. Why does God allow this?";
+  const gp = __test.planResponse(griefMsg2, "comfort");
+  const clown = __test.validateReplyQuality(griefMsg2,
+    "You feel like a clown who just slipped on a banana peel, and that is why the nights feel so hard and lonely. " +
+    "Scripture gives no tidy explanation for why this death was allowed, so lament honestly; Jesus wept, God is near in suffering, and resurrection hope remains beyond the cross. " +
+    "Lord Jesus, hold this grieving heart tonight, receive every tear and angry question, and keep hope alive until morning. Amen.",
+    gp, null);
+  assert(clown.some((r)=>/serious tone/i.test(r)), "clown banana peel flagged: "+clown.join(" | "));
+
+  const turn1 = "I had an argument with my brother about our father's care, I have a job interview on Tuesday, and I keep scrolling late at night.";
+  const t1 = __test.planResponse(turn1, "comfort");
+  assert.equal(t1.namedTraditionalPrayer, false, "our father's care must not misroute to Lord's Prayer");
+  assert.notEqual(t1.intent, "named_traditional_prayer");
+  for (const label of ["family conflict/argument","interview","scrolling/phone habit"])
+    assert(t1.concerns.some((c)=>c.label===label), label+" in "+JSON.stringify(t1.concerns));
+  const exact = __test.planResponse("Teach me the Lord's Prayer", "comfort");
+  assert.equal(exact.namedTraditionalPrayer, true, "exact Lord's Prayer still named");
+
+  const hist = [{role:"user",content:turn1},{role:"assistant",content:"That is a lot; let us take each part in turn."}];
+  const followMsg2 = "Which first tomorrow, and one small step for each?";
+  const fp = __test.planResponse(followMsg2, "comfort", hist);
+  assert.equal(fp.requestedCount, 3, JSON.stringify(fp.concerns));
+  const four = __test.validateReplyQuality(followMsg2,
+    "Do the interview first tomorrow because Tuesday is fixed. " +
+    "1. Argument: message your brother tomorrow with one gentle sentence about sharing your father's care. " +
+    "2. Interview: prepare answers tomorrow morning and lay out clothes and route. " +
+    "3. Interview practice: rehearse aloud tomorrow for ten minutes. " +
+    "4. Scrolling: charge the phone outside the bedroom tonight and set an app limit.",
+    fp, null);
+  assert(four.some((r)=>/step for each|exactly 3/i.test(r)), "4 steps for 3 concerns flagged: "+four.join(" | "));
+  const timing = __test.validateReplyQuality(followMsg2,
+    "Do the interview first tomorrow because Tuesday is fixed, and do these steps tonight. " +
+    "1. Argument: message your brother with one gentle sentence about sharing your father's care and listening well. " +
+    "2. Interview: prepare answers, lay out clothes, and check the route for Tuesday morning. " +
+    "3. Scrolling: charge the phone outside the bedroom and set an app limit before bed.",
+    fp, null);
+  assert(timing.some((r)=>/timing consistency/i.test(r)), "tomorrow vs tonight flagged: "+timing.join(" | "));
+
+  const denial = __test.denialPayload({reason:"guest_quota_exhausted"}, "x");
+  assert.equal(denial.quotaExhausted, true); assert.equal(denial.transient, false);
+  assert.equal(denial.retryable, false); assert.equal(denial.guestLimit, 1);
+  assert.match(denial.signInBenefit, /5 free/); assert.equal(denial.localFallback, true);
+}
+
 console.log("PASS: Cloudflare API Worker unit/contract tests.");
 
 // Guest Ask Deeper must survive a misconfigured Firestore service account.
@@ -1287,6 +1343,62 @@ function mockKv() {
     "Lord Jesus, hold this grieving heart tonight, receive every tear and angry question, and keep hope alive until morning. Amen.",
     grief, null);
   assert.deepEqual(engaged, [], "engaged grief why passes: "+engaged.join(" | "));
+}
+
+
+// --- Serious tone / broken citation / exact steps / named-prayer misroute / quota metadata ---
+{
+  const prayerMsg = "Please pray for Leela, for Prakash her husband awaiting a biopsy, for Daniel and his daughter Miriam starting a new school, and for Sara and her mother Rosa having a hip operation.";
+  const pp = __test.planResponse(prayerMsg, "prayer");
+  assert.equal(pp.seriousTone, true);
+  const giggle = __test.validateReplyQuality(prayerMsg,
+    "Lord Jesus, be near Leela and Prakash as he awaits the biopsy, with giggling angels tickled with joy around them. " +
+    "Bless Daniel and Miriam, his daughter, at her new school, and Sara and Rosa, her mother, through the hip operation and recovery. Amen. (cf. )",
+    pp, null);
+  assert(giggle.some((r)=>/serious tone/i.test(r)), "giggling angels flagged: "+giggle.join(" | "));
+  assert(giggle.some((r)=>/broken citation/i.test(r)), "(cf. ) flagged: "+giggle.join(" | "));
+  const griefMsg2 = "My grandmother died last week and I cry every night. Why does God allow this?";
+  const gp = __test.planResponse(griefMsg2, "comfort");
+  const clown = __test.validateReplyQuality(griefMsg2,
+    "You feel like a clown who just slipped on a banana peel, and that is why the nights feel so hard and lonely. " +
+    "Scripture gives no tidy explanation for why this death was allowed, so lament honestly; Jesus wept, God is near in suffering, and resurrection hope remains beyond the cross. " +
+    "Lord Jesus, hold this grieving heart tonight, receive every tear and angry question, and keep hope alive until morning. Amen.",
+    gp, null);
+  assert(clown.some((r)=>/serious tone/i.test(r)), "clown banana peel flagged: "+clown.join(" | "));
+
+  const turn1 = "I had an argument with my brother about our father's care, I have a job interview on Tuesday, and I keep scrolling late at night.";
+  const t1 = __test.planResponse(turn1, "comfort");
+  assert.equal(t1.namedTraditionalPrayer, false, "our father's care must not misroute to Lord's Prayer");
+  assert.notEqual(t1.intent, "named_traditional_prayer");
+  for (const label of ["family conflict/argument","interview","scrolling/phone habit"])
+    assert(t1.concerns.some((c)=>c.label===label), label+" in "+JSON.stringify(t1.concerns));
+  const exact = __test.planResponse("Teach me the Lord's Prayer", "comfort");
+  assert.equal(exact.namedTraditionalPrayer, true, "exact Lord's Prayer still named");
+
+  const hist = [{role:"user",content:turn1},{role:"assistant",content:"That is a lot; let us take each part in turn."}];
+  const followMsg2 = "Which first tomorrow, and one small step for each?";
+  const fp = __test.planResponse(followMsg2, "comfort", hist);
+  assert.equal(fp.requestedCount, 3, JSON.stringify(fp.concerns));
+  const four = __test.validateReplyQuality(followMsg2,
+    "Do the interview first tomorrow because Tuesday is fixed. " +
+    "1. Argument: message your brother tomorrow with one gentle sentence about sharing your father's care. " +
+    "2. Interview: prepare answers tomorrow morning and lay out clothes and route. " +
+    "3. Interview practice: rehearse aloud tomorrow for ten minutes. " +
+    "4. Scrolling: charge the phone outside the bedroom tonight and set an app limit.",
+    fp, null);
+  assert(four.some((r)=>/step for each|exactly 3/i.test(r)), "4 steps for 3 concerns flagged: "+four.join(" | "));
+  const timing = __test.validateReplyQuality(followMsg2,
+    "Do the interview first tomorrow because Tuesday is fixed, and do these steps tonight. " +
+    "1. Argument: message your brother with one gentle sentence about sharing your father's care and listening well. " +
+    "2. Interview: prepare answers, lay out clothes, and check the route for Tuesday morning. " +
+    "3. Scrolling: charge the phone outside the bedroom and set an app limit before bed.",
+    fp, null);
+  assert(timing.some((r)=>/timing consistency/i.test(r)), "tomorrow vs tonight flagged: "+timing.join(" | "));
+
+  const denial = __test.denialPayload({reason:"guest_quota_exhausted"}, "x");
+  assert.equal(denial.quotaExhausted, true); assert.equal(denial.transient, false);
+  assert.equal(denial.retryable, false); assert.equal(denial.guestLimit, 1);
+  assert.match(denial.signInBenefit, /5 free/); assert.equal(denial.localFallback, true);
 }
 
 console.log("PASS: completeness, entitlement lifecycle, voice caps and chat guard tests.");
