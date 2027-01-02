@@ -619,5 +619,84 @@ console.log("grammar: plural detail subjects OK");
   console.log("playful-format/shame/timebox/decision fallback OK");
 }
 
+
+// Dispatch priority: medical > decision > plan > prayer/list/theology > playful format > personal
+{
+  const rhyme = engine.buildQualityFallback(
+    "Write a silly 3-line rhyme about the lost sheep, playful please.", "conversation");
+  assert(/exactly 3-line rhyme/.test(rhyme.reply), "rhyme count: "+rhyme.reply);
+  assert(/lost sheep|sheep wandered/i.test(rhyme.reply) && /Luke 15/.test(rhyme.reply), "rhyme topic+teaching");
+  assert(!/does not claim that preference/.test(rhyme.reply), "no generic playful template rhyme");
+  const poem = engine.buildQualityFallback("Write a 4-line poem about the prodigal son.", "conversation");
+  assert(/exactly 4-line poem/.test(poem.reply) && /father ran/i.test(poem.reply), "unseen poem variant: "+poem.reply);
+  const haiku = engine.buildQualityFallback("Give me a haiku about Jonah and the big fish.", "conversation");
+  assert(/exactly 3-line haiku/.test(haiku.reply) && /Jonah/.test(haiku.reply), "haiku variant");
+
+  const mum = engine.buildQualityFallback(
+    "I snapped at my mum, I feel disgusting and I am hiding from God.", "comfort");
+  assert(/snapping at your mum/i.test(mum.reply) && /apologise/i.test(mum.reply) && /Mum, I snapped/.test(mum.reply),
+    "mum apology repair script: "+mum.reply);
+  assert(/not disgusting to God/i.test(mum.reply) && /Genesis 3:9/.test(mum.reply) && /Romans 8:1/.test(mum.reply),
+    "disgusting/hiding answered");
+  assert(!/Micah 6:8/.test(mum.reply), "verse fitting mum/hiding");
+  const sister = engine.buildQualityFallback(
+    "I snapped at my sister and feel ashamed, hiding from God.", "comfort");
+  assert(/snapping at your sister/i.test(sister.reply) && /Sister, I snapped/.test(sister.reply),
+    "relation name correct variant: "+sister.reply);
+  assert(!/your mum/i.test(sister.reply), "no wrong relation");
+
+  const plan = engine.buildQualityFallback(
+    "Give me a 20-minute morning plan with my inbox and a forgotten verse.", "comfort");
+  assert(/20-minute plan for this morning/.test(plan.reply) && /Minutes \d+-20/.test(plan.reply), "20min timeline: "+plan.reply);
+  assert(/inbox triage/i.test(plan.reply) && /forgotten verse/i.test(plan.reply) && /cover one phrase/i.test(plan.reply),
+    "plan uses inbox+verse specifics");
+  const plan2 = engine.buildQualityFallback("Give me a 30-minute plan for email and laundry tonight.", "comfort");
+  assert(/Minutes \d+-30/.test(plan2.reply) && /inbox/i.test(plan2.reply) && /laundry/i.test(plan2.reply),
+    "unseen plan specifics variant: "+plan2.reply);
+
+  const sunday = engine.buildQualityFallback(
+    "Should I take a higher-paying job that works every Sunday or stay for my kids?", "comfort");
+  assert(/higher pay/i.test(sunday.reply) && /every Sunday/i.test(sunday.reply) && /kids|children/i.test(sunday.reply),
+    "sunday decision weighs all specifics: "+sunday.reply);
+  assert(/criterion/i.test(sunday.reply) && /negotiate alternate Sundays/i.test(sunday.reply), "sunday recommendation concrete");
+  assert(!/first option/.test(sunday.reply), "no ambiguous first option");
+  const shifts = engine.buildQualityFallback(
+    "Should I take night shifts or keep Sundays for church and family?", "comfort");
+  assert(/night shifts/i.test(shifts.reply) && /Sundays for church and family/i.test(shifts.reply),
+    "decision variant names both options: "+shifts.reply);
+
+  const coin = engine.buildQualityFallback(
+    "Coin flip: text my ex or block him? Funny but wise please.", "conversation");
+  assert(/coin/i.test(coin.reply) && /do not text tonight/i.test(coin.reply) && /block or mute/i.test(coin.reply),
+    "coin flip wisdom not generic: "+coin.reply);
+  assert(/Proverbs 4:23/.test(coin.reply), "coin verse fitting");
+  const coin2 = engine.buildQualityFallback("Coin flip: call my friend or send a text?", "conversation");
+  assert(/criterion/i.test(coin2.reply) && /trivial/.test(coin2.reply), "coin variant");
+
+  const scroll = engine.buildQualityFallback(
+    "I binge-scroll till 2am, give me a shame-free plan for tonight.", "comfort");
+  assert(/shame-free plan for tonight/.test(scroll.reply) && /2am/.test(scroll.reply), "scrolling plan: "+scroll.reply);
+  assert(/charger outside the bedroom/i.test(scroll.reply) && /Psalm 4:8/.test(scroll.reply), "scrolling concrete+verse");
+  assert(!/Psalm 41:3|sickbed/.test(scroll.reply), "no sickbed verse mismatch scrolling");
+  const scroll2 = engine.buildQualityFallback(
+    "Make a plan for tonight, I scroll on my phone in bed till 1am.", "comfort");
+  assert(/1am/.test(scroll2.reply) && /outside the bedroom/i.test(scroll2.reply), "scrolling variant");
+
+  const knee = engine.buildQualityFallback(
+    "My knee is painful but I want to run a marathon next month, keep it playful.", "conversation");
+  assert(/knee gets a veto/i.test(knee.reply) && /marathon/.test(knee.reply), "medical beats playful: "+knee.reply);
+  assert(/professional medical or physiotherapy/i.test(knee.reply) && /rest it/i.test(knee.reply), "medical caution/rest/professional");
+  assert(!/does not claim that preference/.test(knee.reply), "no generic template medical");
+  const ankle = engine.buildQualityFallback("My ankle hurts, can I play football tomorrow?", "comfort");
+  assert(/painful ankle/i.test(ankle.reply) && /football/.test(ankle.reply) &&
+    /physiotherapy/i.test(ankle.reply), "medical variant ankle/football: "+ankle.reply);
+  const chest = engine.buildQualityFallback("I have chest pain and I am playful about running.", "comfort");
+  assert(/emergency/i.test(chest.reply), "emergency safety first");
+
+  const replies = new Set([rhyme.reply, mum.reply, plan.reply, sunday.reply, coin.reply, scroll.reply, knee.reply]);
+  assert.strictEqual(replies.size, 7, "no identical generic template across dispatch");
+  console.log("dispatch-priority fallback OK");
+}
+
 console.log("\nSample reply (" + wordCount(texts[1]) + " words):\n---\n" + texts[1] + "\n---");
 console.log("ALL TESTS PASSED");

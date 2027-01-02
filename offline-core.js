@@ -2195,10 +2195,30 @@
       [/snapping|snap at|elderly dad|elderly father|repeats the same stories|repeated stories/, "Snapping at your elderly dad, especially when he repeats the same stories, then feeling guilty afterwards, is a painful cycle of tiredness and love. The repeated stories may be his way of holding memory and connection; you can set a gentle boundary, pause before answering, apologise simply when you snap, and ask for respite rather than carrying care alone."],
       [/chair by the window|two cups|empty chair|setting out/, "Her empty chair by the window and still setting out two cups are not silly; they are love remembering ordinary life with her. Grief often lives in small habits before the heart can accept the change, and you do not need to rush removing every reminder."],
       [/driving test|hands shake|shaking hands/, "A driving test with shaking hands is fear in the body, not lack of worth; slow breathing, one manoeuvre at a time, and remembering the examiner is assessing driving, not your value, can help."],
+      [/snapp(?:ed|ing) at (?:my )?(?:mum|mom|mother|dad|father|parent|sister|brother)/, "Snapping at your mum matters, and repair matters more than hiding: apologise plainly and soon, without excuses — 'Mum, I snapped at you. That was wrong, and I am sorry. You did not deserve that tone.' Then ask what would help, and change the pattern that led there: pause, breathe, step out briefly, and return gentler (Ephesians 4:32; Colossians 3:12-13)."],
+      [/disgusting|hiding from god|hide from god|too dirty for god|god (?:must )?(?:hate|be disgusted)/, "Feeling disgusting and wanting to hide from God is shame speaking as identity, not God's verdict. The wrong you did can be confessed and repaired; you yourself are not disgusting to God. In Eden, God came looking for hiding people (Genesis 3:9), and in Christ there is no condemnation (Romans 8:1). Do not hide: come honestly, receive forgiveness, and make repair where a person was hurt."],
+      [/binge[- ]?scroll|scrolling (?:till|until|to) (?:2|two|1|one|3|three)|scrolling.*(?:2am|2 am|late)|phone.*2am/, "Binge-scrolling until 2am is usually a tired brain seeking rest and stimulation at once, not a character verdict. A shame-free boundary tonight works better than self-contempt: charge the phone outside the bedroom, set a stopping time before you are exhausted, and replace the last scroll with shower, book and prayer (Psalm 4:8)."],
+      [/painful knee|knee pain|hurts? (?:my )?knee|ankle pain|back pain|injured|injury/, "Pain is information from the body God gave you, not a test of toughness to ignore. Rest the painful part, avoid loading it, and get professional medical or physiotherapy advice before returning to hard exercise."],
+      [/inbox|emails? piling|unread emails?/, "An overflowing inbox feels like a hundred small accusations; triage only what is urgent today, archive or defer the rest, and do not let other people's priorities set the whole morning."],
+      [/forgotten verse|memory verse|verse i (?:keep )?forget|memoris|memoriz/, "A forgotten verse is relearned by small repetition, not shame: read it aloud, cover a phrase at a time, recall it, then write it from memory and check."],
       [/filter coffee|masala chai/, "A small daily pleasure like coffee or chai can be received with gratitude, not guilt."]
     ];
-    const lines = [];
+    let lines = [];
     defs.forEach(function(d){ if (d[0].test(clean) && !lines.includes(d[1])) lines.push(d[1]); });
+    const rel = (clean.match(/snapp(?:ed|ing) at (?:my )?(mum|mom|mother|dad|father|sister|brother|husband|wife|friend)/)||[])[1];
+    if (rel) {
+      const label = rel === "mom" ? "mum" : rel;
+      const cap = label.charAt(0).toUpperCase() + label.slice(1);
+      lines = lines.map(function(l){
+        return l.replace(/Snapping at your mum/g, "Snapping at your " + label)
+                .replace(/'Mum,/g, "'" + cap + ",");
+      });
+      /* Snapping is a real wrong to repair; do not say no wrongdoing named. */
+      lines = lines.map(function(l){
+        return l.replace(" Do not treat shame as a sin to confess when no wrongdoing is named.",
+          " Confess and repair the snapping; do not carry shame as your identity.");
+      });
+    }
     return lines.slice(0, 5);
   }
   function fallbackPlayful(raw, clean) {
@@ -2219,7 +2239,7 @@
 
 
   function fallbackExactCount(clean, unitPattern) {
-    const m = clean.match(new RegExp("\\b(\\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\\s+(?:" + unitPattern + ")\\b"));
+    const m = clean.match(new RegExp("\\b(\\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\\s*-?\\s*(?:" + unitPattern + ")\\b"));
     if (!m) return 0;
     const words={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12};
     const n=/^\d+$/.test(m[1])?parseInt(m[1],10):words[m[1]];
@@ -2381,20 +2401,38 @@
     const historyText = ((options && options.history) || [])
       .map(function(t){ return String((t && (t.content || t.text)) || ""); }).join(" ").toLowerCase();
     const context = clean + " " + historyText;
-    const decisionCue = /\bshould i\b[^?.]{0,90}\bor\b/.test(clean) ||
+    const decisionCue = /\bshould i\b[^?.]{0,120}\bor\b/.test(clean) ||
       /\bwhich (?:one|should i|is better)\b/.test(clean) ||
-      /\bdecide between\b|\bhelp me decide\b/.test(clean);
+      /\bdecide between\b|\bhelp me decide\b/.test(clean) ||
+      /\bcoin flip\b|\bflip a coin\b|\bheads or tails\b/.test(clean) ||
+      /\btext (?:my )?ex\b[^?.]{0,60}\bor\b[^?.]{0,40}\bblock\b/.test(clean) ||
+      /\b(?:take|accept) (?:the|a|this) [^?.]{0,60}\bjob\b[^?.]{0,80}\bor\b/.test(clean);
     if (!decisionCue) return null;
     const noMoveOn = /don'?t (?:say|tell me to) move on|no ['\"]?move on|not .*move on/.test(clean);
+    if (/coin flip|flip a coin|heads or tails/.test(clean) && /\bex\b|block/.test(clean)) {
+      return "Ha — the coin is confident, but the coin does not know your history, so do not let it decide this one. Here is the wiser test: will texting your ex bring peace and honesty, or reopen the same wound tonight? My recommendation: do not text tonight. If contact keeps pulling you back or hurting you, block or mute as a boundary, not as revenge, and tell a trusted friend what you have decided. Wait at least 24 hours before reversing it. Guard your heart (Proverbs 4:23); a funny coin flip is fine for pizza toppings, not for your peace.";
+    }
+    if (/coin flip|flip a coin|heads or tails/.test(clean)) {
+      return "Ha — flip it if you like, then notice which result you were hoping for; that reaction is useful information, but the coin itself is not wisdom. Use this criterion: which option is more loving, honest and reversible? My recommendation is to choose by that criterion, pray for wisdom (James 1:5), and only let the coin settle genuinely trivial choices.";
+    }
+    if (/\bex\b/.test(clean) && /\bblock\b/.test(clean)) {
+      return "Use this criterion: will contact bring honest peace, or reopen harm and confusion? My recommendation: do not text your ex tonight; if repeated contact keeps wounding you, block or mute as a calm boundary, tell a trusted friend, and review after 24 hours rather than in a lonely moment. Guard your heart (Proverbs 4:23).";
+    }
+    if (/sunday/.test(clean) && /job|work|shift/.test(clean) && /kid|children|child/.test(clean)) {
+      const pay = /higher[- ]pay|more money|better pay|pay rise|raise/.test(clean)
+        ? "The higher pay is a real good, especially if money is tight, and providing for your kids matters. " : "";
+      return pay + "But a job that takes every Sunday also takes a real good: unhurried time with your kids, worship, rest and family rhythm that money cannot buy back later. Use this criterion: can the extra pay be gained without permanently surrendering Sundays with your children? My recommendation: do not accept an every-Sunday pattern as-is; negotiate alternate Sundays, a limit per month, or a short trial with a written review date. If they will not move and it is every Sunday indefinitely, decline unless genuine financial necessity makes it temporary, and name the end date. Children are a heritage, not an interruption (Psalm 127:3), and rest is God's gift, not laziness (Exodus 20:8-10).";
+    }
     if (/chair/.test(context) && /note/.test(context)) {
       return "Here is a gentle criterion: choose the option that helps you remember with love without freezing the room or wounding the family at the table. On that criterion, my gentle recommendation is: write the note first, and leave the chair for now. The note gives your grief words and a place to go; the chair can stay a little longer while Sunday lunch finds its new shape, and you can revisit it when it feels like a choice rather than a tearing away. " +
         (noMoveOn ? "I will not tell you to move on; love does not leave a person behind, it learns to carry them differently. " : "") +
         "If the empty chair becomes a source of dread each week rather than tender remembrance, that is the signal to change it, together with family if possible. Jesus wept at a grave (John 11:35); grief at a table is not a lack of faith.";
     }
-    const m = clean.match(/should i ([^?.]{3,70}?) or ([^?.]{3,70}?)(?:\?|$)/);
-    const a = m ? m[1].trim() : "the first option";
-    const b = m ? m[2].trim() : "the second option";
-    return "Use this criterion: which option is more loving, more honest, and more reversible if it proves wrong? Weigh cost to others, peace of conscience, and whether you can undo it. On that criterion, my gentle recommendation is to start with the smaller, reversible step first — " + a + " — and set a date to review before committing to " + b + ". " +
+    const m = clean.match(/(?:should i|do i|take|choose|accept) ([^?.]{3,80}?) or ([^?.]{3,80}?)(?:\?|$)/);
+    const strip = function(x){ return x.replace(/^(?:the|a|an)\s+/,"").replace(/\s+(?:funny but wise|please|tonight)$/,"").trim(); };
+    const a = m ? strip(m[1]) : "one path";
+    const b = m ? strip(m[2]) : "the other path";
+    return "You are weighing \"" + a + "\" against \"" + b + "\". Use this criterion: which is more loving, more honest, and more reversible if it proves wrong? Weigh cost to others, peace of conscience, and whether you can undo it. On that criterion, my gentle recommendation is to start with the smaller, reversible step first — " + a + " — and set a date to review before committing to " + b + ". " +
       (noMoveOn ? "I will not dismiss this with 'move on'; take it at the pace love and honesty allow. " : "") +
       "Pray for wisdom (James 1:5), tell one trusted person your reasoning, and let peace, not panic, set the timing.";
   }
@@ -2544,6 +2582,176 @@
     return null;
   }
 
+
+  function fallbackMedical(raw, clean) {
+    const emergency = /chest pain|can't breathe|cannot breathe|difficulty breathing|face drooping|slurred speech|severe bleeding|suicid|kill myself|end my life/.test(clean);
+    if (emergency) {
+      return "This needs urgent help now, not a chat answer. If there is chest pain, trouble breathing, stroke signs, severe bleeding, or you may act on thoughts of harming yourself, call your local emergency number now or go to the nearest emergency department, and tell a trusted person nearby. God is near (Psalm 34:18), and receiving urgent human help is a faithful next step.";
+    }
+    const pain = /painful|pain|hurts|aching|swollen|swelling|injured|injury|sprain|strain|torn|fracture|broken/.test(clean);
+    const bodyPart = (clean.match(/\b(knee|ankle|back|shoulder|hip|foot|feet|wrist|elbow|neck|hamstring|calf|shin|achilles)\b/)||[])[1];
+    const activity = ["half marathon","marathon","football","soccer","tennis","cycling","hiking","hike","race","match","training","weights","lifting","gym","running","run"]
+      .find(function(a){ return new RegExp("\\b"+a+"\\b").test(clean); });
+    const procedureRisk = /(biopsy|surgery|operation|procedure)/.test(clean) && /(eat|food|snack|drink|fast)/.test(clean);
+    if (procedureRisk) {
+      return "Follow the clinic's fasting and preparation instructions exactly for the biopsy, surgery or procedure; do not add a snack or drink that could conflict with them. If you are unsure, phone the clinic and ask. Rest, let someone accompany you if possible, and pray honestly about the fear (Psalm 41:3).";
+    }
+    if (!pain || !activity) return null; /* aching feet after a shift is personal/prayer, not medical dispatch */
+    const part = bodyPart || "body";
+    const playfulNote = /playful|funny|silly|joke/.test(clean)
+      ? "I can keep this light, but your " + part + " gets a veto over the joke. " : "";
+    const act = activity ? (" Do not push through pain to train for the " + activity + ", and do not decide today that the " + activity + " is still on; that decision needs the pain assessed first.") : "";
+    return playfulNote + "A painful " + part + " is a stop-and-check signal, not a toughness test." + act +
+      " Rest it, avoid loading or twisting it, and get professional medical or physiotherapy advice promptly, especially if there is swelling, locking, giving way, inability to bear weight, fever, numbness, or pain that is worsening or not settling. Gentle movement only if a clinician or physiotherapist advises it. Caring for your body is stewardship, not weak faith (1 Corinthians 6:19-20); waiting on the LORD includes receiving limits honestly (Isaiah 40:31).";
+  }
+  function fallbackPlayfulFormat(raw, clean) {
+    const form = /haiku/.test(clean) ? "haiku" : /limerick/.test(clean) ? "limerick"
+      : /rhyme|rhyming/.test(clean) ? "rhyme" : /poem|poetry/.test(clean) ? "poem"
+      : /song|sing/.test(clean) ? "song" : null;
+    if (!form) return null;
+    let n = fallbackExactCount(clean, "lines?|verses?|stanzas?");
+    if (!n) n = form === "haiku" ? 3 : form === "limerick" ? 5 : 4;
+    let topic, lines, point;
+    if (/lost sheep|sheep/.test(clean)) {
+      topic = "the lost sheep";
+      lines = [
+        "One sheep wandered far from the fold,",
+        "The shepherd left ninety-nine, brave and bold;",
+        "He searched through the night till he heard its cry,",
+        "Then carried it home with joy lifted high.",
+        "Heaven rejoices when the lost are found,",
+        "Grace goes searching over rough ground;",
+        "No sheep is too far, no night too deep,",
+        "For the Shepherd who loves and keeps His sheep.",
+        "So come as you are, do not hide in shame,",
+        "He calls you with mercy and knows your name.",
+        "The found sheep rests on His shoulder strong,",
+        "And all of heaven joins the song."];
+      point = "The teaching underneath: the shepherd seeks the one lost sheep, and heaven rejoices when it is found (Luke 15:4-7).";
+    } else if (/prodigal|lost son/.test(clean)) {
+      topic = "the prodigal son";
+      lines = [
+        "He took his share and ran to a far-off place,",
+        "Spent it all, then hungered for home and grace;",
+        "He rehearsed his sorry speech on the road,",
+        "But his father ran first and lifted the load.",
+        "A robe, a ring, and a feast for the son,",
+        "For the lost had come home and the dead lived on;",
+        "So grace still runs to meet us today,",
+        "Before we can finish the words we would say."];
+      point = "The teaching underneath: the father runs to welcome the returning son before the speech is finished (Luke 15:20-24).";
+    } else if (/jonah|whale|big fish/.test(clean)) {
+      topic = "Jonah";
+      lines = [
+        "Jonah ran from the call and boarded a boat,",
+        "A storm rose up and the sailors took note;",
+        "A great fish swallowed him, three days in the deep,",
+        "Then spat him on shore with a mission to keep.",
+        "He preached to Nineveh, they turned from their way,",
+        "And God showed mercy that very day;",
+        "So do not run from the voice you have heard,",
+        "Grace is wider and kinder than word."];
+      point = "The teaching underneath: God pursues the runaway prophet and shows mercy to Nineveh (Jonah 1-4).";
+    } else if (/david|goliath/.test(clean)) {
+      topic = "David and Goliath";
+      lines = [
+        "Young David came with a sling and five stones,",
+        "While armies shook at the giant's loud tones;",
+        "He trusted the LORD, not armour or sword,",
+        "And one small stone fell the foe of the Lord.",
+        "So courage is not being biggest or tall,",
+        "It is trusting in God when you feel very small."];
+      point = "The teaching underneath: God saves not by sword or spear (1 Samuel 17:47).";
+    } else if (/noah|ark/.test(clean)) {
+      topic = "Noah's ark";
+      lines = [
+        "Noah built an ark though the sky was clear,",
+        "Two by two the animals drew near;",
+        "The rain fell hard and the waters rose high,",
+        "God kept them safe under a stormy sky.",
+        "Then out came a rainbow, a promise in light,",
+        "That mercy would follow the darkest night."];
+      point = "The teaching underneath: judgment and mercy end in covenant promise (Genesis 9:13).";
+    } else {
+      const m = clean.match(/(?:about|on|for)\s+(?:the\s+)?([a-z][a-z ]{2,30}?)(?:\?|$| in | with )/);
+      topic = m ? m[1].trim() : "God's goodness";
+      lines = [
+        "We sing of " + topic + " with grateful heart,",
+        "For God is near and will not depart;",
+        "His mercy is new with the morning light,",
+        "His presence holds us through the night.",
+        "So lift your voice and do not fear,",
+        "The LORD is good and always near;",
+        "Give thanks for grace in every place,",
+        "And rest in His unfailing embrace."];
+      point = "This is joyful imagination in rhyme, not Scripture itself; the gratitude underneath is fitting (Psalm 100).";
+    }
+    const chosen = lines.slice(0, n);
+    while (chosen.length < n) chosen.push("And grace still sings when the night is long.");
+    return "Here is an exactly " + n + "-line " + form + " about " + topic + ":\n" +
+      chosen.join("\n") + "\n\n" + point;
+  }
+  function fallbackDetailedPlan(raw, clean) {
+    const wantsPlan = /\b(plan|routine|schedule|structure)\b/.test(clean);
+    if (!wantsPlan) return null;
+    const scrolling = /scroll|phone/.test(clean) && /tonight|night|2am|2 am|late|bed/.test(clean);
+    if (scrolling) {
+      const late = (clean.match(/(?:till|until|to)\s+(\d{1,2}(?::\d{2})?\s*(?:am|pm)?)/)||[])[1];
+      return "Here is a shame-free plan for tonight" + (late ? ", so scrolling does not run till " + late.replace(/\s+/g,"") : "") + ":\n" +
+        "1. Before you are exhausted: set a phone stopping time and put the charger outside the bedroom.\n" +
+        "2. Replace the last scroll: shower or wash, pyjamas, a paper book, and lights low.\n" +
+        "3. Pray Psalm 4:8 slowly: lying down and sleeping in peace because God keeps you safe.\n" +
+        "4. If the urge to scroll rises, do not negotiate in bed; get up, drink water, read two pages, then return to bed without the phone.\n" +
+        "5. Tomorrow, note what helped without shame; adjust the stopping time earlier if needed.\n\n" +
+        "This is care for a tired brain, not punishment. Rest is a gift to receive (Matthew 11:28).";
+    }
+    const durMatch = clean.match(/\b(\d+(?:\.\d+)?|one|two|three|four|five|six|half an?|an?)\s*-?\s*(hours?|hrs?|minutes?|mins?)\b/);
+    const taskDefs = [
+      [/inbox|emails?/, "Inbox triage", "Open the inbox once: delete or archive noise, flag only what is urgent today, reply to at most two short messages, then close it. The inbox does not get to run the day."],
+      [/forgotten verse|memory verse|verse/, "Relearn the forgotten verse", "Read the verse aloud three times, cover one phrase at a time and recall it, write it from memory, then check and correct gently."],
+      [/laundry|washing clothes/, "Laundry", "Start one load or fold what is dry; set a timer so it does not swallow the block."],
+      [/dishes|washing up|kitchen/, "Dishes and kitchen reset", "Clear, wash and put away; finish with one clean surface to enjoy."],
+      [/study|exam|revision|homework/, "Focused study", "Active recall on the most important topic: read, close, write what you remember, check gaps."],
+      [/job application|applications|cv|resume/, "Job applications", "Tailor and send one application well rather than many in panic."],
+      [/clean|tidy|declutter/, "Tidy one zone", "One visible zone only: surfaces first, then floor, everything gets a home or leaves."],
+      [/exercise|workout|walk|stretch/, "Gentle movement", "Walk or stretch within your body's limits; stop if pain sharpens."],
+      [/pray|prayer|bible|devotion/, "Prayer and Scripture", "Read a short passage slowly and pray over it by name, without rushing."],
+      [/breakfast|eat|food|cook/, "Eat properly", "Sit down to eat without the phone; receive food as gift, not fuel grabbed in panic."],
+      [/shower|dress|get ready/, "Shower and dress", "Wash, dress for the day, and lay out what you need next."],
+      [/kids|children|school run/, "Kids and school run", "Bags, shoes and one calm goodbye; prepare the night-before items now if missing."],
+      [/write|writing|essay/, "Writing block", "Draft rough and fast; editing comes after words exist."]
+    ];
+    const allTasks = taskDefs.filter(function(d){ return d[0].test(clean); });
+    const specificTitles = ["Inbox triage","Relearn the forgotten verse","Laundry","Dishes and kitchen reset","Gentle movement","Eat properly","Shower and dress","Kids and school run"];
+    const tasks = allTasks.filter(function(d){ return specificTitles.includes(d[1]); });
+    /* Job/study/writing/cleaning alone use the richer time-boxed banks
+       (shame note + self-talk script); detailed plan is for named specifics. */
+    if (!durMatch && !tasks.length) return null;
+    if (!durMatch) {
+      const when = /morning/.test(clean) ? "this morning" : /tonight|evening/.test(clean) ? "tonight" : "next";
+      const items = tasks.length ? tasks : [["Settle","Phone silent, water, name the one outcome that matters."],["Focused step","Do the hardest small part first."],["Close","Write tomorrow's first step and stop."]];
+      return "Here is a clear plan for " + when + ":\n" + items.map(function(t,i){
+        return (i+1)+". "+(t[1]||t[0])+": "+(t[2]||t[1]);
+      }).join("\n") + "\n\nDo it in order, without shame; done faithfully beats done perfectly.";
+    }
+    const words={one:1,two:2,three:3,four:4,five:5,six:6};
+    const amount = /half/.test(durMatch[1]) ? 0.5 : (/^(a|an)$/.test(durMatch[1]) ? 1 : (/^\d/.test(durMatch[1]) ? parseFloat(durMatch[1]) : words[durMatch[1]]));
+    const totalMin = Math.max(10, Math.min(480, /hour|hr/.test(durMatch[2]) ? Math.round(amount*60) : Math.round(amount)));
+    if (!tasks.length) return null; /* existing time-boxed banks handle it */
+    allTasks.forEach(function(d){ if (d[1]==="Prayer and Scripture" && !tasks.includes(d)) tasks.push(d); });
+    const blocks = [[0.15,"Settle and pray","Phone on silent, water beside you, one short prayer naming the morning or evening ahead."]];
+    tasks.forEach(function(t){ blocks.push([0.7/tasks.length, t[1], t[2]]); });
+    blocks.push([0.15,"Close and choose next step","Write what is done and the next small step, thank God, and stop on time."]);
+    let elapsed = 0;
+    const lines = blocks.map(function(b,i){
+      const mins = i === blocks.length-1 ? totalMin-elapsed : Math.max(2, Math.round(totalMin*b[0]));
+      const start = elapsed; elapsed += mins;
+      return (i+1)+". Minutes "+start+"-"+elapsed+" ("+mins+" min) — "+b[1]+": "+b[2];
+    });
+    const when = /morning/.test(clean) ? "this morning" : /tonight/.test(clean) ? "tonight" : /evening/.test(clean) ? "this evening" : "in this block";
+    return "Here is a realistic " + totalMin + "-minute plan for " + when + ", built around exactly what you named:\n" + lines.join("\n");
+  }
+
   function buildQualityFallback(text, mode, options) {
     const raw = String(text || "").trim();
     const clean = normalize(raw);
@@ -2559,22 +2767,28 @@
     const wantsPrayer = plan.wantsPrayer || /\b(pray|prayer)\b/.test(clean);
     const serious = plan.griefDepth || /\b(biopsy|cancer|died|death|grief|surgery|hospital|funeral|patient died)\b/.test(clean);
     const playful = !serious && !wantsPrayer &&
-      /\b(cricket|cat|dog|pet|asdf|keyboard|sandwich|pizza|penguin|disco|socks|joke|funny|silly|playful|favourite|favorite|coffee|chai|group chat|disciples)\b/.test(clean);
+      /\b(cricket|cat|dog|pet|asdf|keyboard|sandwich|pizza|penguin|disco|socks|joke|funny|silly|playful|favourite|favorite|coffee|chai|group chat|disciples|rhyme|poem|song|haiku|limerick|sheep)\b/.test(clean);
     const lines = [];
     const listIntent = /\b(list|give me|name|show me)\b[^?.]{0,40}\b(ways|steps|prayers|verses|reasons|things|practices)\b/.test(clean) ||
       /\b(five|seven|ten|\d+)\s+(ways|steps|prayers|verses|reasons)\b/.test(clean);
     const prayerIntent = /\b(give me|write|say|whisper|short|please)\b[^?.]{0,50}\bprayer\b/.test(clean) ||
       /^\s*(pray for|please pray)\b/.test(clean) || mode === "prayer";
     const theologyAnswer = fallbackTheology(raw, clean);
-    const playfulScene = !serious && !wantsPrayer ? fallbackPlayfulScene(raw, clean) : null;
-    const timeBoxed = fallbackTimeBoxedPlan(raw, clean);
+    const medicalAnswer = fallbackMedical(raw, clean);
     const decisionAnswer = fallbackDecision(raw, clean, options || {});
-    if (playfulScene) {
-      lines.push(playfulScene);
-    } else if (timeBoxed) {
-      lines.push(timeBoxed);
+    const detailedPlan = fallbackDetailedPlan(raw, clean);
+    const timeBoxed = detailedPlan ? null : fallbackTimeBoxedPlan(raw, clean);
+    const playfulFormat = !serious ? fallbackPlayfulFormat(raw, clean) : null;
+    const playfulScene = !serious && !wantsPrayer ? fallbackPlayfulScene(raw, clean) : null;
+    if (medicalAnswer) {
+      lines.push(medicalAnswer);
+      if (wantsPrayer) lines.push(fallbackPrayer(raw, clean, uniquePeople));
     } else if (decisionAnswer) {
       lines.push(decisionAnswer);
+    } else if (detailedPlan) {
+      lines.push(detailedPlan);
+    } else if (timeBoxed) {
+      lines.push(timeBoxed);
     } else if (listIntent) {
       lines.push(fallbackList(raw, clean));
     } else if (theologyAnswer && !prayerIntent) {
@@ -2592,6 +2806,10 @@
       if (glossaryHits.length > 1) {
         lines.push("Together, these terms must be kept distinct: each names a different part of who God is, what Christ has done, or how salvation is received, and confusing them creates most of the muddle.");
       }
+    } else if (playfulFormat) {
+      lines.push(playfulFormat);
+    } else if (playfulScene) {
+      lines.push(playfulScene);
     } else if (playful) {
       lines.push(fallbackPlayful(raw, clean));
     } else {
@@ -2612,7 +2830,10 @@
         lines.push("I am holding " + uniquePeople.join(", ") + " by name before God, each in their own need, not as one general burden.");
       }
       const analysis = analyze(raw);
-      const ref = /patient died|grief|died|passed away/.test(clean) ? "Psalm 34:18"
+      const ref = /scroll|binge|phone at night|2am|2 am/.test(clean) ? "Psalm 4:8"
+        : /hiding from god|hide from god|disgusting/.test(clean) ? "Psalm 139:7–10"
+        : /snapp(?:ed|ing) at|elderly dad|elderly father|repeats the same/.test(clean) ? "Colossians 3:13"
+        : /patient died|grief|died|passed away/.test(clean) ? "Psalm 34:18"
         : /night[- ]shift|exhaust|aching feet|numb/.test(clean) ? "Matthew 11:28"
         : /biopsy|surgery|hospital|sick|ill/.test(clean) ? "Psalm 41:3"
         : /rent|debt|money|job loss/.test(clean) ? "Philippians 4:19"
