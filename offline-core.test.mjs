@@ -774,5 +774,78 @@ console.log("grammar: plural detail subjects OK");
   console.log("page-route priority dispatch OK");
 }
 
+
+// Detail-fidelity fallback (live avg 3.4 generic-template failure)
+{
+  const fb = (q, mode="comfort") => engine.buildQualityFallback(q, mode, {history:[]}).reply;
+  const joke = fb("Tell me a knock-knock joke about a shepherd and a dramatic sheep.", "conversation");
+  assert(/Knock, knock\.\nWho's there\?\nEwe\.\nEwe who\?/.test(joke), "knock-knock format: "+joke);
+  assert(/dramatic sheep/i.test(joke) && /Luke 15/.test(joke), "shepherd joke specifics");
+  assert(!/does not claim that preference/.test(joke), "no generic playful template");
+  const joke2 = fb("Tell me a knock-knock joke about a fisherman and a dramatic whale.", "conversation");
+  assert(/Knock, knock/.test(joke2) && /Jonah/.test(joke2) && /whale/.test(joke2), "joke variant: "+joke2);
+
+  const decision = fb("Should I take the job in Pune or the internship in Kochi? I must decide by Friday.", "guidance");
+  for (const x of ["job in Pune","internship in Kochi","Friday","Pune","Kochi"])
+    assert(decision.includes(x), x+" in decision: "+decision);
+  assert(!/internship in kochi i must decide/i.test(decision), "deadline not swallowed into option");
+  assert(/criterion/i.test(decision) && /work backwards/i.test(decision), "decision weighing+timing");
+  const decision2 = fb("Should I accept the nursing post in Jaipur or stay with the clinic in Indore? Answer needed by Monday.", "guidance");
+  for (const x of ["nursing post in Jaipur","clinic in Indore","Monday"])
+    assert(decision2.includes(x), x+" in decision variant: "+decision2);
+  assert(!/indore answer needed/i.test(decision2), "variant deadline separate");
+
+  const plan = fb("Give me a 4-day plan to help my brother before his wedding.");
+  assert.strictEqual((plan.match(/^Day \d+:/gm)||[]).length, 4, "exactly 4 days: "+plan);
+  assert(/my brother/.test(plan) && /wedding/.test(plan) && !/brother before/.test(plan), "plan relation/event fidelity");
+  const plan2 = fb("Give me a 3-day plan to prepare my sister for her graduation in Delhi.");
+  assert.strictEqual((plan2.match(/^Day \d+:/gm)||[]).length, 3, "exactly 3 days variant");
+  assert(/my sister/.test(plan2) && /graduation/.test(plan2) && /Delhi/.test(plan2) && !/sister for/.test(plan2),
+    "plan variant fidelity: "+plan2);
+
+  const prayer = fb("Please pray for my daughter starting a new school. She is shy and afraid of eating lunch alone.", "prayer");
+  for (const x of ["my daughter","new school","shy","lunch alone","Amen"])
+    assert(new RegExp(x,"i").test(prayer), x+" in tailored prayer: "+prayer);
+  assert(!/lift She|meet she|let she/.test(prayer), "pronoun/name fidelity prayer");
+  const prayer2 = fb("Pray for my son Arjun starting nursery in Leeds; he is timid and dreads snack time alone.", "prayer");
+  for (const x of ["Arjun","my son","nursery","Leeds","timid","snack time alone"])
+    assert(prayer2.includes(x), x+" in prayer variant: "+prayer2);
+  assert(!/meet he|let he/.test(prayer2), "variant pronoun fidelity");
+
+  const grief = fb("My father died in October. His empty chair at Sunday lunch still hurts.");
+  for (const x of ["my father","October","His empty chair","Sunday lunch"])
+    assert(grief.includes(x), x+" in grief: "+grief);
+  assert(!/two cups|by the window|\bher\b/i.test(grief), "no invented grief scene/pronoun: "+grief);
+  const grief2 = fb("My mother died in March. Her coat still hangs by the door and Sunday tea is hard.");
+  for (const x of ["my mother","March","Her coat","door","Sunday tea"])
+    assert(grief2.includes(x), x+" in grief variant: "+grief2);
+  assert(!/two cups|empty chair|by the window|\bhis\b/i.test(grief2), "no invented variant scene: "+grief2);
+
+  const verses = fb("Give me five courage verses, each with a one-line reason.");
+  assert.strictEqual((verses.match(/^\d+\./gm)||[]).length, 5, "exactly five courage verses");
+  assert.strictEqual((verses.match(/Reason:/g)||[]).length, 5, "reason each verse");
+  for (const ref of ["Joshua 1:9","Isaiah 41:10","Psalm 27:1","Deuteronomy 31:6","2 Timothy 1:7"])
+    assert(verses.includes(ref), ref+" courage verse");
+  assert(/"Be strong and courageous/.test(verses), "verse text included");
+  assert(!/faithful next steps|Begin with prayer/.test(verses), "not generic steps");
+  const verses2 = fb("Give me four verses about peace, each with the verse text and a one-line reason.");
+  assert.strictEqual((verses2.match(/^\d+\./gm)||[]).length, 4, "exactly four peace verses");
+  assert(/John 14:27/.test(verses2) && /Peace I leave with you/.test(verses2), "peace verse text");
+  assert(!/ways to peace each/.test(verses2), "no broken list title");
+
+  // Page-route: local experience and cloud-busy fallback agree.
+  for (const q of [
+    "Tell me a knock-knock joke about a shepherd and a dramatic sheep.",
+    "Give me a 4-day plan to help my brother before his wedding.",
+    "My father died in October. His empty chair at Sunday lunch still hurts.",
+    "Give me five courage verses, each with a one-line reason."
+  ]) {
+    const exp = engine.buildExperience(q, "comfort", {history:[]}).reply;
+    const busy = fb(q);
+    assert.strictEqual(exp, busy, "local/cloud-busy detail fidelity agree: "+q);
+  }
+  console.log("detail-fidelity fallback OK");
+}
+
 console.log("\nSample reply (" + wordCount(texts[1]) + " words):\n---\n" + texts[1] + "\n---");
 console.log("ALL TESTS PASSED");

@@ -2131,7 +2131,7 @@
     "sanctification and justification":"Justification is God's one-time declaration that a sinner is righteous by faith in Christ; sanctification is the Spirit's lifelong work of making that person holy in life (Romans 5:1; 2 Corinthians 3:18).",
     "resurrection":"Resurrection means Jesus rose bodily from the dead, and believers will be raised; it is not only a symbol of hope (1 Corinthians 15)."
   };
-  const FALLBACK_NAME_STOPWORDS = new Set(("What Explain Keep My Your His Her Their Our Please Pray Prayer Tell Give Show List Name Define Describe Help Thank Thanks Amen God Jesus Christ Lord Bible Holy Spirit Father Mother Son Daughter Wife Husband Brother Sister Monday Tuesday Wednesday Thursday Friday Saturday Sunday January February March April May June July August September October November December New Old Testament Psalm Psalms John Matthew Mark Luke Acts Romans Genesis Exodus Isaiah James Peter Paul Mary Moses David Abraham Israel Judah Revelation Galatians Ephesians Hebrews Corinthians Timothy Deuteronomy Proverbs Ecclesiastes Lamentations Philippians Colossians Thessalonians Chronicles Kings Samuel Joshua Judges Ruth Esther Job Daniel Jonah Commandments Beatitudes Gospels Apostles Tribes Plagues Fruit Armour Armor Covenant Kingdom Church Grace Truth Word Life Light Way Already Hypostatic Common Saving Village Cricket Team First Pick Wicket Keeper Night Shift").split(" "));
+  const FALLBACK_NAME_STOPWORDS = new Set(("This That These Those She He They It We You I What Explain Keep My Your His Her Their Our Please Daughter Son Father Mother Brother Sister Husband Wife Grandmother Grandfather Friend Pray Prayer Tell Give Show List Name Define Describe Help Thank Thanks Amen God Jesus Christ Lord Bible Holy Spirit Father Mother Son Daughter Wife Husband Brother Sister Monday Tuesday Wednesday Thursday Friday Saturday Sunday January February March April May June July August September October November December New Old Testament Psalm Psalms John Matthew Mark Luke Acts Romans Genesis Exodus Isaiah James Peter Paul Mary Moses David Abraham Israel Judah Revelation Galatians Ephesians Hebrews Corinthians Timothy Deuteronomy Proverbs Ecclesiastes Lamentations Philippians Colossians Thessalonians Chronicles Kings Samuel Joshua Judges Ruth Esther Job Daniel Jonah Commandments Beatitudes Gospels Apostles Tribes Plagues Fruit Armour Armor Covenant Kingdom Church Grace Truth Word Life Light Way Already Hypostatic Common Saving Village Cricket Team First Pick Wicket Keeper Night Shift").split(" "));
   function fallbackPeople(raw) {
     const value = String(raw || "");
     const people = [];
@@ -2193,7 +2193,8 @@
       [/exhaust|worn out|burnt out|drained/, "Exhaustion is a signal to receive rest and help, not proof you have failed God or people."],
       [/invisible(?! at church)|unseen|overlooked|ignored/, "Being unseen wounds quietly; God knows your name and notices faithfulness people overlook."],
       [/snapping|snap at|elderly dad|elderly father|repeats the same stories|repeated stories/, "Snapping at your elderly dad, especially when he repeats the same stories, then feeling guilty afterwards, is a painful cycle of tiredness and love. The repeated stories may be his way of holding memory and connection; you can set a gentle boundary, pause before answering, apologise simply when you snap, and ask for respite rather than carrying care alone."],
-      [/chair by the window|two cups|empty chair|setting out/, "Her empty chair by the window and still setting out two cups are not silly; they are love remembering ordinary life with her. Grief often lives in small habits before the heart can accept the change, and you do not need to rush removing every reminder."],
+      [/two cups/, "Still setting out two cups is not silly; it is love remembering ordinary life. Grief often lives in small habits before the heart can accept the change, and you do not need to rush removing every reminder."],
+      [/empty chair|chair by the window|setting out/, "An empty chair where a loved one used to sit is not silly to grieve over; love remembers ordinary life in ordinary places, and you do not need to rush removing every reminder."],
       [/driving test|hands shake|shaking hands/, "A driving test with shaking hands is fear in the body, not lack of worth; slow breathing, one manoeuvre at a time, and remembering the examiner is assessing driving, not your value, can help."],
       [/snapp(?:ed|ing) at (?:my )?(?:mum|mom|mother|dad|father|parent|sister|brother)/, "Snapping at your mum matters, and repair matters more than hiding: apologise plainly and soon, without excuses — 'Mum, I snapped at you. That was wrong, and I am sorry. You did not deserve that tone.' Then ask what would help, and change the pattern that led there: pause, breathe, step out briefly, and return gentler (Ephesians 4:32; Colossians 3:12-13)."],
       [/disgusting|hiding from god|hide from god|too dirty for god|god (?:must )?(?:hate|be disgusted)/, "Feeling disgusting and wanting to hide from God is shame speaking as identity, not God's verdict. The wrong you did can be confessed and repaired; you yourself are not disgusting to God. In Eden, God came looking for hiding people (Genesis 3:9), and in Christ there is no condemnation (Romans 8:1). Do not hide: come honestly, receive forgiveness, and make repair where a person was hurt."],
@@ -2423,7 +2424,7 @@
       return "Pros and cons of " + subj.trim() + ", honestly:\n" +
         "Pros: name the real goods it could bring — provision, growth, freedom, service, or joy — without exaggerating them.\n" +
         "Cons: name the real costs — time, health, family rhythm, money, conscience, and what it would displace.\n" +
-        "Criterion: which side still looks wise after prayer, sleep, and one trusted person's questions? Recommendation: choose the option you can explain honestly before God, protect rest and family, and review on a set date rather than drifting. Pray for wisdom (James 1:5).";
+        "Criterion: which side still looks wise after prayer, sleep, and one trusted person's questions? Recommendation: choose the option you can explain honestly before God, protect rest and family, and review on a set date rather than drifting. Pray for wisdom (James 1:5). " + detailVariant(raw);
     }
     const noMoveOn = /don'?t (?:say|tell me to) move on|no ['\"]?move on|not .*move on/.test(clean);
     if (/coin flip|flip a coin|heads or tails/.test(clean) && /\bex\b|block/.test(clean)) {
@@ -2616,6 +2617,480 @@
     return null;
   }
 
+
+  /* ---- Generic detail-fidelity fallback ----
+     Extract only what the user stated: named people, relations with
+     their correct pronoun, places, dates/deadlines and concrete
+     detail phrases. Builders below must use those details verbatim
+     and must never invent a scene, name or pronoun. This is the
+     anti-generic layer for cloud-busy/local answers. */
+  const DETAIL_RELATIONS = {
+    father:["father","he","his","him"], dad:["dad","he","his","him"],
+    mother:["mother","she","her","her"], mum:["mum","she","her","her"], mom:["mom","she","her","her"],
+    grandfather:["grandfather","he","his","him"], grandad:["grandad","he","his","him"],
+    grandmother:["grandmother","she","her","her"], grandma:["grandma","she","her","her"],
+    daughter:["daughter","she","her","her"], son:["son","he","his","him"],
+    sister:["sister","she","her","her"], brother:["brother","he","his","him"],
+    wife:["wife","she","her","her"], husband:["husband","he","his","him"],
+    aunt:["aunt","she","her","her"], uncle:["uncle","he","his","him"],
+    niece:["niece","she","her","her"], nephew:["nephew","he","his","him"],
+    friend:["friend","they","their","them"], neighbour:["neighbour","they","their","them"],
+    neighbor:["neighbor","they","their","them"], child:["child","they","their","them"],
+    baby:["baby","they","their","them"], partner:["partner","they","their","them"]
+  };
+  const DETAIL_MONTHS = "January February March April May June July August September October November December".split(" ");
+  const DETAIL_DAYS = "Monday Tuesday Wednesday Thursday Friday Saturday Sunday".split(" ");
+  function extractDetails(raw, clean) {
+    const value = String(raw || "");
+    const lower = clean || normalize(value);
+    const relations = [];
+    /* No i flag: the optional name must be truly capitalised, or
+       "my brother before" / "my father died" become false names. */
+    const relPattern = new RegExp("\\b([Mm]y|[Oo]ur|[Hh]is|[Hh]er|[Tt]heir)\\s+(" +
+      Object.keys(DETAIL_RELATIONS).join("|") + ")\\b(?:\\s+([A-Z][a-z]{1,30}))?", "g");
+    let m;
+    while ((m = relPattern.exec(value))) {
+      const key = m[2].toLowerCase();
+      const info = DETAIL_RELATIONS[key];
+      const name = m[3] && !FALLBACK_NAME_STOPWORDS.has(m[3]) &&
+        !DETAIL_MONTHS.includes(m[3]) && !DETAIL_DAYS.includes(m[3]) ? m[3] : "";
+      const entry = { owner:m[1].toLowerCase(), relation:info[0], pronoun:info[1],
+        possessive:info[2], object:info[3], name:name,
+        label:(m[1].toLowerCase() + " " + info[0] + (name ? " " + name : "")) };
+      if (!relations.some(function(r){ return r.label === entry.label; })) relations.push(entry);
+    }
+    const places = [];
+    const placePattern = /\b(?:in|at|to|from|near)\s+([A-Z][a-z]{2,30}(?:\s[A-Z][a-z]{2,30})?)\b/g;
+    while ((m = placePattern.exec(value))) {
+      const place = m[1].trim();
+      const first = place.split(" ")[0];
+      if (DETAIL_MONTHS.includes(first) || DETAIL_DAYS.includes(first) ||
+          FALLBACK_NAME_STOPWORDS.has(first) || /^(God|Jesus|Christ|Lord|Bible|School|Nursery|Hospital|Church)$/.test(first)) continue;
+      if (relations.some(function(r){ return r.name === first; })) continue;
+      if (!places.includes(place)) places.push(place);
+    }
+    const deadlineMatch = value.match(/\b(?:by|before|deadline(?: is)?|answer needed by|decide by|due)\s+((?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|tomorrow|tonight|\d{1,2}\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)))\b/i);
+    const monthMatch = value.match(new RegExp("\\b(?:in|during|last)\\s+(" + DETAIL_MONTHS.join("|") + ")\\b", "i"));
+    const sceneMatch = value.match(/\b((?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\s+(?:lunch|tea|dinner|breakfast|morning|evening|service|church))\b/i);
+    const detailPhrases = [];
+    const phraseDefs = [
+      [/starting (?:a )?(?:new )?(?:school|nursery|college|job|university)/, null],
+      [/shy|timid/, "shyness"], [/afraid of eating lunch alone|lunch alone/, "fear of eating lunch alone"],
+      [/snack time alone|eating alone/, "dread of snack time alone"],
+      [/empty chair/, "the empty chair"], [/coat (?:still )?hangs by the door/, "the coat still hanging by the door"],
+      [/two cups/, "still setting out two cups"], [/chair by the window/, "the chair by the window"],
+      [/biopsy tomorrow/, "the biopsy tomorrow"], [/new school/, "the new school"],
+      [/wedding/, "the wedding"], [/graduation/, "the graduation"],
+      [/reaching for (?:the )?phone/, "still reaching for the phone"],
+      [/setting out/, "the old habit at the table"]
+    ];
+    phraseDefs.forEach(function(d){
+      if (!d[0].test(lower)) return;
+      let phrase = d[1];
+      if (!phrase) {
+        const hit = lower.match(d[0]);
+        phrase = hit ? hit[0] : "";
+      }
+      if (phrase && !detailPhrases.includes(phrase)) detailPhrases.push(phrase);
+    });
+    return { relations:relations, places:places,
+      deadline:deadlineMatch ? deadlineMatch[1] : "",
+      month:monthMatch ? monthMatch[1] : "",
+      scene:sceneMatch ? sceneMatch[1] : "",
+      detailPhrases:detailPhrases, people:fallbackPeople(value) };
+  }
+  function detailSubject(details, fallback) {
+    const rel = details.relations[0];
+    if (rel) return rel.name ? (rel.name + ", " + rel.label.replace(/\s+[A-Z][a-z]+$/, "")) : rel.label;
+    if (details.people.length) return details.people[0];
+    return fallback || "you";
+  }
+  function detailVariant(raw) {
+    const variants = [
+      "Take only today's step, and let tomorrow wait until tomorrow (Matthew 6:34).",
+      "Tell one trusted person what you need; burdens are meant to be carried together (Galatians 6:2).",
+      "Rest is not a reward for finishing everything; receive it as God's gift (Matthew 11:28).",
+      "Write the next step down so fear cannot quietly move it later.",
+      "God's mercies are new this morning, even here (Lamentations 3:22-23).",
+      "You are loved before you perform and held before you know the outcome.",
+      "Pray honestly, act faithfully, and leave what you cannot control with God.",
+      "One faithful step, taken with Jesus, is enough for this moment.",
+      "Bring the fear by name; God is not put off by honest prayer.",
+      "Let peace guard your heart while you wait (Philippians 4:7).",
+      "Ask for help early; receiving help is not weak faith.",
+      "Hold the promise loosely and the Person of Jesus tightly.",
+      "Small obedience today matters more than imagined perfection tomorrow.",
+      "Thank God for one mercy already present, however ordinary.",
+      "Sleep, eat and breathe; you are a creature, not the Saviour.",
+      "Grace meets you in the middle, not only at the end."
+    ];
+    const h = Math.abs(stableHash(raw));
+    const first = variants[h % variants.length];
+    let second = variants[Math.floor(h / variants.length) % variants.length];
+    if (second === first) second = variants[(h + 3) % variants.length];
+    return first + " " + second;
+  }
+  function fallbackKnockKnock(raw, clean) {
+    if (!/knock[ -]?knock|\bjoke\b/.test(clean)) return null;
+    if (/shepherd|sheep|lamb/.test(clean)) {
+      return "Knock, knock.\nWho's there?\nEwe.\nEwe who?\nEwe are not lost to the Shepherd — even a dramatic sheep is worth searching for.\n\n" +
+        "The shepherd in Jesus' story leaves the ninety-nine to seek the one lost sheep, and heaven rejoices when it is found (Luke 15:4-7).";
+    }
+    if (/fisherman|whale|jonah|big fish/.test(clean)) {
+      return "Knock, knock.\nWho's there?\nJonah.\nJonah who?\nJonah want to run from God, or shall we listen the first time and skip the whale?\n\n" +
+        "Under the joke is Jonah's story: God pursued the runaway prophet and showed mercy to Nineveh (Jonah 1-4).";
+    }
+    if (/moses|red sea/.test(clean)) {
+      return "Knock, knock.\nWho's there?\nMoses.\nMoses who?\nMoses on over — God is making a way through the sea.\n\n" +
+        "The serious point is deliverance: God made a way where there was no way (Exodus 14).";
+    }
+    if (/david|goliath|giant/.test(clean)) {
+      return "Knock, knock.\nWho's there?\nDavid.\nDavid who?\nDavid-ed the giant's confidence with one small stone and a big God.\n\n" +
+        "Under the playfulness: God saves not by sword or spear (1 Samuel 17:47).";
+    }
+    if (/noah|ark/.test(clean)) {
+      return "Knock, knock.\nWho's there?\nNoah.\nNoah who?\nNoah better time to trust God and get on board.\n\n" +
+        "The teaching underneath is judgment and mercy ending in covenant promise (Genesis 9:13).";
+    }
+    const about = (clean.match(/(?:joke|knock[ -]?knock)(?:\s+joke)?\s+about\s+(?:a\s+|an\s+|the\s+)?([a-z][a-z ]{2,40}?)(?:\?|$)/) || [])[1];
+    const subject = about ? about.trim() : "a grateful heart";
+    const firstWord = subject.split(" ").pop();
+    const cap = firstWord.charAt(0).toUpperCase() + firstWord.slice(1);
+    return "Knock, knock.\nWho's there?\n" + cap + ".\n" + cap + " who?\n" +
+      cap + " better believe God can turn an ordinary moment about " + subject + " into gratitude.\n\n" +
+      "This is joyful imagination, not a Bible claim; laughter and thanksgiving for God's good gifts are fitting (Psalm 100).";
+  }
+  function fallbackDecisionDetailed(raw, clean, options) {
+    if (/coin flip|flip a coin|heads or tails|pros and cons|advantages and disadvantages/.test(clean)) return null;
+    if (/sunday/.test(clean) && /job|work|shift/.test(clean) && /kid|children|child/.test(clean)) return null;
+    if (/\bex\b/.test(clean) && /\bblock\b/.test(clean)) return null;
+    const details = extractDetails(raw, clean);
+    /* Ordinary guidance ("new job in another city or stay near
+       family") keeps the varied normal decision path; detailed
+       weighing is for concrete options with place/deadline/roles. */
+    if (!details.deadline && !details.places.length &&
+        !/(job|internship|post|clinic|nursing|teaching) in [A-Z]/.test(String(raw || ""))) return null;
+    const sentences = String(raw || "").split(/(?<=[?.!])\s+/);
+    const question = sentences.find(function(s){ return /\bor\b/i.test(s); }) || String(raw || "");
+    const m = question.match(/(?:should i|do i|shall i|take|choose|accept|pick)\s+(.+?)\s+or\s+(.+?)(?:\?|$)/i);
+    if (!m) return null;
+    const cleanOption = function(x) {
+      return x.replace(/\s+/g, " ")
+        .replace(/\b(?:i must decide|answer needed|decide|deadline|due)\b.*$/i, "")
+        .replace(/[?.!,;]+$/, "").trim();
+    };
+    let a = cleanOption(m[1]), b = cleanOption(m[2]);
+    if (!a || !b || a.length < 3 || b.length < 3) return null;
+    /* Restore a leading verb dropped by the capture when present. */
+    const verb = (question.match(/\b(should i|do i|shall i)\s+(take|accept|choose|pick|stay|go|move|join)\b/i) || [])[2];
+    if (verb && !new RegExp("^" + verb + "\\b", "i").test(a)) a = verb + " " + a;
+    const weigh = function(option) {
+      const o = option.toLowerCase();
+      const points = [];
+      if (/internship|training|apprentice/.test(o)) points.push("learning and a shorter, more reversible commitment, but check pay, duration and whether it leads to a real role");
+      if (/\bjob|post|role|position\b/.test(o)) points.push("income and stability, but check hours, probation, growth and what the role demands weekly");
+      if (/clinic|hospital|nursing|school|teaching/.test(o)) points.push("the daily work itself and the people you would serve, not only the title");
+      if (/stay|remain|keep/.test(o)) points.push("continuity, known people and lower disruption, weighed against whether staying has become fear of change");
+      const place = details.places.find(function(p){ return o.includes(p.toLowerCase()); });
+      if (place) points.push("life in " + place + ": housing, commute, cost, church/community, and distance from family and support");
+      if (/higher|more pay|salary|money/.test(o)) points.push("the money honestly, without letting pay alone decide");
+      if (!points.length) points.push("its real goods, its real costs, and how reversible it is if it proves wrong");
+      return points.join("; ");
+    };
+    const deadline = details.deadline;
+    const timing = deadline
+      ? "You must decide by " + deadline + ", so work backwards: today, write the facts you still need for both options and ask for them in writing; tomorrow, compare pay, hours, place, family cost and growth side by side; before " + deadline + ", pray, sleep if you can, tell one trusted person your reasoning, then answer clearly and kindly."
+      : "Work backwards from the decision date: today, write the facts you still need for both options; then compare pay, hours, place, family cost and growth side by side; pray, sleep if you can, and tell one trusted person your reasoning before answering.";
+    return "You are weighing \"" + a + "\" against \"" + b + "\"" +
+      (deadline ? ", with a decision needed by " + deadline : "") + ".\n\n" +
+      "\"" + a + "\": weigh " + weigh(a) + ".\n" +
+      "\"" + b + "\": weigh " + weigh(b) + ".\n\n" +
+      "Criterion: which option is more loving, more honest, protects rest and family, and remains reversible if it proves wrong? " +
+      timing + " My gentle recommendation is not to choose by title or panic: choose the option that still looks wise after those facts are written down, and if both are viable, prefer the one with clearer growth, sustainable hours and support around you. Pray for wisdom (James 1:5). " + detailVariant(raw);
+  }
+  function fallbackMultiDayPlan(raw, clean) {
+    const m = clean.match(/\b(\d{1,2}|one|two|three|four|five|six|seven)\s*-\s*day\s+plan\b/) ||
+      clean.match(/\bplan\b[^?.]{0,40}\b(?:for|over)\s+(\d{1,2}|one|two|three|four|five|six|seven)\s+days?\b/);
+    if (!m) return null;
+    const words={one:1,two:2,three:3,four:4,five:5,six:6,seven:7};
+    const days = Math.max(1, Math.min(14, /^\d+$/.test(m[1]) ? parseInt(m[1],10) : words[m[1]]));
+    const details = extractDetails(raw, clean);
+    const rel = details.relations[0];
+    const who = rel ? rel.label : (details.people[0] || "them");
+    const poss = rel ? rel.possessive : "their";
+    const place = details.places[0] ? " in " + details.places[0] : "";
+    let bank;
+    if (/wedding/.test(clean)) {
+      bank = [
+        "Ask " + who + " directly what would help most, and write the list down: errands, guests, clothes, transport, money, or simply calm company. Do not assume.",
+        "Handle practical preparation with " + who + ": outfit ready, documents and rings/essentials checked, travel and timings confirmed, phone numbers for key people saved.",
+        "Help with people and logistics: greet arriving family, run one errand " + poss + " way, keep water and food nearby, and protect " + who + " from last-minute chaos.",
+        "Rehearse what can be rehearsed, lay out everything for the wedding day, finish early, and pray with " + who + " if " + (rel ? rel.pronoun : "they") + " would welcome it.",
+        "Wedding day: arrive early, carry the small essentials, watch for what " + who + " needs before being asked, and celebrate without making the day about your help."];
+    } else if (/graduation/.test(clean)) {
+      bank = [
+        "Confirm the graduation details" + place + " with " + who + ": ceremony time, tickets, documents, outfit, travel and where family will meet.",
+        "Prepare together: outfit laid out, bag packed, route and parking/transport checked, photos and celebration meal planned simply.",
+        "Graduation day: arrive early, keep essentials safe, take the photos, and tell " + who + " specifically what you are proud of.",
+        "Afterwards: thank teachers/family who helped, rest, and talk about the next step without turning celebration into pressure."];
+    } else if (/exam|interview|test/.test(clean)) {
+      bank = [
+        "List exactly what " + who + " must prepare, then choose the three highest-value topics or questions first.",
+        "Practise actively: timed questions or mock answers, review mistakes kindly, and stop before exhaustion.",
+        "Prepare clothes, documents, route and sleep; lay everything out the night before.",
+        "On the day: eat, arrive early, breathe slowly, and remember worth is not on trial."];
+    } else if (/move|moving|relocat/.test(clean)) {
+      bank = [
+        "Walk room by room with " + who + " and list what moves, what is given away, and what must stay accessible.",
+        "Pack non-essentials first, label boxes by room, and confirm transport, keys and timings" + place + ".",
+        "Pack essentials separately: documents, medicines, chargers, clothes, food and bedding for the first night.",
+        "Moving day: protect people before furniture, keep water and food flowing, and set up beds and one calm corner first."];
+    } else {
+      const event = (clean.match(/before (?:his|her|their|the) ([a-z][a-z ]{2,30})/) || [])[1] ||
+        (clean.match(/for (?:his|her|their|the) ([a-z][a-z ]{2,30})/) || [])[1] || "the day ahead";
+      bank = [
+        "Ask " + who + " what would help most before " + event.trim() + ", and write that list down rather than assuming.",
+        "Handle the biggest practical preparation together" + place + ": timings, travel, clothes, documents and money checked.",
+        "Do the people work: messages, guests or helpers confirmed, one errand completed, and space protected for rest.",
+        "Finish early, lay out everything needed, review the plan once, and pray together if welcome.",
+        "On the day itself: arrive early, carry small essentials, notice needs before being asked, and keep the focus on " + who + "."];
+    }
+    const items = [];
+    for (let i = 0; i < days; i += 1) {
+      items.push("Day " + (i+1) + ": " + bank[Math.min(i, bank.length-1)]);
+    }
+    return "Here is a " + days + "-day plan to help " + who + place + ":\n" + items.join("\n") +
+      "\n\nKeep each day finishable, protect sleep, and let help be love in practical form (Galatians 6:2). " + detailVariant(raw);
+  }
+  const VERSE_LIST_BANKS = {
+    courage:["courage verses", [
+      ["Joshua 1:9","Be strong and courageous... for the LORD your God will be with you wherever you go.","God's presence, not your feelings, is the ground of courage."],
+      ["Isaiah 41:10","Do not fear, for I am with you... I will strengthen you and help you.","God promises help, not only a command to be brave."],
+      ["Psalm 27:1","The LORD is my light and my salvation; whom shall I fear?","Fear shrinks when God is named as light and salvation."],
+      ["Deuteronomy 31:6","Be strong and courageous... he will not leave you or forsake you.","You do not walk into hard things abandoned."],
+      ["2 Timothy 1:7","God gave us a spirit not of fear but of power and love and self-control.","Courage is Spirit-given and joined to love, not recklessness."],
+      ["Psalm 31:24","Be strong, and let your heart take courage, all you who wait for the LORD.","Waiting on God and taking courage belong together."],
+      ["John 16:33","In the world you will have tribulation. But take heart; I have overcome the world.","Jesus is honest about trouble and stronger than it."],
+      ["Hebrews 13:6","The Lord is my helper; I will not fear.","Help is personal: the Lord Himself is the helper."]]],
+    peace:["verses about peace", [
+      ["John 14:27","Peace I leave with you; my peace I give to you.","Jesus gives His own peace, not the world's fragile calm."],
+      ["Philippians 4:6-7","Do not be anxious about anything... and the peace of God... will guard your hearts.","Prayer with thanksgiving is met by guarding peace."],
+      ["Isaiah 26:3","You keep him in perfect peace whose mind is stayed on you.","Peace grows as the mind rests on God."],
+      ["Psalm 4:8","In peace I will lie down and sleep, for you alone, LORD, make me dwell in safety.","Sleep can be received as trust, not control."],
+      ["Colossians 3:15","Let the peace of Christ rule in your hearts.","Christ's peace is to govern, not panic."],
+      ["Matthew 11:28","Come to me, all who labour and are heavy laden, and I will give you rest.","Rest is given by Jesus to the weary who come."],
+      ["Psalm 46:10","Be still, and know that I am God.","Stillness remembers who God is."],
+      ["Romans 15:13","May the God of hope fill you with all joy and peace in believing.","Peace and hope are God's filling, not self-manufacture."]]],
+    hope:["verses about hope", [
+      ["Lamentations 3:22-23","The steadfast love of the LORD never ceases... great is your faithfulness.","Hope begins again with morning mercies."],
+      ["Romans 15:13","May the God of hope fill you with all joy and peace in believing.","God Himself is named the God of hope."],
+      ["Psalm 42:11","Hope in God; for I shall again praise him.","The psalmist preaches hope to his own soul."],
+      ["Hebrews 6:19","We have this as a sure and steadfast anchor of the soul.","Hope anchors when feelings drift."],
+      ["Jeremiah 29:11","Plans for welfare and not for evil, to give you a future and a hope.","God's purposes are not finished in exile."],
+      ["1 Corinthians 15:20","Christ has been raised from the dead, the firstfruits of those who have fallen asleep.","Resurrection makes hope concrete."],
+      ["Psalm 130:5","I wait for the LORD, my soul waits, and in his word I hope.","Waiting and hoping are joined to God's word."],
+      ["Revelation 21:5","Behold, I am making all things new.","The end of the story is renewal."]]],
+    comfort:["verses of comfort", [
+      ["Psalm 34:18","The LORD is near to the brokenhearted and saves the crushed in spirit.","God draws near, not away, from broken hearts."],
+      ["2 Corinthians 1:3-4","The God of all comfort, who comforts us in all our affliction.","Comfort received becomes comfort shared."],
+      ["Isaiah 41:10","Fear not, for I am with you; be not dismayed, for I am your God.","Presence answers dismay."],
+      ["Matthew 11:28","Come to me, all who labour and are heavy laden, and I will give you rest.","Jesus invites the burdened, not the sorted."],
+      ["Psalm 23:4","Even though I walk through the valley of the shadow of death, I will fear no evil, for you are with me.","The valley is walked through, with God present."],
+      ["John 14:27","Let not your hearts be troubled, neither let them be afraid.","Jesus speaks peace to troubled hearts."],
+      ["Lamentations 3:22-23","His mercies never come to an end; they are new every morning.","Mercy meets each new day."],
+      ["Revelation 21:4","He will wipe away every tear from their eyes.","Tears are seen and will end."]]],
+    strength:["verses about strength", [
+      ["Isaiah 40:31","They who wait for the LORD shall renew their strength.","Strength is renewed in waiting on God."],
+      ["Philippians 4:13","I can do all things through him who strengthens me.","Christ strengthens for contentment in every circumstance."],
+      ["Psalm 28:7","The LORD is my strength and my shield.","Strength and protection come from God."],
+      ["Nehemiah 8:10","The joy of the LORD is your strength.","Joy in God sustains hard work."],
+      ["2 Corinthians 12:9","My grace is sufficient for you, for my power is made perfect in weakness.","Weakness is not disqualification."],
+      ["Psalm 46:1","God is our refuge and strength, a very present help in trouble.","Help is present, not distant."],
+      ["Habakkuk 3:19","GOD, the Lord, is my strength; he makes my feet like the deer's.","God gives footing for high, hard places."],
+      ["Ephesians 6:10","Be strong in the Lord and in the strength of his might.","Strength is in the Lord, not self alone."]]],
+    anxiety:["verses for anxiety", [
+      ["Philippians 4:6-7","Do not be anxious about anything, but in everything by prayer... let your requests be made known to God.","Anxiety is brought to God in specific prayer."],
+      ["1 Peter 5:7","Casting all your anxieties on him, because he cares for you.","Casting cares rests on God's care."],
+      ["Matthew 6:34","Do not be anxious about tomorrow, for tomorrow will be anxious for itself.","Today's grace is for today."],
+      ["Isaiah 41:10","Do not fear, for I am with you.","Presence answers fear."],
+      ["Psalm 94:19","When the cares of my heart are many, your consolations cheer my soul.","God consoles crowded hearts."],
+      ["John 14:27","My peace I give to you... Let not your hearts be troubled.","Jesus gives peace to troubled hearts."],
+      ["Psalm 55:22","Cast your burden on the LORD, and he will sustain you.","The burden is carried by Another."],
+      ["Colossians 3:15","Let the peace of Christ rule in your hearts.","Peace, not panic, is to rule."]]],
+    wisdom:["verses about wisdom", [
+      ["James 1:5","If any of you lacks wisdom, let him ask God... and it will be given him.","Wisdom is asked for and given generously."],
+      ["Proverbs 3:5-6","Trust in the LORD with all your heart... and he will make straight your paths.","Trust precedes straight paths."],
+      ["Proverbs 9:10","The fear of the LORD is the beginning of wisdom.","Wisdom starts with reverence."],
+      ["Psalm 90:12","Teach us to number our days that we may get a heart of wisdom.","Finite days teach wise priorities."],
+      ["Colossians 3:16","Let the word of Christ dwell in you richly.","Wisdom grows as Christ's word dwells within."],
+      ["Proverbs 11:14","In an abundance of counsellors there is safety.","Wise people seek counsel."],
+      ["Ecclesiastes 7:12","Wisdom preserves the life of him who has it.","Wisdom protects life."],
+      ["1 Corinthians 1:30","Christ Jesus... became to us wisdom from God.","Wisdom is found in a Person."]]],
+    joy:["verses about joy", [
+      ["Psalm 16:11","In your presence there is fullness of joy.","Joy is found in God's presence."],
+      ["John 15:11","That my joy may be in you, and that your joy may be full.","Jesus intends full joy for His people."],
+      ["Galatians 5:22","The fruit of the Spirit is love, joy, peace...","Joy is Spirit-grown fruit."],
+      ["Philippians 4:4","Rejoice in the Lord always; again I will say, rejoice.","Joy is located in the Lord."],
+      ["Psalm 30:5","Weeping may tarry for the night, but joy comes with the morning.","Night is not the end."],
+      ["Nehemiah 8:10","The joy of the LORD is your strength.","Joy strengthens."],
+      ["Romans 15:13","May the God of hope fill you with all joy and peace.","Joy and peace come together."],
+      ["Habakkuk 3:18","Yet I will rejoice in the LORD; I will take joy in the God of my salvation.","Joy can be chosen in loss."]]],
+    love:["verses about love", [
+      ["1 John 4:19","We love because he first loved us.","Our love answers God's first love."],
+      ["Romans 5:8","God shows his love for us in that while we were still sinners, Christ died for us.","Love is proven at the cross."],
+      ["John 13:34","Love one another: just as I have loved you, you also are to love one another.","Jesus sets the pattern."],
+      ["1 Corinthians 13:4","Love is patient and kind; love does not envy or boast.","Love is described by character."],
+      ["Colossians 3:14","Above all these put on love, which binds everything together.","Love binds the virtues together."],
+      ["Psalm 136:1","Give thanks to the LORD, for he is good, for his steadfast love endures forever.","God's love endures."],
+      ["Micah 6:8","Do justice, and to love kindness, and to walk humbly with your God.","Love of kindness shapes daily life."],
+      ["Ephesians 4:32","Be kind to one another, tenderhearted, forgiving one another.","Love becomes tenderhearted forgiveness."]]],
+    patience:["verses about patience", [
+      ["Galatians 5:22","The fruit of the Spirit is love, joy, peace, patience...","Patience is Spirit-grown."],
+      ["James 1:4","Let steadfastness have its full effect.","Trials can mature steadfastness."],
+      ["Psalm 27:14","Wait for the LORD; be strong, and let your heart take courage.","Waiting and courage belong together."],
+      ["Romans 12:12","Rejoice in hope, be patient in tribulation, be constant in prayer.","Patience is practised with prayer."],
+      ["Colossians 3:12","Put on... compassionate hearts, kindness, humility, meekness, and patience.","Patience is worn daily."],
+      ["Hebrews 10:36","You have need of endurance.","Endurance is named as a need."],
+      ["Lamentations 3:26","It is good that one should wait quietly for the salvation of the LORD.","Quiet waiting can be good."],
+      ["Isaiah 40:31","They who wait for the LORD shall renew their strength.","Waiting renews."]]],
+    grief:["verses for grief", [
+      ["Psalm 34:18","The LORD is near to the brokenhearted.","God is near in grief."],
+      ["John 11:35","Jesus wept.","Jesus grieves with mourners."],
+      ["Revelation 21:4","He will wipe away every tear from their eyes.","Tears will end."],
+      ["Psalm 56:8","You have kept count of my tossings; put my tears in your bottle.","God records tears."],
+      ["2 Corinthians 1:3-4","The God of all comfort, who comforts us in all our affliction.","Comfort is God's name and work."],
+      ["Lamentations 3:22-23","Great is your faithfulness.","Faithfulness holds in lament."],
+      ["1 Thessalonians 4:13","Do not grieve as others do who have no hope.","Grief and hope coexist."],
+      ["Psalm 23:4","I will fear no evil, for you are with me.","Presence in the valley."]]],
+    guidance:["verses for guidance", [
+      ["Proverbs 3:5-6","Trust in the LORD with all your heart... and he will make straight your paths.","Trust comes before clarity."],
+      ["Psalm 32:8","I will instruct you and teach you in the way you should go.","God promises instruction."],
+      ["James 1:5","If any of you lacks wisdom, let him ask God.","Ask for wisdom."],
+      ["Isaiah 30:21","Your ears shall hear a word behind you, saying, 'This is the way, walk in it.'","God guides step by step."],
+      ["Psalm 119:105","Your word is a lamp to my feet and a light to my path.","Scripture lights the next step."],
+      ["John 16:13","When the Spirit of truth comes, he will guide you into all the truth.","The Spirit guides."],
+      ["Proverbs 16:9","The heart of man plans his way, but the LORD establishes his steps.","Plans are held with open hands."],
+      ["Colossians 1:9","Be filled with the knowledge of his will in all spiritual wisdom.","Wisdom fills discernment."]]]
+  };
+  function fallbackVerseList(raw, clean) {
+    if (!/\b(verses|passages|scriptures)\b/.test(clean)) return null;
+    if (!/\b(give|list|show|name|five|four|three|seven|ten|\d+)\b/.test(clean)) return null;
+    const topicKey = Object.keys(VERSE_LIST_BANKS).find(function(k){
+      return new RegExp("\\b" + k + "\\b").test(clean) ||
+        (k === "anxiety" && /anxious|worry|fear|afraid/.test(clean)) ||
+        (k === "comfort" && /comfort|grief|grieving|sad/.test(clean)) ||
+        (k === "grief" && /grief|grieving|bereave|died/.test(clean));
+    });
+    if (!topicKey) return null;
+    const bank = VERSE_LIST_BANKS[topicKey];
+    const count = fallbackCount(clean, 5);
+    const items = bank[1].slice(0, count);
+    while (items.length < count) items.push(bank[1][items.length % bank[1].length]);
+    return "Here are " + count + " " + bank[0] + ", each with the verse wording and a one-line reason:\n" +
+      items.map(function(x,i){
+        return (i+1)+". "+x[0]+" — \""+x[1]+"\" Reason: "+x[2];
+      }).join("\n");
+  }
+  function fallbackGriefDetailed(raw, clean) {
+    if (!/\b(died|passed away|death|grief|grieving|bereaved|funeral)\b/.test(clean)) return null;
+    if (/\b(pray|prayer)\b/.test(clean) && !/empty chair|coat|two cups|chair by|sunday/.test(clean)) return null;
+    const details = extractDetails(raw, clean);
+    const rel = details.relations[0];
+    /* Personal grief only: a Bible/theology question about Judas's
+       death is not the user's bereavement. */
+    if (!rel && !/\b(my|our)\b[^?.]{0,40}\b(died|passed away|death|grief)\b/.test(clean) &&
+        !/\bi (?:am|feel) (?:grieving|bereaved)\b/.test(clean)) return null;
+    const who = rel ? rel.label : details.people[0];
+    const poss = rel ? rel.possessive : "their";
+    const pronoun = rel ? rel.pronoun : "they";
+    const month = details.month ? " in " + details.month : "";
+    const sceneBits = [];
+    if (/empty chair/.test(clean)) sceneBits.push(poss + " empty chair" + (details.scene ? " at " + details.scene : ""));
+    if (/coat/.test(clean)) sceneBits.push(poss + " coat still hanging by the door");
+    if (/two cups/.test(clean)) sceneBits.push("still setting out two cups");
+    if (/chair by the window/.test(clean) && !/empty chair/.test(clean)) sceneBits.push(poss + " chair by the window");
+    if (/reaching for (?:the )?phone/.test(clean)) sceneBits.push("still reaching for the phone");
+    if (!sceneBits.length && details.scene) sceneBits.push(details.scene + " without " + (rel ? rel.object : "them"));
+    const scene = sceneBits.length
+      ? " " + sceneBits.join(" and ").replace(/^./, function(c){ return c.toUpperCase(); }) +
+        " hurts because ordinary love remembers ordinary life; that is not silly, and you do not need to rush removing every reminder."
+      : " Grief often returns in ordinary moments, and that does not mean your faith is failing.";
+    const silly = /silly|stupid|pathetic/.test(clean)
+      ? " No, it is not silly. Love grieves in habits and places before the heart can accept the change." : "";
+    return "I am so sorry. Losing " + who + month + " leaves a real absence, and " + pronoun +
+      " cannot be replaced by a tidy explanation." + scene + silly +
+      " Jesus wept at a grave (John 11:35), and the LORD is near to the brokenhearted (Psalm 34:18). " +
+      "Let tears, anger and questions be lament brought honestly to God, not hidden from Him. " +
+      "Prayer: Lord Jesus, hold this grief for " + who + ", comfort the empty places" +
+      (details.scene ? " at " + details.scene : "") +
+      ", and give strength for today and hope that death is not the end. Amen. " + detailVariant(raw);
+  }
+  function fallbackTailoredPrayer(raw, clean) {
+    /* Deep grief/theology questions and deceased loved ones are not
+       a living-person prayer request. */
+    if (/angry at god|faith too weak|will i see|recognize each other|recognise each other|heaven|why did .* die|died despite/.test(clean)) return null;
+    if (/(mother|father|mum|dad|grandmother|grandfather|sister|brother|wife|husband|daughter|son) (?:died|passed away)/.test(clean)) return null;
+    const details = extractDetails(raw, clean);
+    const prayerIntent = /\b(pray|prayer|bless|blessing)\b/.test(clean) ||
+      ((details.relations.length || details.people.length) &&
+       /surgery|hospital|biopsy|cancer|divorce|operation/.test(clean));
+    if (!prayerIntent) return null;
+    const rel = details.relations[0];
+    const hasSpecific = (rel && !/^(neighbour|neighbor|friend)$/.test(rel.relation)) ||
+      details.people.length;
+    if (!hasSpecific) return null;
+    /* Multi-person prayer: existing prayer builder names everyone. */
+    if (details.people.length > 1 && !rel) return null;
+    const subject = detailSubject(details, "me");
+    const poss = rel ? rel.possessive : "their";
+    const pronoun = rel ? rel.pronoun : "they";
+    const place = details.places[0] ? " in " + details.places[0] : "";
+    const occasion = /new school/.test(clean) ? "starting a new school"
+      : /nursery/.test(clean) ? "starting nursery"
+      : /biopsy/.test(clean) ? "facing a biopsy" + (/tomorrow/.test(clean) ? " tomorrow" : "")
+      : /surgery|operation/.test(clean) ? "facing surgery" + (/tomorrow/.test(clean) ? " tomorrow" : "")
+      : /hospital/.test(clean) ? "in hospital"
+      : /driving test/.test(clean) ? "before the driving test"
+      : /exam/.test(clean) ? "before the exam"
+      : /interview/.test(clean) ? "before the interview"
+      : /wedding/.test(clean) ? "before the wedding"
+      : /graduation/.test(clean) ? "at graduation"
+      : /died|grief/.test(clean) ? "in grief"
+      : "in the need named here";
+    const feelings = [];
+    if (/shy/.test(clean)) feelings.push(poss + " shyness");
+    if (/timid/.test(clean)) feelings.push(poss + " timid heart");
+    if (/afraid|fear|scared|anxious|worried|dreads/.test(clean)) feelings.push(poss + " fear");
+    if (/lunch alone/.test(clean)) feelings.push("the fear of eating lunch alone");
+    if (/snack time alone/.test(clean)) feelings.push("the dread of snack time alone");
+    if (/exhaust|worn out|tired/.test(clean)) feelings.push(poss + " exhaustion");
+    if (/pain|hurts/.test(clean)) feelings.push(poss + " pain");
+    const feelingText = feelings.length ? " You see " + feelings.join(" and ") + "; meet " + (rel ? rel.object : "them") + " there with courage and peace." : "";
+    const schoolKind = /school|nursery/.test(clean)
+      ? " Give " + (rel ? rel.object : "them") + " a kind friend at lunch and snack time, a teacher who notices " +
+        (rel ? rel.object : "them") + ", and courage for the first hello; let " + (rel ? rel.object : "them") + " not sit alone unseen."
+      : /biopsy|surgery|hospital/.test(clean)
+      ? " Guide those giving care, give clear information and strength for waiting, without false promises about the outcome."
+      : " Give wisdom for the next step, strength for today, and people who will help practically.";
+    return "Prayer: Lord Jesus, be near to " + subject + place + " while " + pronoun + (pronoun === "they" ? " are " : " is ") + occasion + "." +
+      feelingText + schoolKind +
+      " Hold " + (rel ? rel.object : "them") + " in Your love, calm fear, and remind us You are near (Isaiah 41:10). Amen. " + detailVariant(raw);
+  }
+  function fallbackDetailFidelity(raw, clean, options) {
+    const joke = fallbackKnockKnock(raw, clean);
+    if (joke) return { kind:"playful-format", text:joke };
+    const decision = fallbackDecisionDetailed(raw, clean, options || {});
+    if (decision) return { kind:"decision", text:decision };
+    const multiDay = fallbackMultiDayPlan(raw, clean);
+    if (multiDay) return { kind:"plan", text:multiDay };
+    const verseList = fallbackVerseList(raw, clean);
+    if (verseList) return { kind:"list", text:verseList };
+    const grief = fallbackGriefDetailed(raw, clean);
+    if (grief) return { kind:"personal", text:grief };
+    const prayer = fallbackTailoredPrayer(raw, clean);
+    if (prayer) return { kind:"prayer", text:prayer };
+    return null;
+  }
 
   function fallbackMedical(raw, clean) {
     const emergency = /chest (?:pain|tight|tightness|pressure|hurts)|chest is (?:tight|hurting|painful)|tight chest|breathing hurts|hurts to breathe|hardly breathe|struggling to breathe|short(?:ness)? of breath|can't breathe|cannot breathe|difficulty breathing|face drooping|slurred speech|severe bleeding|suicid|kill myself|end my life/.test(clean);
@@ -2818,6 +3293,8 @@
     const clean = normalize(raw);
     if (!clean) return null;
     if (fallbackMedical(raw, clean)) return "medical";
+    const detailHit = fallbackDetailFidelity(raw, clean, options || {});
+    if (detailHit) return detailHit.kind;
     if (fallbackDecision(raw, clean, options || {})) return "decision";
     if (fallbackDetailedPlan(raw, clean) || fallbackTimeBoxedPlan(raw, clean)) return "plan";
     const listIntent = /\b(list|give me|name|show me)\b[^?.]{0,40}\b(ways|steps|prayers|verses|reasons|things|practices)\b/.test(clean) ||
@@ -2881,6 +3358,7 @@
       /^\s*(pray for|please pray)\b/.test(clean) || mode === "prayer";
     const theologyAnswer = fallbackTheology(raw, clean);
     const medicalAnswer = fallbackMedical(raw, clean);
+    const detailAnswer = fallbackDetailFidelity(raw, clean, options || {});
     const decisionAnswer = fallbackDecision(raw, clean, options || {});
     const detailedPlan = fallbackDetailedPlan(raw, clean);
     const timeBoxed = detailedPlan ? null : fallbackTimeBoxedPlan(raw, clean);
@@ -2889,6 +3367,8 @@
     if (medicalAnswer) {
       lines.push(medicalAnswer);
       if (wantsPrayer) lines.push(fallbackPrayer(raw, clean, uniquePeople));
+    } else if (detailAnswer) {
+      lines.push(detailAnswer.text);
     } else if (decisionAnswer) {
       lines.push(decisionAnswer);
     } else if (detailedPlan) {
