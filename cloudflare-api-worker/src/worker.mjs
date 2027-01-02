@@ -270,7 +270,7 @@ function planResponse(message, mode, history) {
     if (stepForEach && priorConcerns.length) concerns = priorConcerns;
   }
   if (stepForEach && priorConcerns.length && !requestedCount) requestedCount = priorConcerns.length;
-  const needsConcreteStep = intent !== "prayer_request" && (concerns.length >= 2 ||
+  let needsConcreteStep = intent !== "prayer_request" && (concerns.length >= 2 ||
     (intent === "guidance" || intent === "personal_support") &&
     /\b(what should i do|help me|this week|today|tomorrow|next step|how do i|how can i)\b/.test(clean));
   const listWords = requestedCount ? Math.min(560, 80 + requestedCount * 20) : 260;
@@ -324,6 +324,13 @@ function planResponse(message, mode, history) {
     /\b(?:don'?t|do not|no|never|not)\b[^?.]{0,60}\b(?:another angel|everything happens|better place|stay strong|time heals)\b/.test(clean);
   const griefWhy = griefDepth &&
     /\b(?:why|where were you|where was god|allow|didn'?t save|did not save|not save|unanswered)\b/.test(clean);
+  /* Grief/lament is not practical guidance: multi-concern grief alone
+     must not force a "concrete step for today" (that previously only
+     passed via a stray time word). Keep the step only when the user
+     explicitly asks what to do. */
+  if (griefDepth && !/\b(what should i do|how do i|how can i|help me|next step)\b/.test(clean)) {
+    needsConcreteStep = false;
+  }
   const prayerComplex = wantsPrayer && !namedTraditionalPrayer &&
     (people.length >= 2 || relations.length >= 2 || concerns.length >= 2 || clean.split(" ").length >= 28);
   const theologyPassage = namedRefs.length > 0 && namedTerms.length > 0;
@@ -2438,8 +2445,12 @@ function validateReplyQuality(message, reply, plan, grounding, finishReason) {
       }
     }
   }
+  /* A concrete step needs an action, not just a time word: "He hears
+     you today. Rest in His peace" is comfort only, so today/tomorrow/
+     this week (and bare "next step", noun "list", "ask God") must not
+     count as a step on their own. */
   if (effectivePlan.needsConcreteStep && !effectivePlan.wantsList &&
-      !/\b(today|tomorrow|this week|first step|next step|write|list|call|talk to|ask|set aside|sit down|make a|take one|start by|begin by)\b/i.test(text)) {
+      !/\b(?:write|call|text|message|email|visit|meet|talk to|speak to|ask (?:your|a|an|the|for|him|her|them|someone)|set aside|sit down|schedule|book|put|read|send|check|note down|jot down|list (?:down|out|every|all|your)|make an? (?:list|plan|call|appointment|budget|note)|take one (?:step|small)|(?:first|next) step is to|start by|begin by)\b/i.test(text)) {
     problems.push("Personal guidance needs a concrete next step for today/this week (specific action), not only comfort or a counter-question.");
   }
   return Array.from(new Set(problems));
