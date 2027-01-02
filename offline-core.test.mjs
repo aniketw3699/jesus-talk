@@ -584,5 +584,40 @@ console.log("grammar: plural detail subjects OK");
   console.log("intent-first fallback dispatch OK");
 }
 
+
+// Playful exact format / shame / time-boxed / decision (live audit)
+{
+  const scene = engine.buildQualityFallback(
+    "Imagine the disciples' group chat at the feeding of the five thousand. Give me exactly four messages, keep it playful.", "conversation");
+  assert.strictEqual((scene.reply.match(/^\d+\./gm)||[]).length, 4, "exactly four messages: "+scene.reply);
+  assert(/Philip|Andrew|Peter|Thomas/.test(scene.reply) && /loaves|fish|baskets/i.test(scene.reply), "scene speakers/content");
+  assert(/miracle/i.test(scene.reply), "miracle point named");
+  assert(!/does not claim that preference/.test(scene.reply), "no generic playful template");
+  const scene2 = engine.buildQualityFallback("Write three texts from the disciples in the storm on the boat.", "conversation");
+  assert.strictEqual((scene2.reply.match(/^\d+\./gm)||[]).length, 3, "unseen variant three texts: "+scene2.reply);
+  const scene3 = engine.buildQualityFallback("Give me five lines of group chat on Easter morning at the empty tomb.", "conversation");
+  assert.strictEqual((scene3.reply.match(/^\d+\./gm)||[]).length, 5, "five lines resurrection");
+
+  const shamePlan = engine.buildQualityFallback(
+    "I feel so much shame about job applications and silence from employers. Give me a realistic two-hour plan for tonight.", "comfort");
+  assert(/shame is not guilt/i.test(shamePlan.reply) && /no condemnation/i.test(shamePlan.reply), "shame distinguished: "+shamePlan.reply);
+  assert(!/confess (?:your|this) shame|confess what is truly yours/i.test(shamePlan.reply), "shame not confession-framed");
+  assert(/Minutes 0-/.test(shamePlan.reply) && /Minutes \d+-120/.test(shamePlan.reply), "timeline sums to 120: "+shamePlan.reply);
+  assert(/Say this to yourself/.test(shamePlan.reply) && /"[^"]{20,}"/.test(shamePlan.reply), "self-talk script quoted");
+  assert(/application/i.test(shamePlan.reply), "job-specific plan");
+  const studyPlan = engine.buildQualityFallback("I am embarrassed about falling behind. Make a 90 minute plan to study tonight.", "comfort");
+  assert(/90-minute plan/.test(studyPlan.reply) && /Minutes \d+-90/.test(studyPlan.reply), "90 min variant: "+studyPlan.reply);
+
+  const decision = engine.buildQualityFallback(
+    "Should I write the note or leave the chair at Sunday lunch? Don't say move on.",
+    "comfort", {history:[{role:"user",content:"My grandfather died last month and his empty chair is at Sunday lunch."}]});
+  assert(/criterion/i.test(decision.reply), "decision criterion: "+decision.reply);
+  assert(/recommendation/i.test(decision.reply) && /write the note first/i.test(decision.reply), "gentle recommendation");
+  assert(!/\bmove on\b(?![^.]*will not)/i.test(decision.reply.replace(/I will not tell you to move on/i,"")), "no move-on dismissal");
+  const decision2 = engine.buildQualityFallback("Should I text my brother today or wait until Sunday?", "comfort");
+  assert(/criterion/i.test(decision2.reply) && /recommendation/i.test(decision2.reply), "generic decision variant");
+  console.log("playful-format/shame/timebox/decision fallback OK");
+}
+
 console.log("\nSample reply (" + wordCount(texts[1]) + " words):\n---\n" + texts[1] + "\n---");
 console.log("ALL TESTS PASSED");

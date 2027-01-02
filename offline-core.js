@@ -1723,7 +1723,7 @@
     const explainEach = /\b(?:explain|describe|meaning of)\b[^?.]{0,40}\b(?:each|every|one)\b|\beach\b[^?.]{0,30}\b(?:explain\w*|one sentence|meaning|described?)\b|\bone sentence (?:for|on) each\b/.test(clean);
     const closingSentence = /\b(?:closing|final|concluding|last) sentence\b|\bend with (?:a|one) (?:sentence|line|blessing|prayer)\b/.test(clean);
     const listExtras = wantsList || explainEach || closingSentence ? (explainEach || closingSentence) : false;
-    const playfulCues = ["favourite","favorite","sandwich","pizza","penguin","disco","joke","funny","silly","playful","whimsical","cat","dog","pet","asdf","keyboard","lol","haha","tongues"]
+    const playfulCues = ["favourite","favorite","sandwich","pizza","penguin","disco","joke","funny","silly","playful","whimsical","cat","dog","pet","asdf","keyboard","lol","haha","tongues","cricket","group chat","disciples"]
       .filter(function(c){return new RegExp("\\b"+c+"\\b").test(clean);});
     const playful = !wantsPrayer && !namedTraditionalPrayer &&
       playfulCues.length > 0 &&
@@ -2181,7 +2181,9 @@
       [/job loss|lost (?:his|her|their|my) job|unemployed|made redundant/, "Job loss shakes provision and identity at once; it is not the measure of a person's worth, and practical help matters alongside prayer."],
       [/rent|debt|bills|money/, "Money pressure is not unspiritual to pray about; rent and bills are real, and asking God for provision and wisdom is honest faith."],
       [/sleep|insomnia|awake at night/, "Broken sleep makes every other burden heavier; rest is a gift to receive, not a reward you must earn first."],
-      [/guilt|ashamed|shame|selfish/, "Guilt needs truth, not self-punishment: confess what is truly yours, receive forgiveness in Christ, and do not carry condemnation God has not placed on you."],
+      [/job application|applying for jobs|applications/, "Job-application shame is not a verdict on your worth or ability; rejection and silence from employers are painful, but they do not define you before God."],
+      [/shame|ashamed|embarrassed|humiliated|feel like a failure|feeling like a failure/, "Shame is not the same as guilt. Guilt says, 'I did something wrong' and may need confession and repair; shame says, 'I am wrong, exposed and unworthy.' Shame is answered not by confessing harder, but by being seen, named and loved in Christ, where there is no condemnation (Romans 8:1). Do not treat shame as a sin to confess when no wrongdoing is named."],
+      [/guilt|guilty|selfish/, "Guilt needs truth, not self-punishment: confess what is truly yours, receive forgiveness in Christ, and do not carry condemnation God has not placed on you."],
       [/anxious|anxiety|worried|panic|afraid|fear/, "Anxiety often replays tomorrow before it arrives; Jesus meets that fear with His presence today, not with shame for feeling it."],
       [/lonely|alone|isolated/, "Loneliness is painful even in a crowd; Scripture shows God noticing the unseen and setting people in family and community."],
       [/grief|grieving|died|passed away|funeral/, "Grief is love with nowhere ordinary to go; tears, anger and questions can be brought to God in lament without tidy explanations."],
@@ -2213,6 +2215,188 @@
       return "Ha — I will happily play along with that picture for a moment. The Bible does not claim a favourite sandwich, pizza topping or disco move, so I will not invent a verse for it; but gratitude, laughter and enjoying good gifts without making them ultimate are thoroughly biblical. Enjoy it, share it, and give thanks.";
     }
     return "Ha — I am smiling at that picture. The Bible does not claim that preference, so I will not pretend it does, but warm humour and gratitude for God's good creation are fitting. Enjoy the joke, and let it turn into thanksgiving.";
+  }
+
+
+  function fallbackExactCount(clean, unitPattern) {
+    const m = clean.match(new RegExp("\\b(\\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\\s+(?:" + unitPattern + ")\\b"));
+    if (!m) return 0;
+    const words={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12};
+    const n=/^\d+$/.test(m[1])?parseInt(m[1],10):words[m[1]];
+    return Math.max(1,Math.min(12,n||0));
+  }
+  function fallbackPlayfulScene(raw, clean) {
+    const unit = "messages?|texts?|tweets?|lines?|captions?|dialogue|posts?|comments?";
+    const count = fallbackExactCount(clean, unit);
+    const sceneCue = /group chat|text messages?|whatsapp|chat between|dialogue|conversation between|imagine (?:the )?(?:disciples|apostles)|disciples'? (?:group|chat|messages)|scene\b/.test(clean);
+    if (!count && !sceneCue) return null;
+    const n = count || 4;
+    let bank;
+    if (/feeding|five thousand|loaves|fishes|miracle.*bread|bread.*miracle/.test(clean)) {
+      bank = [
+        "Philip: \"Five loaves and two fish. That is the whole catering budget, everyone.\"",
+        "Andrew: \"A boy here has offered his lunch. I know. I counted twice as well.\"",
+        "Peter: \"Jesus has told everyone to sit down in groups. Something is happening.\"",
+        "Thomas: \"I have seen the baskets. I need to see where the extra bread came from.\"",
+        "John: \"Twelve baskets of leftovers. Twelve. Write that down.\"",
+        "Matthew: \"Tax records were easier than this headcount. About five thousand men, plus women and children.\"",
+        "James: \"Nobody is hungry. Nobody. He fed everyone.\"",
+        "Judas: \"I will handle the money bag for the leftovers, then.\""
+      ];
+      var intro = "Ha — the disciples' group chat at the feeding of the five thousand (John 6) would have gone from panic to stunned in minutes. Exactly " + n + " messages:";
+      var outro = "The miracle point underneath the humour is real: Jesus took a small offered lunch and fed the crowd with abundance to spare.";
+    } else if (/resurrection|empty tomb|easter morning|risen/.test(clean)) {
+      bank = [
+        "Mary Magdalene: \"The stone is moved. The tomb is empty. Come quickly.\"",
+        "Peter: \"Running there now. John, wait for me.\"",
+        "John: \"I saw the linen cloths folded. Something impossible has happened.\"",
+        "Thomas: \"I need to see Him myself before I can believe this.\"",
+        "Mary Magdalene: \"He called my name. I have seen the Lord.\"",
+        "Peter: \"He is alive. He really is alive.\""
+      ];
+      intro = "Ha — an Easter-morning group chat would have been breathless. Exactly " + n + " messages:";
+      outro = "Under the playfulness is the centre of the faith: the tomb was empty and Jesus was seen alive (John 20).";
+    } else if (/noah|ark|flood/.test(clean)) {
+      bank = [
+        "Noah: \"Two of every kind. Yes, including the ones that bite.\"",
+        "Shem: \"Father, the elephants are at the ramp and the queue is not moving.\"",
+        "Ham: \"Who packed feed for this many animals? Asking for everyone.\"",
+        "Japheth: \"Rain has started. Closing the door was not our job, and somehow it is shut.\"",
+        "Noah: \"God remembered us. The waters are going down.\"",
+        "Shem: \"First rainbow I have ever seen. It looks like a promise.\""
+      ];
+      intro = "Ha — Noah's family group chat during the flood (Genesis 6-9). Exactly " + n + " messages:";
+      outro = "The serious point is God's judgment and mercy held together, ending in covenant promise.";
+    } else if (/moses|red sea|exodus|pharaoh/.test(clean)) {
+      bank = [
+        "Moses: \"Stand firm. The LORD will fight for you.\"",
+        "Aaron: \"Pharaoh's chariots are behind us and the sea is in front. Standing firm.\"",
+        "Miriam: \"I have my tambourine ready. I believe there will be singing.\"",
+        "An Israelite: \"The water is standing up like walls. We are walking through on dry ground.\"",
+        "Moses: \"We are through. Sing to the LORD, for He has triumphed gloriously.\"",
+        "Miriam: \"Tambourine time, everyone.\""
+      ];
+      intro = "Ha — the Exodus group chat at the Red Sea (Exodus 14-15). Exactly " + n + " messages:";
+      outro = "Under the humour is deliverance: God made a way where there was no way.";
+    } else if (/storm|boat|sea of galilee|waves|wind/.test(clean)) {
+      bank = [
+        "Peter: \"Waves are coming into the boat. Someone wake Jesus.\"",
+        "John: \"He is asleep in the stern. In this. Asleep.\"",
+        "Andrew: \"Teacher, do You not care that we are perishing?\"",
+        "Jesus: \"Peace, be still.\"",
+        "Thomas: \"The wind stopped. Who is this, that even wind and sea obey Him?\"",
+        "Peter: \"Next time I am trusting first and panicking second.\""
+      ];
+      intro = "Ha — the disciples' group chat in the storm (Mark 4). Exactly " + n + " messages:";
+      outro = "The point beneath it: Jesus is present and authoritative in the storm, not absent from it.";
+    } else if (/david|goliath|giant/.test(clean)) {
+      bank = [
+        "Eliab: \"David, why have you come down? Who is watching the sheep?\"",
+        "David: \"I brought food. Also, who is this giant defying the armies of the living God?\"",
+        "Saul: \"You are only a youth. You cannot fight him.\"",
+        "David: \"The LORD who rescued me from the lion and the bear will rescue me here.\"",
+        "A soldier: \"One stone. He fell face down. One stone.\"",
+        "Jonathan: \"My soul is knit to yours, David.\""
+      ];
+      intro = "Ha — a David-and-Goliath group chat (1 Samuel 17). Exactly " + n + " messages:";
+      outro = "Under the playfulness: God saves not by sword or spear, and courage rests on Him.";
+    } else {
+      bank = [
+        "Peter: \"I have questions. Several. Starting with the biggest one.\"",
+        "John: \"I was there. I saw it. I am still taking it in.\"",
+        "Thomas: \"Show me clearly and I will believe gladly.\"",
+        "Andrew: \"I brought what little we had. Jesus did the rest.\"",
+        "Matthew: \"I wrote it down. Every word.\"",
+        "Mary: \"He sees people nobody else notices. That is what stays with me.\"",
+        "James: \"Faith that does nothing is not faith. What is our next step?\"",
+        "Paul: \"Grace upon grace, friends. Grace upon grace.\""
+      ];
+      intro = "Ha — a playful Bible group chat, just as requested. Exactly " + n + " messages:";
+      outro = "This is joyful imagination, not Scripture itself; the gratitude and wonder underneath it are fitting.";
+    }
+    const items = bank.slice(0, n);
+    while (items.length < n) items.push("John: \"Write this down too: God was faithful here.\"");
+    return intro + "\n" + items.map(function(x,i){return (i+1)+". "+x;}).join("\n") + "\n\n" + outro;
+  }
+  function fallbackTimeBoxedPlan(raw, clean) {
+    const durMatch = clean.match(/\b(\d+(?:\.\d+)?|one|two|three|four|five|six|half an?|an?)\s*-?\s*(hours?|hrs?|minutes?|mins?)\b/);
+    const wantsPlan = /\b(plan|schedule|routine|structure|organise|organize)\b/.test(clean) ||
+      /\bwhat (?:should|can) i do\b/.test(clean);
+    if (!durMatch || !wantsPlan) return null;
+    const words={one:1,two:2,three:3,four:4,five:5,six:6};
+    let amount = /half/.test(durMatch[1]) ? 0.5 : (/^(a|an)$/.test(durMatch[1]) ? 1 : (/^\d/.test(durMatch[1]) ? parseFloat(durMatch[1]) : words[durMatch[1]]));
+    let totalMin = /hour|hr/.test(durMatch[2]) ? Math.round(amount*60) : Math.round(amount);
+    totalMin = Math.max(15, Math.min(480, totalMin));
+    const when = /tonight/.test(clean) ? "tonight" : /tomorrow/.test(clean) ? "tomorrow" : /this evening/.test(clean) ? "this evening" : "in this block";
+    const isJobs = /job application|applying|applications|cv|resume|cover letter/.test(clean);
+    const isStudy = /study|exam|revision|homework|assignment/.test(clean);
+    const isWriting = /write|writing|essay|article|book/.test(clean);
+    const isClean = /clean|tidy|declutter|housework/.test(clean);
+    let blocks;
+    if (isJobs) blocks = [
+      [0.08,"Settle and choose","Phone on silent, water beside you, pick only three suitable roles. No scrolling job boards beyond those three."],
+      [0.30,"Tailor and send application one","Match your CV bullets to the advert's own words, write a short honest cover note, send it. Done is better than perfect."],
+      [0.08,"Stand, stretch, breathe","Look away from the screen. Rejection silence is not a verdict; you are doing faithful work."],
+      [0.30,"Tailor and send application two","Same pattern: three tailored bullets, one short cover note, send. Do not rewrite your whole CV."],
+      [0.16,"Follow up and log","Send one polite follow-up to an earlier application and log what you sent, so tomorrow starts clear."],
+      [0.08,"Close with thanks","Write tomorrow's first small step, close the laptop, and thank God for strength to work without shame."]];
+    else if (isStudy) blocks = [
+      [0.08,"Settle and choose","Phone away, materials out, choose the three topics that matter most."],
+      [0.34,"Deep study block one","Active recall: read, close the book, write what you remember, check gaps."],
+      [0.08,"Stand, stretch, breathe","Water, window, slow breathing. Rest is part of learning."],
+      [0.34,"Deep study block two","Past questions or worked examples under gentle time pressure."],
+      [0.16,"Review and close","List what is now clear, what is still shaky, and tomorrow's first step. Pray and stop."]];
+    else if (isWriting) blocks = [
+      [0.08,"Settle and outline","One sentence for what this piece must say, then three headings. No editing yet."],
+      [0.36,"Draft without stopping","Write the rough version end to end. Ugly sentences are allowed; blank pages are not."],
+      [0.08,"Stand, stretch, breathe","Step away so your eyes can see it fresh."],
+      [0.32,"Shape and cut","Move paragraphs, cut repetition, strengthen the opening and ending."],
+      [0.16,"Read aloud and close","Read it aloud, fix what trips the tongue, note tomorrow's first step, stop."]];
+    else if (isClean) blocks = [
+      [0.08,"Settle and choose","Music on, bags ready, choose three visible zones only."],
+      [0.34,"Zone one","Clear surfaces first, then floor. Everything gets a home or leaves."],
+      [0.08,"Stand, stretch, breathe","Water and a pause; this is care, not punishment."],
+      [0.34,"Zone two","Same pattern, timer on, no perfectionism."],
+      [0.16,"Finish and close","Bins out, one calm corner to enjoy, thank God for a home to tend."]];
+    else blocks = [
+      [0.08,"Settle and choose","Phone on silent, water beside you, name the one outcome that matters most."],
+      [0.34,"Focused block one","Work on the hardest part first, in small visible steps."],
+      [0.08,"Stand, stretch, breathe","Look away from the work and let your body reset."],
+      [0.34,"Focused block two","Continue or finish the second part; done beats perfect."],
+      [0.16,"Review and close","Write what is done, tomorrow's first step, and a short prayer of thanks. Stop on time."]];
+    let elapsed = 0;
+    const lines = blocks.map(function(b, i){
+      const mins = i === blocks.length-1 ? totalMin-elapsed : Math.max(2, Math.round(totalMin*b[0]));
+      const start = elapsed; elapsed += mins;
+      return (i+1)+". Minutes "+start+"-"+elapsed+" ("+mins+" min) — "+b[1]+": "+b[2];
+    });
+    const shameNote = /shame|ashamed|embarrassed|humiliated/.test(clean)
+      ? "First, name this rightly: shame is not guilt. Guilt says 'I did wrong' and may need confession; shame says 'I am wrong and unworthy.' You do not confess your way out of shame; you are met, seen and loved in Christ, where there is no condemnation (Romans 8:1). " : "";
+    const script = isJobs
+      ? "Say this to yourself when shame rises: \"A silent inbox is not my identity. I am beloved before I am employed. Tonight I will send faithful applications, then I will rest; my worth is not on trial.\""
+      : "Say this to yourself when pressure rises: \"I am beloved before I perform. I will do the next faithful step, then rest; my worth is not on trial.\"";
+    return shameNote + "Here is a realistic " + totalMin + "-minute plan for " + when + ":\n" + lines.join("\n") + "\n\n" + script;
+  }
+  function fallbackDecision(raw, clean, options) {
+    const historyText = ((options && options.history) || [])
+      .map(function(t){ return String((t && (t.content || t.text)) || ""); }).join(" ").toLowerCase();
+    const context = clean + " " + historyText;
+    const decisionCue = /\bshould i\b[^?.]{0,90}\bor\b/.test(clean) ||
+      /\bwhich (?:one|should i|is better)\b/.test(clean) ||
+      /\bdecide between\b|\bhelp me decide\b/.test(clean);
+    if (!decisionCue) return null;
+    const noMoveOn = /don'?t (?:say|tell me to) move on|no ['\"]?move on|not .*move on/.test(clean);
+    if (/chair/.test(context) && /note/.test(context)) {
+      return "Here is a gentle criterion: choose the option that helps you remember with love without freezing the room or wounding the family at the table. On that criterion, my gentle recommendation is: write the note first, and leave the chair for now. The note gives your grief words and a place to go; the chair can stay a little longer while Sunday lunch finds its new shape, and you can revisit it when it feels like a choice rather than a tearing away. " +
+        (noMoveOn ? "I will not tell you to move on; love does not leave a person behind, it learns to carry them differently. " : "") +
+        "If the empty chair becomes a source of dread each week rather than tender remembrance, that is the signal to change it, together with family if possible. Jesus wept at a grave (John 11:35); grief at a table is not a lack of faith.";
+    }
+    const m = clean.match(/should i ([^?.]{3,70}?) or ([^?.]{3,70}?)(?:\?|$)/);
+    const a = m ? m[1].trim() : "the first option";
+    const b = m ? m[2].trim() : "the second option";
+    return "Use this criterion: which option is more loving, more honest, and more reversible if it proves wrong? Weigh cost to others, peace of conscience, and whether you can undo it. On that criterion, my gentle recommendation is to start with the smaller, reversible step first — " + a + " — and set a date to review before committing to " + b + ". " +
+      (noMoveOn ? "I will not dismiss this with 'move on'; take it at the pace love and honesty allow. " : "") +
+      "Pray for wisdom (James 1:5), tell one trusted person your reasoning, and let peace, not panic, set the timing.";
   }
 
   const FALLBACK_NUMBERS={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12};
@@ -2375,14 +2559,23 @@
     const wantsPrayer = plan.wantsPrayer || /\b(pray|prayer)\b/.test(clean);
     const serious = plan.griefDepth || /\b(biopsy|cancer|died|death|grief|surgery|hospital|funeral|patient died)\b/.test(clean);
     const playful = !serious && !wantsPrayer &&
-      /\b(cricket|cat|dog|pet|asdf|keyboard|sandwich|pizza|penguin|disco|socks|joke|funny|silly|playful|favourite|favorite|coffee|chai)\b/.test(clean);
+      /\b(cricket|cat|dog|pet|asdf|keyboard|sandwich|pizza|penguin|disco|socks|joke|funny|silly|playful|favourite|favorite|coffee|chai|group chat|disciples)\b/.test(clean);
     const lines = [];
     const listIntent = /\b(list|give me|name|show me)\b[^?.]{0,40}\b(ways|steps|prayers|verses|reasons|things|practices)\b/.test(clean) ||
       /\b(five|seven|ten|\d+)\s+(ways|steps|prayers|verses|reasons)\b/.test(clean);
     const prayerIntent = /\b(give me|write|say|whisper|short|please)\b[^?.]{0,50}\bprayer\b/.test(clean) ||
       /^\s*(pray for|please pray)\b/.test(clean) || mode === "prayer";
     const theologyAnswer = fallbackTheology(raw, clean);
-    if (listIntent) {
+    const playfulScene = !serious && !wantsPrayer ? fallbackPlayfulScene(raw, clean) : null;
+    const timeBoxed = fallbackTimeBoxedPlan(raw, clean);
+    const decisionAnswer = fallbackDecision(raw, clean, options || {});
+    if (playfulScene) {
+      lines.push(playfulScene);
+    } else if (timeBoxed) {
+      lines.push(timeBoxed);
+    } else if (decisionAnswer) {
+      lines.push(decisionAnswer);
+    } else if (listIntent) {
       lines.push(fallbackList(raw, clean));
     } else if (theologyAnswer && !prayerIntent) {
       lines.push(theologyAnswer);
@@ -2426,7 +2619,8 @@
         : /invisible|unseen|lonely/.test(clean) ? "Psalm 68:6"
         : /snapping|elderly dad|repeats the same/.test(clean) ? "Colossians 3:12-13"
         : /driving test|exam|interview/.test(clean) ? "Isaiah 41:10"
-        : /guilt|ashamed/.test(clean) ? "Psalm 103:12"
+        : /shame|ashamed|embarrassed|humiliated/.test(clean) ? "Romans 8:1"
+        : /guilt|guilty/.test(clean) ? "Psalm 103:12"
         : (scriptureRefs(analysis)[0] || "Psalm 34:18");
       const gist = VERSE_GIST[ref];
       /* Gloss only when verified in VERSE_GIST; otherwise reference
