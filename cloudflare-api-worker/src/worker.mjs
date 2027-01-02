@@ -64,10 +64,12 @@ const KNOWN_COMPLETE_SETS = Object.freeze([
   { pattern:/\bfruits? of the spirit\b/, count:9, label:"fruit of the Spirit" },
   { pattern:/\barmou?r of god\b/, count:6, label:"armour of God" },
   { pattern:/\b(?:books of moses|pentateuch)\b/, count:5, label:"books of Moses" },
-  { pattern:/\bbooks of the bible\b/, count:66, label:"books of the Bible" },
+  { pattern:/\b(?:books of the new testament|new testament books)\b/, count:27, label:"books of the New Testament" },
+  { pattern:/\b(?:books of the old testament|old testament books)\b/, count:39, label:"books of the Old Testament" },
+  { pattern:/\b(?:books of the bible|books in the bible|bible books)\b/, count:66, label:"books of the Bible" },
   { pattern:/\bgospels\b/, count:4, label:"Gospels" }
 ]);
-const SET_NOUN_PATTERN = /\b(?:commandments|beatitudes|plagues|tribes|apostles|disciples|fruits? of the spirit|gifts? of the spirit|armou?r of god|books of moses|pentateuch|books of the bible|gospels|miracles|parables|prophets|names of god|psalms)\b/;
+const SET_NOUN_PATTERN = /\b(?:commandments|beatitudes|plagues|tribes|apostles|disciples|fruits? of the spirit|gifts? of the spirit|armou?r of god|books of moses|pentateuch|books of the new testament|new testament books|books of the old testament|old testament books|books of the bible|books in the bible|bible books|books|gospels|miracles|parables|prophets|kings|names of god|psalms)\b/;
 
 function planResponse(message, mode) {
   const text = String(message || "");
@@ -85,8 +87,8 @@ function planResponse(message, mode) {
   /* A count only counts when it is attached to the request ("list 5
      verses", "the 10 commandments"), never a stray chapter/verse or
      age number elsewhere in the message. */
-  const countWords={two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12};
-  const countToken="(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\\d{1,2})";
+  const countWords={two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,"twenty-seven":27,"thirty-nine":39,"sixty-six":66};
+  const countToken="(twenty-seven|thirty-nine|sixty-six|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\\d{1,3})";
   const explicitMatch =
     clean.match(new RegExp("\\b(?:list|name|give|teach|show|state|tell me|what are|which are)\\b[^?.:]{0,40}?\\b" + countToken + "\\b")) ||
     clean.match(new RegExp("\\b" + countToken + "\\s+(?:commandments|beatitudes|plagues|tribes|apostles|disciples|gospels|verses|steps|points|items|ways|reasons|books|psalms|miracles|parables)\\b")) ||
@@ -115,12 +117,27 @@ function planResponse(message, mode) {
   else if (/\b(?:what should i do|help me decide|guidance|guide me|next step|discern|choose|choice|decision)\b/.test(clean)) intent = "guidance";
   else if (/\b(?:anxious|anxiety|afraid|scared|panic|grief|grieving|died|death|lonely|alone|guilty|ashamed|angry|hurt|pain|sick|hospital|lost my job|debt|rent|overwhelmed|doubt|empty|tired)\b/.test(clean)) intent = "personal_support";
   else if (/^(?:who|what|when|where|why|how|which|explain|tell me|define)\b/.test(clean) || text.includes("?")) intent = "knowledge_question";
+  const concernDefs = [
+    ["guilt/shame", /\b(guilt\w*|ashamed|shame|feel bad|selfish)\b/, /\b(guilt\w*|ashamed|shame|selfish|condemn\w*)\b/i],
+    ["money/rent/debt", /\b(money|rent|debt|bills?|loan|salary|income|afford|provision)\b/, /\b(money|rent|debt|bills?|loan|salary|income|afford|provision|expenses?)\b/i],
+    ["work/business", /\b(work|job|business|bakery|shop|customers?|roadworks|sales)\b/, /\b(work|job|business|bakery|shop|customers?|roadworks|sales)\b/i],
+    ["sleep", /\b(sleep|insomnia|awake at night|restless)\b/, /\b(sleep|rest|night)\b/i],
+    ["family/relationship", /\b(wife|husband|mother|father|parents?|family|children|son|daughter|marriage|friend)\b/, /\b(wife|husband|mother|father|parents?|family|children|son|daughter|marriage|friend)\b/i],
+    ["health", /\b(sick|ill|hospital|surgery|pain|diagnosis|treatment)\b/, /\b(sick|ill|hospital|surgery|pain|health|healing)\b/i],
+    ["fear/anxiety", /\b(afraid|scared|anxious|anxiety|worried|worry|panic|fear)\b/, /\b(afraid|scared|anxious|anxiety|worried|worry|panic|fear|peace)\b/i],
+    ["decision", /\b(decide|decision|choose|choice|should i)\b/, /\b(decide|decision|choose|choice|wisdom|discern\w*|step|action|this week)\b/i]
+  ];
+  const concerns = concernDefs.filter(function(d){return d[1].test(clean);})
+    .map(function(d){return {label:d[0], replyPattern:d[2].source};});
+  const needsConcreteStep = concerns.length >= 2 ||
+    (intent === "guidance" || intent === "personal_support") &&
+    /\b(what should i do|help me|this week|today|tomorrow|next step|how do i|how can i)\b/.test(clean);
   const listWords = requestedCount ? Math.min(560, 80 + requestedCount * 20) : 260;
   return {
     intent:intent,
     deep:deep,
     minWords:wantsCompleteSet ? 90 : (deep ? 110 : (clean.split(" ").length <= 6 ? 35 : 60)),
-    maxWords:wantsList ? Math.max(deep ? 180 : 110, listWords) : (deep ? 180 : (clean.split(" ").length <= 6 ? 70 : 110)),
+    maxWords:wantsList ? Math.max(deep ? 180 : 110, listWords) : (deep ? 180 : (concerns.length >= 3 ? 150 : (clean.split(" ").length <= 6 ? 70 : 110))),
     namedTraditionalPrayer:namedTraditionalPrayer,
     wantsPrayer:wantsPrayer,
     wantsVerse:wantsVerse,
@@ -131,7 +148,9 @@ function planResponse(message, mode) {
     knownCount:knownCount,
     knownSetLabel:knownSet ? knownSet.label : "",
     countVerified:countVerified,
-    isFollowUp:isFollowUp
+    isFollowUp:isFollowUp,
+    concerns:concerns,
+    needsConcreteStep:needsConcreteStep
   };
 }
 
@@ -153,6 +172,13 @@ function responsePlanInstruction(plan) {
         ? ". Note: the verified complete set has only " + plan.knownCount + " items; say so honestly instead of inventing extra items."
         : "."));
   }
+  if (plan.concerns && plan.concerns.length >= 2 && !plan.wantsList) {
+    lines.push("MULTI-CONCERN (" + plan.concerns.map(function(c){return c.label;}).join(", ") +
+      "): direct answer first, address EVERY concern by name (guilt: say plainly if praying about it is wrong), never end with only a counter-question." +
+      (plan.needsConcreteStep ? " Give 1-3 concrete steps for today/this week." : ""));
+  } else if (plan.needsConcreteStep && !plan.wantsList) {
+    lines.push("Give one concrete next step for today/this week, not only comfort or a counter-question.");
+  }
   if (plan.namedTraditionalPrayer) {
     lines.push("Teach the named prayer directly. In one brief clause distinguish Christian tradition from Bible text (the Lord's Prayer is the biblical exception, Matthew 6:9-13, and wording varies by translation/tradition). Give only the well-known exact text if confident, with nothing invented or expanded; otherwise say wording varies. Add no unrelated verse, incident or second prayer.");
   } else if (plan.intent === "knowledge_question") {
@@ -160,7 +186,7 @@ function responsePlanInstruction(plan) {
   } else if (plan.intent === "prayer_request") {
     lines.push("Give the requested prayer for the named situation. Add a verse/incident only if requested or it naturally anchors the prayer; do not explain at length before praying.");
   } else if (plan.intent === "personal_support") {
-    lines.push("Acknowledge their exact situation, mix in one fitting verse/incident naturally, short prayer only if it helps, and often end with one gentle counter-question that helps them say more. Real-world help if safety/health/abuse.");
+    lines.push("Direct answer first. Acknowledge their exact situation and every stated concern, mix in one fitting verse/incident naturally, give a concrete next step when the situation calls for action, short prayer only if it helps. A counter-question may close, never replace the answer/step. Real-world help if safety/health/abuse.");
   } else if (plan.intent === "guidance") {
     lines.push("Give biblical principle mixed with a fitting verse, one concrete next step, and end with one counter-question if a key fact about their situation is missing.");
   } else if (plan.intent === "scripture_request") {
@@ -1732,7 +1758,7 @@ function incompleteReasons(text, plan, finishReason) {
       if (!sequenceOk) {
         reasons.push("Numbered list sequence is broken (" + items.map(function (i) { return i.number; }).join(",") + "); renumber 1-" + items.length + " in order with no gaps or duplicates.");
       }
-      const empty = items.filter(function (item) { return wordCountText(item.body) < 2; });
+      const empty = items.filter(function (item) { return wordCountText(item.body) < 1; });
       if (empty.length) reasons.push("Numbered item(s) " + empty.map(function (i) { return i.number; }).join(",") + " are empty or fragmentary; complete every item.");
       const bodies = items.map(function (item) { return sentenceKey(item.body); }).filter(function (k) { return k.length >= 20; });
       if (new Set(bodies).size !== bodies.length) reasons.push("Numbered list contains a duplicated item; each item must be distinct.");
@@ -1834,6 +1860,17 @@ function validateReplyQuality(message, reply, plan, grounding, finishReason) {
   }
   if (effectivePlan.intent === "prayer_request" && !/\b(?:lord|jesus|father|god)\b/i.test(text)) {
     problems.push("The user asked for prayer; include an actual prayer addressed to God/Jesus.");
+  }
+  if (effectivePlan.concerns && effectivePlan.concerns.length >= 2 && !effectivePlan.wantsList) {
+    effectivePlan.concerns.forEach(function (concern) {
+      if (!new RegExp(concern.replyPattern, "i").test(text)) {
+        problems.push("Multi-concern request: the reply does not address the stated concern '" + concern.label + "'. Address every stated concern explicitly by name.");
+      }
+    });
+  }
+  if (effectivePlan.needsConcreteStep && !effectivePlan.wantsList &&
+      !/\b(today|tomorrow|this week|first step|next step|write|list|call|talk to|ask|set aside|sit down|make a|take one|start by|begin by)\b/i.test(text)) {
+    problems.push("Personal guidance needs a concrete next step for today/this week (specific action), not only comfort or a counter-question.");
   }
   return Array.from(new Set(problems));
 }
