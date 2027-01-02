@@ -312,7 +312,7 @@ function planResponse(message, mode, history) {
   const explainEach = /\b(?:explain|describe|meaning of|what (?:each|it) means?)\b[^?.]{0,40}\b(?:each|every|one)\b|\beach\b[^?.]{0,30}\b(?:explain\w*|one sentence|meaning|described?)\b|\bone sentence (?:for|on) each\b/.test(clean);
   const closingSentence = /\b(?:closing|final|concluding|last) sentence\b|\bend with (?:a|one) (?:sentence|line|blessing|prayer)\b|\bthen (?:a|one) closing\b/.test(clean);
   const listExtras = wantsList && (explainEach || closingSentence);
-  const playfulCues = ["favourite","favorite","sandwich","pizza","penguin","disco","joke","funny","silly","playful","whimsical","cat","dog","pet","asdf","keyboard","lol","haha","tongues"]
+  const playfulCues = ["favourite","favorite","sandwich","pizza","penguin","disco","joke","funny","silly","playful","whimsical","cat","dog","pet","asdf","keyboard","lol","haha","tongues","cricket","wicket-keeper","wicket keeper","socks"]
     .filter(function(c){return new RegExp("\\b"+c+"\\b").test(clean);});
   const playful = !wantsPrayer && !namedTraditionalPrayer &&
     !/\b(?:died|death|grief|biopsy|cancer|surgery|hospital|funeral|bereav\w*)\b/.test(clean) &&
@@ -336,7 +336,18 @@ function planResponse(message, mode, history) {
     : playful ? 100
     : complex ? (deep ? 240 : 210)
     : (deep ? 190 : (concerns.length >= 2 ? 170 : (clean.split(" ").length <= 6 ? 70 : 120)));
-  const seriousTone = griefDepth || prayerComplex ||
+  const subRequestDefs = [
+    ["what not to do", /\bwhat not to do\b|\bwhat (?:should|must) (?:i|we) not do\b|\bwhat to avoid\b/, /\b(?:do not|don't|avoid|never|refrain)\b/i],
+    ["who to contact", /\bwho (?:to|should i) contact\b|\bwho (?:do i|should i) (?:call|message|tell)\b/, /\b(?:contact|call|message|tell|text)\b/i],
+    ["what to say", /\bwhat (?:to|should i) say\b|\bexact words\b|\bwords (?:for|to say)\b/, /["“][^"”]{8,}["”]|\bsay\b/i],
+    ["when to act", /\bwhen (?:to|should i)\b|\bwhat time\b|\btonight or tomorrow\b/, /\b(?:tonight|tomorrow|today|morning|evening|before|after|when)\b/i],
+    ["which first", /\bwhich (?:one )?first\b|\bwhat first\b|\bdo first\b|\bstart with\b/, /\bfirst\b/i]
+  ];
+  const subRequests = subRequestDefs.filter(function(d){return d[1].test(clean);})
+    .map(function(d){return {label:d[0], replyPattern:d[2].source};});
+  const medicalProcedure = /\b(?:biopsy|surgery|operation|procedure|anaesthesia|anesthesia|sedation|endoscopy|colonoscopy|scan with contrast)\b/.test(clean + " " + priorUserText.toLowerCase());
+  const priorSerious = /\b(?:died|death|grief|grieving|bereav\w*|funeral|biopsy|cancer|diagnosis|surgery|operation|hospital|icu|terminal|miscarriage|abuse|drinking|job loss)\b/i.test(priorUserText);
+  const seriousTone = griefDepth || prayerComplex || priorSerious ||
     /\b(?:died|death|grief|grieving|bereav\w*|funeral|biopsy|cancer|diagnosis|surgery|operation|hospital|icu|terminal|miscarriage|abuse|suicide|self-harm)\b/.test(clean);
   /* Token budget scales with required parts. Reasoning models spend
      tokens thinking before writing; a flat 700 cap truncated
@@ -384,6 +395,8 @@ function planResponse(message, mode, history) {
     bannedPlatitudes:bannedPlatitudes,
     prayerComplex:prayerComplex,
     seriousTone:seriousTone,
+    subRequests:subRequests,
+    medicalProcedure:medicalProcedure,
     exactNamedPrayerRequest:namedTraditionalPrayer,
     theologyPassage:theologyPassage,
     requiresCloud:prayerComplex || listExtras || playful || griefDepth || stepForEach,
@@ -431,6 +444,12 @@ function responsePlanInstruction(plan) {
   }
   if (plan.seriousTone) {
     lines.push("SERIOUS TONE: This is grief/medical/prayer pain. Use a sober, tender tone only. No jokes, playful metaphors, giggling/tickled angels, clown/banana-peel images, or light imagery of any kind.");
+  }
+  if (plan.subRequests && plan.subRequests.length) {
+    lines.push("EVERY SUB-REQUEST IS REQUIRED, none omitted: " + plan.subRequests.map(function(x){return x.label;}).join(", ") + ". In particular 'what not to do' needs an explicit do-not/avoid section, 'who to contact' names who, and 'what to say' gives exact words.");
+  }
+  if (plan.medicalProcedure) {
+    lines.push("MEDICAL SAFETY: A biopsy/procedure/surgery is in context. Never suggest food, drink, a snack, supplements or medication timing before it; fasting/preparation instructions from the clinic override general comfort advice. Say to follow the clinic's fasting and preparation instructions exactly and ask the clinical team if unsure.");
   }
   if (plan.stepForEach) {
     lines.push("STEP FOR EACH: The prior concerns are " + (plan.concerns||[]).map(function(c){return c.label;}).join(", ") +
@@ -1352,9 +1371,10 @@ async function completeWithProviderPool(messages, env, quality, context, fetchIm
   let lastError = null;
   for (const provider of candidates) {
     for (const model of provider.models) {
+     for (let attempt = 0; attempt < 2; attempt += 1) {
       if (!reserveProviderCapacity(env, provider.id, context && context.priority)) {
         lastError = new Error(provider.id + " capacity guardrail reached");
-        continue;
+        break;
       }
       try {
         const completion = provider.id === "cloudflare"
@@ -1369,6 +1389,14 @@ async function completeWithProviderPool(messages, env, quality, context, fetchIm
         };
       } catch (error) {
         lastError = error;
+        const transient = !error || !error.status || error.status >= 500 ||
+          /timed out|network|fetch failed|no content/i.test(String(error.message || ""));
+        if (transient && attempt === 0) {
+          /* One short backoff retry within reserved caps; never on
+             429/auth/client errors, never rotate keys/accounts. */
+          await new Promise(function(resolve){ setTimeout(resolve, envInt(env, "PROVIDER_RETRY_BACKOFF_MS", 350, 0, 3000)); });
+          continue;
+        }
         if (error && error.status === 429) {
           /* Respect the cap: cool this provider down and try the
              next distinct provider; never rotate keys/accounts. */
@@ -1376,9 +1404,10 @@ async function completeWithProviderPool(messages, env, quality, context, fetchIm
           break;
         }
         if (error && [400, 401, 403, 404].includes(error.status)) break;
-        /* Transient 5xx/network: one model fallback, then next provider. */
-        continue;
+        /* Transient 5xx/network after retry: next model/provider. */
+        break;
       }
+     }
     }
   }
   throw lastError || new Error("No configured provider returned a response");
@@ -2305,7 +2334,7 @@ function validateReplyQuality(message, reply, plan, grounding, finishReason) {
     });
   }
   if (effectivePlan.seriousTone &&
-      /\b(?:giggl\w*|tickled|clown|banana peel|banana-peel|chuckl\w*|silly|funny|hilarious|joke|joking|playful|whimsical|angels? (?:are )?(?:giggling|laughing|tickled))\b/i.test(text)) {
+      /\b(?:giggl\w*|tickled|clown|banana peel|banana-peel|chuckl\w*|silly|funny|hilarious|joke|joking|playful|whimsical|sitcom|comedy|punchline|angels? (?:are )?(?:giggling|laughing|tickled))\b/i.test(text)) {
     problems.push("Serious tone violation: grief/biopsy/medical prayer must never use playful metaphors or jokes (no giggling angels, tickled, clown or banana-peel imagery). Rewrite soberly and tenderly.");
   }
   if (effectivePlan.stepForEach) {
@@ -2313,6 +2342,18 @@ function validateReplyQuality(message, reply, plan, grounding, finishReason) {
     const stepsTonight = /\b(?:steps?|do (?:them|these|it))[^.!?]{0,30}\btonight\b|\btonight[^.!?]{0,30}\b(?:steps?|do (?:them|these))\b/i.test(text);
     if (firstTomorrow && stepsTonight) {
       problems.push("Timing consistency violation: do not say the first step is tomorrow and also say do the steps tonight; use one consistent timing frame.");
+    }
+  }
+  (effectivePlan.subRequests || []).forEach(function (sub) {
+    if (!new RegExp(sub.replyPattern, "i").test(text)) {
+      problems.push("Sub-request not addressed: '" + sub.label + "' was asked but the reply does not answer it. Address every sub-request explicitly.");
+    }
+  });
+  if (effectivePlan.medicalProcedure) {
+    const foodAdvice = /\b(?:have|eat|grab|bring|give|offer|suggest\w*)\b[^.!?]{0,50}\b(?:snack|food|meal|breakfast|lunch|drink|tea|coffee|juice|water)\b|\b(?:snack|light meal|small meal)\b[^.!?]{0,40}\b(?:before|for)\b/i.test(text);
+    const fastingSafe = /\b(?:do not eat|don't eat|fasting|follow (?:the )?(?:clinic|hospital|doctor)[^.!?]{0,40}instructions|nothing by mouth|nil by mouth)\b/i.test(text);
+    if (foodAdvice && !fastingSafe) {
+      problems.push("Medical safety violation: do not suggest food/drink/a snack before a biopsy/procedure/surgery; fasting instructions from the clinic override comfort advice. Remove food advice and say to follow clinic fasting/preparation instructions exactly.");
     }
   }
   if (effectivePlan.listExtras) {
@@ -2418,7 +2459,7 @@ function buildCorrectionMessages(originalMessages, originalReply, violations, gr
     role:"user",
     content:[
       "Revise your immediately previous answer so it directly answers my request, in the context of our conversation above, and fixes every problem below.",
-      "Address every named person with correct relation ownership (never convert his/their/Name's wife/son/mother into 'your' wife/son/mother), every concern, one complete numbered step per prior concern when asked, list explanation/closing, playful subject joined with humour in the first sentence, grief why/where lament, theology term meaning/background with a complete closing synthesis, and passage-support limit named in the problems; never substitute a generic template. Serious grief/medical/prayer: sober tender tone, no playful metaphors. Exact step count equals concerns, one consistent timing. No empty citation placeholders. Finish the final sentence and any numbered list completely; never repeat a sentence. No dangling numbered items, no unfinished (e.g. examples, no stray citation fragments. Address EVERY named term and named verse, keep the exact relation and timing the user stated, and end a requested prayer with Amen. If a set count is unverified, scope it honestly. Prefer a shorter complete answer over a longer broken one.",
+      "Address every named person with correct relation ownership (never convert his/their/Name's wife/son/mother into 'your' wife/son/mother), every concern, one complete numbered step per prior concern when asked, list explanation/closing, playful subject joined with humour in the first sentence, grief why/where lament, theology term meaning/background with a complete closing synthesis, and passage-support limit named in the problems; never substitute a generic template. Serious grief/medical/prayer (including follow-ups to serious context): sober tender tone, no playful metaphors or sitcom/comedy images. Every sub-request including what-not-to-do/who-to-contact/what-to-say must be answered. Medical procedure: never suggest food/drink/snack before biopsy/surgery/procedure; follow clinic fasting instructions. Exact step count equals concerns, one consistent timing. No empty citation placeholders. Finish the final sentence and any numbered list completely; never repeat a sentence. No dangling numbered items, no unfinished (e.g. examples, no stray citation fragments. Address EVERY named term and named verse, keep the exact relation and timing the user stated, and end a requested prayer with Amen. If a set count is unverified, scope it honestly. Prefer a shorter complete answer over a longer broken one.",
       "Any Scripture words inside quotation marks must match the supplied WEB wording exactly and match the passage they are cited to; otherwise paraphrase without quotation marks.",
       "For Psalm authorship, use the supplied source heading as an attribution; do not invent authorial intent.",
       "Do not add cross-references or Hebrew/Greek/Aramaic claims unless I explicitly requested them.",
@@ -2560,7 +2601,8 @@ function freeStandardTasteLimited(request, env) {
 }
 
 function sharedCacheKey(payload, message, mode, plan) {
-  if (!plan || !["knowledge_question", "named_traditional_prayer", "scripture_request"].includes(plan.intent)) return "";
+  if (!plan || !["knowledge_question", "named_traditional_prayer", "scripture_request", "conversation"].includes(plan.intent)) return "";
+  if (plan.intent === "conversation" && !plan.playful) return "";
   if (Array.isArray(payload && payload.history) && payload.history.length) return "";
   const name = sanitizeMetadata(payload && payload.userName, 30, "beloved");
   if (name && name.toLowerCase() !== "beloved") return "";
@@ -2569,7 +2611,7 @@ function sharedCacheKey(payload, message, mode, plan) {
       plan.intent !== "named_traditional_prayer") return "";
   if (/[\w.+-]+@[\w-]+\.[\w.]+|\b\d{7,}\b/.test(message)) return "";
   const normalized = message.toLowerCase().replace(/[^a-z0-9\s'-]/g, " ").replace(/\s+/g, " ").trim();
-  return "v5:" + mode + ":" + plan.intent + ":" + normalized;
+  return "v6:" + mode + ":" + plan.intent + ":" + normalized;
 }
 
 function getSharedCachedAnswer(key, env) {
@@ -2835,7 +2877,7 @@ async function handleChat(request, env) {
         : scriptureGrounding && scriptureGrounding.referenceLabel
         ? [scriptureGrounding.referenceLabel] : []
     );
-    const seriousPattern = /incomplete|empty|fragment|dangling|unbalanced|stray|repeated|exactly \d+|sequence is broken|not addressed|relation (?:mismatch|ownership)|timing mismatch|does not name|must end with amen|does not address|concrete next step|step for each|does not exist|impossible chapter|not verified|unverified, so|too short|over-refused|playful tone|theology (?:depth|closing)|grief why|misquoted|quoted wording|overclaim|platitude|serious tone|broken citation|timing consistency/i;
+    const seriousPattern = /incomplete|empty|fragment|dangling|unbalanced|stray|repeated|exactly \d+|sequence is broken|not addressed|relation (?:mismatch|ownership)|timing mismatch|does not name|must end with amen|does not address|concrete next step|step for each|does not exist|impossible chapter|not verified|unverified, so|too short|over-refused|playful tone|theology (?:depth|closing)|grief why|misquoted|quoted wording|overclaim|platitude|serious tone|broken citation|timing consistency|sub-request|medical safety/i;
     const seriousCount = function (list) { return (list || []).filter(function (r) { return seriousPattern.test(r); }).length; };
     const assess = async function (text, reason) {
       const verification = await verifyReferences(text, undefined, env);
@@ -2861,7 +2903,8 @@ async function handleChat(request, env) {
     let assessment = await assess(rawReply, finishReason);
     let validationProblems = assessment.problems;
 
-    if (validationProblems.length) {
+    const minorOnly = validationProblems.length > 0 && seriousCount(validationProblems) === 0;
+    if (validationProblems.length && !minorOnly) {
       const deadlineMs = envInt(env, "CHAT_CORRECTION_DEADLINE_MS", 30000, 5000, 90000);
       /* The correction is a second scarce-pool spend: it reserves
          budget like any other call and respects the chat deadline. */
@@ -2944,7 +2987,7 @@ async function handleChat(request, env) {
         ? Math.max(0, Number(decision.remaining || 0) - 1)
         : Number(decision.remaining || 0);
     }
-    if (!validationProblems.length) setSharedCachedAnswer(cacheKey, {
+    if (!seriousCount(validationProblems)) setSharedCachedAnswer(cacheKey, {
       reply:responsePayload.reply,
       cardText:responsePayload.cardText,
       mode:mode,
