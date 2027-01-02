@@ -102,8 +102,15 @@ const repairedPsalm = __test.repairRemainingGroundingIssues(
   psalmGrounding
 );
 assert.match(repairedPsalm, /The WEB heading for this psalm reads, “A Psalm by David\.”/);
-assert.match(repairedPsalm, /“Yahweh is my shepherd: I shall lack nothing\.”/);
-assert.doesNotMatch(repairedPsalm, /I shall not want/);
+/* Misquote policy: never substitute another wording; an uncited
+   misquote is unquoted to paraphrase, a cited misquote stays quoted
+   so validation forces correction/degrade. */
+assert.doesNotMatch(repairedPsalm, /“The Lord is my shepherd/);
+assert.match(repairedPsalm, /Verse 1 says, The Lord is my shepherd; I shall not want\./);
+const citedMisquote = __test.repairRemainingGroundingIssues(
+  "Deuteronomy 24:19 says, “God will bless every generous person who gives.”", psalmGrounding);
+assert.match(citedMisquote, /“God will bless every generous person who gives\.”/,
+  "cited misquote must not be silently unquoted/substituted");
 assert.doesNotMatch(repairedPsalm, /Davidic psalm/);
 
 const crossRefAllowed = __test.findGroundingViolations(
@@ -1137,7 +1144,8 @@ function mockKv() {
   const theoGood2 = __test.validateReplyQuality(theoMsg2,
     "Justification is God declaring believers righteous through faith, and Romans 5:1-2 teaches peace with God and access into grace. " +
     "Sanctification is lifelong growth in holiness; it is not named in Romans 5:1-2 and is taught elsewhere, for example Romans 6 and 8. " +
-    "Propitiation is Christ bearing God's wrath against sin; that term is also not in Romans 5:1-2 and appears elsewhere, such as Romans 3:25.",
+    "Propitiation is Christ bearing God's wrath against sin; that term is also not in Romans 5:1-2 and appears elsewhere, such as Romans 3:25. " +
+    "Together, Romans 5:1-2 shows justified believers standing in grace with peace and hope through Christ.",
     theo2, null);
   assert.deepEqual(theoGood2, [], "qualified theology passes: "+theoGood2.join(" | "));
 
@@ -1161,6 +1169,124 @@ function mockKv() {
     "Bring Him the anger as it is; lament is not a lack of faith, and you do not have to rush toward closure today.",
     grief, null);
   assert.deepEqual(griefGood, [], "lament grief passes: "+griefGood.join(" | "));
+}
+
+
+// --- Relation ownership / step-for-each / quote / playful / theology depth / grief why ---
+{
+  const msg = "Please pray for Tomas recovering after his knee operation, for his wife Priya who is exhausted from caring, and for their son Leo who is anxious about work.";
+  const plan = __test.planResponse(msg, "prayer");
+  assert.equal(plan.prayerComplex, true);
+  const priya = plan.people.find((x)=>x.name==="Priya");
+  const leo = plan.people.find((x)=>x.name==="Leo");
+  assert(priya && priya.relation==="wife" && priya.owner==="Tomas", JSON.stringify(plan.people));
+  assert(leo && leo.relation==="son" && leo.owner==="Tomas", JSON.stringify(plan.people));
+  assert(plan.people.some((x)=>x.name==="Tomas"), "Tomas named");
+  const bad = __test.validateReplyQuality(msg,
+    "Lord Jesus, heal Tomas as he recovers from his knee operation and give him strength each day. " +
+    "Comfort your wife Priya in her exhaustion from caring and renew her with real rest tonight. " +
+    "Calm your son Leo in his anxiety about work and open a good path for him in Your timing. Amen.",
+    plan, null);
+  assert(bad.some((r)=>/relation ownership/i.test(r) && /Priya/.test(r)), "your wife Priya flagged: "+bad.join(" | "));
+  assert(bad.some((r)=>/relation ownership/i.test(r) && /Leo/.test(r)), "your son Leo flagged");
+  const good = __test.validateReplyQuality(msg,
+    "Lord Jesus, heal Tomas as he recovers from his knee operation and give him strength and patience each day. " +
+    "Comfort Priya, Tomas's wife, in her exhaustion from caring; renew her with real rest and practical help tonight. " +
+    "Calm Leo, their son, in his anxiety about work, and open a good path for him in Your timing and peace. Amen.",
+    plan, null);
+  assert.deepEqual(good, [], "correct ownership prayer passes: "+good.join(" | "));
+  const poss = __test.planResponse("Please pray for Tomas's wife Priya and Tomas's son Leo.", "prayer");
+  assert(poss.people.some((x)=>x.name==="Priya"&&x.owner==="Tomas"), JSON.stringify(poss.people));
+
+  const history = [
+    {role:"user", content:"My rent is due Friday, my mum has a hospital appointment, and I cannot sleep at night."},
+    {role:"assistant", content:"That is a lot to carry; let us take it one part at a time together."}
+  ];
+  const followMsg = "Which should I do first tomorrow, and give me one small step for each?";
+  const follow = __test.planResponse(followMsg, "comfort", history);
+  assert.equal(follow.stepForEach, true);
+  assert.equal(follow.isFollowUp, true);
+  assert.equal(follow.requestedCount, 3, JSON.stringify(follow.concerns));
+  const truncated = __test.validateReplyQuality(followMsg,
+    "Do the rent first tomorrow because Friday is fixed and the landlord needs a clear answer from you. " +
+    "1. Rent: call your landlord tomorrow morning, explain briefly, and ask for a written plan for Friday. " +
+    "2. Mum's hospital appointment: tonight, put her appointment letter, medicines list and travel money in one bag by the door. " +
+    "Finally, address your sleep.",
+    follow, null);
+  assert(truncated.some((r)=>/step for each/i.test(r)), "missing third step flagged: "+truncated.join(" | "));
+  const complete = __test.validateReplyQuality(followMsg,
+    "Do the rent first tomorrow because Friday is fixed and the landlord needs a clear answer from you. " +
+    "1. Rent: call your landlord tomorrow morning, explain briefly, and ask for a written plan for Friday. " +
+    "2. Mum's hospital appointment: tonight, put her appointment letter, medicines list and travel money in one bag by the door. " +
+    "3. Sleep: tonight, screens off an hour before bed, pray Psalm 4 slowly, and keep the room dark and cool.",
+    follow, null);
+  assert.deepEqual(complete, [], "complete step-for-each passes: "+complete.join(" | "));
+
+  const quoteMsg = "What should I do first tomorrow?";
+  const quotePlan = __test.planResponse(quoteMsg, "comfort", history);
+  const misquote = __test.validateReplyQuality(quoteMsg,
+    "Start with the rent tomorrow morning and speak honestly with your landlord about Friday and a written plan. " +
+    "Deuteronomy 24:19 says, “God will bless every generous person who gives to others.” " +
+    "Then prepare your mum's hospital bag tonight and rest early so you can sleep and think clearly tomorrow.",
+    quotePlan, null);
+  assert(misquote.some((r)=>/misquoted/i.test(r)), "cited misquote flagged: "+misquote.join(" | "));
+  const paraphrase = __test.repairReplyQuality(
+    "Start with the rent tomorrow. God promises to bless generous hands in due season and care for you.",
+    quotePlan, null);
+  assert(!/[“"]/.test(paraphrase), "paraphrase stays unquoted");
+
+  const catMsg = "My cat walked on my keyboard and typed asdf. Is she praying in tongues?";
+  const cat = __test.planResponse(catMsg, "conversation");
+  assert.equal(cat.playful, true, JSON.stringify(cat.playfulCues));
+  assert.equal(cat.requiresCloud, true);
+  const lecture = __test.validateReplyQuality(catMsg,
+    "Speaking in tongues is a gift of the Spirit described in Acts and First Corinthians for prayer and edification. " +
+    "The Bible teaches that tongues are a real language of prayer, not random letters, so this should be understood carefully and reverently by believers today.",
+    cat, null);
+  assert(lecture.some((r)=>/playful tone/i.test(r)), "lecture-first flagged: "+lecture.join(" | "));
+  const joined = __test.validateReplyQuality(catMsg,
+    "Ha — asdf from a keyboard cat is a strong opening prayer meeting, and she clearly has great confidence. " +
+    "The Bible does not call that praying in tongues, of course; tongues in Scripture are a gift for prayer, not paw-typed letters. " +
+    "Still, let her sermon make you smile and thank God for small joys today.",
+    cat, null);
+  assert.deepEqual(joined, [], "join-the-joke passes: "+joined.join(" | "));
+
+  const theoMsg = "Explain Logos, grace and truth, and 'dwelt among us' in John 1:1-14.";
+  const theo = __test.planResponse(theoMsg, "study");
+  for (const t of ["logos","grace and truth","dwelt among us"])
+    assert(theo.namedTerms.includes(t), t+" in "+JSON.stringify(theo.namedTerms));
+  assert.equal(theo.theologyDepth, true);
+  const shallow = __test.validateReplyQuality(theoMsg,
+    "Logos means Word in John 1:1-14 and Jesus is the Word who was with God in the beginning. " +
+    "Grace and truth came through Jesus Christ in John 1:1-14 for everyone who believes in Him. " +
+    "Dwelt among us means He lived among us here on earth with people. That is John 1:1-14.",
+    theo, null);
+  assert(shallow.some((r)=>/theology depth/i.test(r)), "shallow dwelt flagged: "+shallow.join(" | "));
+  assert(shallow.some((r)=>/theology closing/i.test(r)), "abrupt closing flagged");
+  const deep = __test.validateReplyQuality(theoMsg,
+    "Logos means God's Word, reason and self-revelation: in John 1:1-14 Jesus is not a created messenger but God the Son, with God and God, through whom all things were made. " +
+    "Grace and truth together mean God's covenant mercy and faithfulness in fullness, not favour without honesty or truth without kindness, and John 1:1-14 says this fullness is seen in Jesus. " +
+    "'Dwelt among us' echoes the tabernacle tent of Exodus, where God's presence camped with Israel; John 1:1-14 presents the incarnate Son, who became flesh, as God's glory and presence now among His people in person. " +
+    "Together, John 1:1-14 shows God has not stayed distant: He has come near in Jesus, full of grace and truth, to be known and received.",
+    theo, null);
+  assert.deepEqual(deep, [], "deep theology passes: "+deep.join(" | "));
+
+  const griefMsg = "My grandmother died and I cry at night. Why does God allow this suffering? Please pray with me.";
+  const grief = __test.planResponse(griefMsg, "comfort");
+  assert.equal(grief.griefDepth, true); assert.equal(grief.griefWhy, true);
+  const evasive = __test.validateReplyQuality(griefMsg,
+    "I am so sorry your grandmother died and that you cry at night in this painful grief and loss. " +
+    "We do not understand why God allows suffering, but God is near to the brokenhearted and He loves you very much. " +
+    "Lord Jesus, comfort this grieving heart tonight, hold every tear, and give peaceful rest and strength for tomorrow. Amen.",
+    grief, null);
+  assert(evasive.some((r)=>/grief why/i.test(r)), "evasive why flagged: "+evasive.join(" | "));
+  const engaged = __test.validateReplyQuality(griefMsg,
+    "I am so sorry your grandmother died; crying at night is lament, not weak faith, and your why question belongs honestly before God. " +
+    "Scripture does not give a tidy explanation for why this suffering was allowed, and I will not invent one or explain her death away. " +
+    "What it does hold together is a broken world where death is an enemy, Jesus wept at a grave, God is near in suffering, and resurrection hope beyond the cross. " +
+    "Lord Jesus, hold this grieving heart tonight, receive every tear and angry question, and keep hope alive until morning. Amen.",
+    grief, null);
+  assert.deepEqual(engaged, [], "engaged grief why passes: "+engaged.join(" | "));
 }
 
 console.log("PASS: completeness, entitlement lifecycle, voice caps and chat guard tests.");
