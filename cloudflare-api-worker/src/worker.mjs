@@ -154,6 +154,12 @@ const CONCERN_DEFS = [
     ["anger/lament", /\b(angry at god|anger|furious|where were you|why didn't you|why did you not|why did prayer not|unanswered prayer)\b/, /\b(anger|angry|lament|honest|where|why|psalm|job|weep|tears)\b/i],
     ["loneliness", /\b(lonely|alone|isolated|no one)\b/, /\b(lonely|alone|near|presence|with you|community)\b/i],
     ["fear/anxiety", /\b(afraid|scared|anxious|anxiety|worried|worry|panic|fear)\b/, /\b(afraid|scared|anxious|anxiety|worried|worry|panic|fear|peace)\b/i],
+    ["family conflict/argument", /\b(argument|arguing|fight|fighting|conflict|disagree\w*|tension with)\b/, /\b(argument|arguing|fight|conflict|disagree\w*|peace|listen|reconcile|gentle)\b/i],
+    ["interview", /\b(interview|presentation|exam)\b/, /\b(interview|presentation|exam|prepare|practice|notes|clothes|route)\b/i],
+    ["scrolling/phone habit", /\b(scrolling|scroll|phone at night|late-night phone|social media)\b/, /\b(scrolling|scroll|phone|screen|charge|bedroom|app limit)\b/i],
+    ["caregiving", /\b(caring for|care for|caregiver|father'?s care|mother'?s care|parent'?s care)\b/, /\b(caring|care|caregiver|help|respite|rota|share the load)\b/i],
+    ["invisible/unseen", /\b(invisible|unseen|overlooked|ignored|no one notices|feels? unseen)\b/, /\b(invisible|unseen|seen|noticed|known|valued|remembered)\b/i],
+    ["night shift/work exhaustion", /\b(night shift|night-shift|shift work|working nights)\b/, /\b(night shift|shift|rest|sleep|rota|recovery)\b/i],
     ["decision", /\b(decide|decision|choose|choice|should i)\b/, /\b(decide|decision|choose|choice|wisdom|discern\w*|step|action|this week)\b/i]
 ];
 function extractConcerns(clean) {
@@ -164,14 +170,44 @@ function extractConcerns(clean) {
     .map(function(c){return {label:c.label, replyPattern:c.replyPattern};});
 }
 
+/* One concern per clause for "one step for each": overlapping labels
+   (argument+family+caregiving in one clause) are ONE concern, not
+   three steps. Most specific label wins per clause. */
+function extractClauseConcerns(text) {
+  const clean = String(text || "").toLowerCase().replace(/[’]/g, "'");
+  const priority = ["family conflict/argument","interview","scrolling/phone habit","money/rent/debt",
+    "health/recovery","sleep","caregiving","exhaustion","burden fear","grief/loss","guilt/shame",
+    "invisible/unseen","night shift/work exhaustion","loneliness","distance/absence","anger/lament",
+    "fear/anxiety","work/business","family/relationship","decision"];
+  const clauses = clean.split(/[,;]|\band\b|\bbut\b/).map(function(c){return c.trim();}).filter(Boolean);
+  const out = [];
+  clauses.forEach(function(clause){
+    const found = extractConcerns(clause);
+    if (!found.length) return;
+    found.sort(function(a,b){ return priority.indexOf(a.label) - priority.indexOf(b.label); });
+    if (!out.some(function(c){return c.label===found[0].label;})) out.push(found[0]);
+  });
+  return out;
+}
+
 function planResponse(message, mode, history) {
   const text = String(message || "");
   const clean = text.toLowerCase().replace(/[’]/g, "'").replace(/\s+/g, " ").trim();
   const deep = mode === "study";
-  const namedTraditionalPrayer =
+  const namedPrayerMention =
     /\b(?:st\.?|saint)\s+[a-z][a-z'-]*(?:\s+[a-z][a-z'-]*)?\s+(?:prayer|novena|litany)\b/.test(clean) ||
     /\b(?:archangel\s+)?(?:michael|micheal)(?:'s)?\s+prayer\b/.test(clean) ||
-    /\b(?:hail mary|memorare|glory be|guardian angel prayer|serenity prayer|jesus prayer|act of contrition|apostles'?\s+creed|nicene creed|rosary|novena|litany|our father|lords?'?\s+prayer)\b/.test(clean);
+    /\b(?:hail mary|memorare|glory be|guardian angel prayer|serenity prayer|jesus prayer|act of contrition|apostles'?\s+creed|nicene creed|rosary|novena|litany|lord(?:'s|s')?\s+prayer)\b/.test(clean) ||
+    /\bour father\b(?!\s*(?:'s|care|house|home|health|appointment|operation|surgery|illness))/.test(clean);
+  /* Exact named prayer only when actually requested/taught. A
+     multi-concern personal turn mentioning "our father's care" (or a
+     prayer name in passing) must never misroute to a named prayer. */
+  const personalSituation = /\b(?:my|our|i|me|we)\b[^?.]{0,80}\b(?:argument|interview|scrolling|rent|hospital|care|exhaust\w*|sleep|job|mother|father|brother|sister|wife|husband)\b/.test(clean);
+  const exactNamedPrayerRequest = namedPrayerMention &&
+    (/^(?:please\s+)?(?:teach|give|say|recite|pray|show|what is|what's|tell me)\b[^?.]{0,50}\b(?:prayer|creed|rosary|novena|litany|hail mary|our father)\b/.test(clean) ||
+     /\b(?:teach me|give me|say|recite|pray|words of|text of)\b[^?.]{0,40}\b(?:prayer|creed|hail mary|our father)\b/.test(clean) ||
+     clean.split(" ").length <= 7);
+  const namedTraditionalPrayer = exactNamedPrayerRequest && !personalSituation;
   /* "Why did Jesus pray?" is a knowledge question, not a prayer
      request: only an actual request (or prayer mode) counts. */
   const wantsPrayer = mode === "prayer" ||
@@ -228,10 +264,9 @@ function planResponse(message, mode, history) {
      count validation can require one complete step per concern. */
   let priorConcerns = [];
   if ((stepForEach || isFollowUp) && priorUserText) {
-    priorConcerns = extractConcerns(priorUserText.toLowerCase().replace(/[’]/g, "'"));
-    /* "mum's hospital appointment" is ONE concern, not family+health. */
-    if (priorConcerns.some(function(c){return c.label==="health/recovery";}))
-      priorConcerns = priorConcerns.filter(function(c){return c.label!=="family/relationship";});
+    priorConcerns = stepForEach
+      ? extractClauseConcerns(priorUserText)
+      : extractConcerns(priorUserText.toLowerCase().replace(/[’]/g, "'"));
     if (stepForEach && priorConcerns.length) concerns = priorConcerns;
   }
   if (stepForEach && priorConcerns.length && !requestedCount) requestedCount = priorConcerns.length;
@@ -280,6 +315,7 @@ function planResponse(message, mode, history) {
   const playfulCues = ["favourite","favorite","sandwich","pizza","penguin","disco","joke","funny","silly","playful","whimsical","cat","dog","pet","asdf","keyboard","lol","haha","tongues"]
     .filter(function(c){return new RegExp("\\b"+c+"\\b").test(clean);});
   const playful = !wantsPrayer && !namedTraditionalPrayer &&
+    !/\b(?:died|death|grief|biopsy|cancer|surgery|hospital|funeral|bereav\w*)\b/.test(clean) &&
     (playfulCues.length > 0 || /\bdefend\b[^?.]{0,40}\bparable\b/.test(clean)) &&
     !/\b(?:died|death|surgery|hospital|suicide|abuse|divorce|debt|rent due)\b/.test(clean) &&
     !(playfulCues.length === 1 && playfulCues[0] === "tongues");
@@ -300,6 +336,8 @@ function planResponse(message, mode, history) {
     : playful ? 100
     : complex ? (deep ? 240 : 210)
     : (deep ? 190 : (concerns.length >= 2 ? 170 : (clean.split(" ").length <= 6 ? 70 : 120)));
+  const seriousTone = griefDepth || prayerComplex ||
+    /\b(?:died|death|grief|grieving|bereav\w*|funeral|biopsy|cancer|diagnosis|surgery|operation|hospital|icu|terminal|miscarriage|abuse|suicide|self-harm)\b/.test(clean);
   /* Token budget scales with required parts. Reasoning models spend
      tokens thinking before writing; a flat 700 cap truncated
      multi-concern/theology answers mid-list. */
@@ -345,6 +383,8 @@ function planResponse(message, mode, history) {
     griefDepth:griefDepth,
     bannedPlatitudes:bannedPlatitudes,
     prayerComplex:prayerComplex,
+    seriousTone:seriousTone,
+    exactNamedPrayerRequest:namedTraditionalPrayer,
     theologyPassage:theologyPassage,
     requiresCloud:prayerComplex || listExtras || playful || griefDepth || stepForEach,
     needsConcreteStep:needsConcreteStep
@@ -389,10 +429,13 @@ function responsePlanInstruction(plan) {
   } else if (plan.relations && plan.relations.length) {
     lines.push("RELATION: keep exactly the stated relation (" + plan.relations.join("/") + "); never rename them as another relation or change whose relation they are.");
   }
+  if (plan.seriousTone) {
+    lines.push("SERIOUS TONE: This is grief/medical/prayer pain. Use a sober, tender tone only. No jokes, playful metaphors, giggling/tickled angels, clown/banana-peel images, or light imagery of any kind.");
+  }
   if (plan.stepForEach) {
     lines.push("STEP FOR EACH: The prior concerns are " + (plan.concerns||[]).map(function(c){return c.label;}).join(", ") +
       ". Say which comes first tomorrow and why in one sentence, then give exactly " + (plan.requestedCount || (plan.concerns||[]).length) +
-      " numbered steps, one complete step per concern in that order, each naming its concern. Finish the final step in full; never stop after naming a concern.");
+      " numbered steps, one complete step per concern in that order, each naming its concern. Finish the final step in full; never stop after naming a concern. EXACT COUNT: do not split one concern into two steps or add an extra step. TIMING CONSISTENCY: use one consistent timing frame (if first step is tomorrow, do not also say do the steps tonight).");
   }
   if (plan.temporalStage === "recovery") {
     lines.push("TIMING: surgery is already over and the person is recovering — pray for recovery/healing now, never for the operating room or the operation itself.");
@@ -2010,6 +2053,10 @@ function incompleteReasons(text, plan, finishReason) {
       /(?:^|\n)\s*(?:[1-3]\s+)?[A-Z][a-z]+\s+\d+:\d+\)\.?\s*$/.test(value)) {
     reasons.push("Answer ends with a stray citation fragment; finish the sentence that citation belongs to or remove it.");
   }
+  if (/\(\s*(?:cf\.?|see|e\.g\.?|i\.e\.?)?\s*\)/.test(value) ||
+      /\(\s*(?:cf\.?|see)\s*[,;:]?\s*\)/.test(value)) {
+    reasons.push("Broken citation: empty citation placeholder like '(cf. )' must be completed with a real verified reference or removed.");
+  }
   const allItems = parseNumberedItems(value);
   if (allItems.length >= 2 || (allItems.length === 1 && allItems[0].number !== 1)) {
     const seqOk = allItems.every(function (item, index) { return item.number === index + 1; });
@@ -2257,6 +2304,17 @@ function validateReplyQuality(message, reply, plan, grounding, finishReason) {
       }
     });
   }
+  if (effectivePlan.seriousTone &&
+      /\b(?:giggl\w*|tickled|clown|banana peel|banana-peel|chuckl\w*|silly|funny|hilarious|joke|joking|playful|whimsical|angels? (?:are )?(?:giggling|laughing|tickled))\b/i.test(text)) {
+    problems.push("Serious tone violation: grief/biopsy/medical prayer must never use playful metaphors or jokes (no giggling angels, tickled, clown or banana-peel imagery). Rewrite soberly and tenderly.");
+  }
+  if (effectivePlan.stepForEach) {
+    const firstTomorrow = /\b(?:first|start|begin)[^.!?]{0,40}\btomorrow\b|\btomorrow[^.!?]{0,40}\bfirst\b/i.test(text);
+    const stepsTonight = /\b(?:steps?|do (?:them|these|it))[^.!?]{0,30}\btonight\b|\btonight[^.!?]{0,30}\b(?:steps?|do (?:them|these))\b/i.test(text);
+    if (firstTomorrow && stepsTonight) {
+      problems.push("Timing consistency violation: do not say the first step is tomorrow and also say do the steps tonight; use one consistent timing frame.");
+    }
+  }
   if (effectivePlan.listExtras) {
     const items = parseNumberedItems(text);
     if (effectivePlan.explainEach) {
@@ -2360,7 +2418,7 @@ function buildCorrectionMessages(originalMessages, originalReply, violations, gr
     role:"user",
     content:[
       "Revise your immediately previous answer so it directly answers my request, in the context of our conversation above, and fixes every problem below.",
-      "Address every named person with correct relation ownership (never convert his/their/Name's wife/son/mother into 'your' wife/son/mother), every concern, one complete numbered step per prior concern when asked, list explanation/closing, playful subject joined with humour in the first sentence, grief why/where lament, theology term meaning/background with a complete closing synthesis, and passage-support limit named in the problems; never substitute a generic template. Finish the final sentence and any numbered list completely; never repeat a sentence. No dangling numbered items, no unfinished (e.g. examples, no stray citation fragments. Address EVERY named term and named verse, keep the exact relation and timing the user stated, and end a requested prayer with Amen. If a set count is unverified, scope it honestly. Prefer a shorter complete answer over a longer broken one.",
+      "Address every named person with correct relation ownership (never convert his/their/Name's wife/son/mother into 'your' wife/son/mother), every concern, one complete numbered step per prior concern when asked, list explanation/closing, playful subject joined with humour in the first sentence, grief why/where lament, theology term meaning/background with a complete closing synthesis, and passage-support limit named in the problems; never substitute a generic template. Serious grief/medical/prayer: sober tender tone, no playful metaphors. Exact step count equals concerns, one consistent timing. No empty citation placeholders. Finish the final sentence and any numbered list completely; never repeat a sentence. No dangling numbered items, no unfinished (e.g. examples, no stray citation fragments. Address EVERY named term and named verse, keep the exact relation and timing the user stated, and end a requested prayer with Amen. If a set count is unverified, scope it honestly. Prefer a shorter complete answer over a longer broken one.",
       "Any Scripture words inside quotation marks must match the supplied WEB wording exactly and match the passage they are cited to; otherwise paraphrase without quotation marks.",
       "For Psalm authorship, use the supplied source heading as an attribution; do not invent authorial intent.",
       "Do not add cross-references or Hebrew/Greek/Aramaic claims unless I explicitly requested them.",
@@ -2400,13 +2458,17 @@ function cleanCloudReply(rawReply, fallbackPsyche, invalidReferences, plan) {
 }
 
 function denialPayload(decision, psyche) {
+  const meta = { quotaExhausted:true, transient:false, retryable:false,
+    reason:decision.reason || "quota_exhausted", localFallback:true, degraded:true };
   if (decision.reason === "guest_quota_exhausted") {
-    return { error:"AUTH_REQUIRED", reply:GUEST_AUTH_REQUIRED_REPLY, cardText:"", updatedPsyche:psyche };
+    return Object.assign({ error:"AUTH_REQUIRED", guestLimit:1, signInBenefit:"5 free Ask Deeper questions per day",
+      reply:GUEST_AUTH_REQUIRED_REPLY, cardText:"", updatedPsyche:psyche }, meta);
   }
   if (decision.reason === "plus_fair_use_exhausted") {
-    return { error:"FAIR_USE_EXHAUSTED", reply:PLUS_FAIR_USE_REPLY, cardText:"", updatedPsyche:psyche };
+    return Object.assign({ error:"FAIR_USE_EXHAUSTED", reply:PLUS_FAIR_USE_REPLY, cardText:"", updatedPsyche:psyche }, meta);
   }
-  return { error:"PAYWALL_EXHAUSTED", reply:PAYWALL_EXHAUSTED_REPLY, cardText:"", updatedPsyche:psyche };
+  return Object.assign({ error:"PAYWALL_EXHAUSTED", signInBenefit:"Plus raises the Ask Deeper allowance",
+    reply:PAYWALL_EXHAUSTED_REPLY, cardText:"", updatedPsyche:psyche }, meta);
 }
 
 const standardRateBuckets = new Map();
@@ -2649,11 +2711,18 @@ async function handleChat(request, env) {
   const isDeep = mode === "study";
   const plan = planResponse(message, mode, sanitizeHistory(payload && payload.history, message));
   const fallbackPsyche = sanitizeMetadata(payload && payload.userPsyche, 80, "A soul seeking peace");
-  const degraded = function (reply) {
+  const degraded = function (reply, opts) {
+    const o = opts || {};
     return jsonResponse(request, env, {
       error:"SERVICE_DEGRADED",
       degraded:true,
       localFallback:true,
+      reason:o.reason || "transient_unavailable",
+      transient:o.transient !== false,
+      retryable:o.retryable !== false,
+      quotaExhausted:Boolean(o.quotaExhausted),
+      guestLimit:o.guestLimit || undefined,
+      signInBenefit:o.signInBenefit || undefined,
       reply:reply || DEGRADED_REPLY,
       cardText:"",
       updatedPsyche:fallbackPsyche
@@ -2676,6 +2745,7 @@ async function handleChat(request, env) {
       error:"RATE_LIMITED",
       degraded:true,
       localFallback:true,
+      reason:"rate_limited", transient:true, retryable:true, quotaExhausted:false,
       reply:"Cloud chat is busy right now. Please pause for a moment; local prayer, Bible, journeys, and Lay It Down still work on this device.",
       cardText:"",
       updatedPsyche:fallbackPsyche
@@ -2710,17 +2780,18 @@ async function handleChat(request, env) {
      shed request does not burn scarce allowance it never used. */
   const releaseProviderSlot = await acquireProviderSlot(isPlus ? "plus" : "free", env);
   if (!releaseProviderSlot) {
-    return degraded("Cloud chat is busy right now, so 1into1 is continuing locally on this device.");
+    return degraded("Cloud chat is busy right now, so 1into1 is continuing locally on this device.", {reason:"queue_busy", transient:true, retryable:true});
   }
   if (!isDeep && !isPlus && freeStandardTasteLimited(request, env)) {
     releaseProviderSlot();
-    return degraded("Today's free cloud taste is used. Local chat, prayer, Bible, journeys, and Lay It Down remain unlimited on this device.");
+    return degraded("Today's free cloud taste is used. Sign in for 5 free Ask Deeper questions per day. Local chat, prayer, Bible, journeys, and Lay It Down remain unlimited on this device.", {reason:"free_taste_exhausted", transient:false, retryable:false, quotaExhausted:true, signInBenefit:"5 free Ask Deeper questions per day"});
   }
   if (reserveCloudDailyBudget(env, tier)) {
     releaseProviderSlot();
     return degraded(isPlus
       ? "Ask Deeper is at today's cloud capacity. Local prayer, Bible, journeys, journal, and Lay It Down remain available."
-      : "Today's free cloud capacity is used. Local chat, prayer, Bible, journeys, and Lay It Down remain unlimited on this device.");
+      : "Today's free cloud capacity is used. Sign in for 5 free Ask Deeper questions per day. Local chat, prayer, Bible, journeys, and Lay It Down remain unlimited on this device.",
+      {reason:"daily_capacity_exhausted", transient:false, retryable:false, quotaExhausted:true, signInBenefit:isPlus ? undefined : "5 free Ask Deeper questions per day"});
   }
 
   try {
@@ -2764,7 +2835,7 @@ async function handleChat(request, env) {
         : scriptureGrounding && scriptureGrounding.referenceLabel
         ? [scriptureGrounding.referenceLabel] : []
     );
-    const seriousPattern = /incomplete|empty|fragment|dangling|unbalanced|stray|repeated|exactly \d+|sequence is broken|not addressed|relation (?:mismatch|ownership)|timing mismatch|does not name|must end with amen|does not address|concrete next step|step for each|does not exist|impossible chapter|not verified|unverified, so|too short|over-refused|playful tone|theology (?:depth|closing)|grief why|misquoted|quoted wording|overclaim|platitude/i;
+    const seriousPattern = /incomplete|empty|fragment|dangling|unbalanced|stray|repeated|exactly \d+|sequence is broken|not addressed|relation (?:mismatch|ownership)|timing mismatch|does not name|must end with amen|does not address|concrete next step|step for each|does not exist|impossible chapter|not verified|unverified, so|too short|over-refused|playful tone|theology (?:depth|closing)|grief why|misquoted|quoted wording|overclaim|platitude|serious tone|broken citation|timing consistency/i;
     const seriousCount = function (list) { return (list || []).filter(function (r) { return seriousPattern.test(r); }).length; };
     const assess = async function (text, reason) {
       const verification = await verifyReferences(text, undefined, env);
@@ -3372,6 +3443,7 @@ export const __test = {
   extractPeople:extractPeople,
   peopleInstruction:peopleInstruction,
   extractConcerns:extractConcerns,
+  extractClauseConcerns:extractClauseConcerns,
   quoteNearReference:quoteNearReference,
   allowedOrigins:allowedOrigins,
   providerDefinitions:providerDefinitions,
@@ -3417,6 +3489,7 @@ export const __test = {
   stripInvalidCitations:stripInvalidCitations,
   buildCorrectionMessages:buildCorrectionMessages,
   cleanCloudReply:cleanCloudReply,
+  denialPayload:denialPayload,
   verifyLemonSignature:verifyLemonSignature,
   verifyConfiguredLemonSignature:verifyConfiguredLemonSignature,
   resolveEntitlement:resolveEntitlement,
