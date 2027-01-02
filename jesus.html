@@ -3594,6 +3594,39 @@
       }
     }
 
+
+    /* Quota/degraded must never dead-end: always give a quality local
+       answer addressing the named people/concerns, plus a clear notice.
+       Retry is suggested only for transient failures. */
+    async function answerWithQualityFallback(text, recipient, turnMode, notice) {
+      const engine = window.OneIntoOneOffline;
+      let reply = "";
+      if (engine && typeof engine.buildQualityFallback === 'function') {
+        const fb = engine.buildQualityFallback(text, turnMode, { history: activeConversationHistory });
+        reply = fb && fb.reply ? fb.reply : "";
+      }
+      if (!reply && engine && typeof engine.buildExperience === 'function') {
+        reply = engine.buildExperience(text, turnMode, { history: activeConversationHistory }).reply;
+      }
+      if (!reply) reply = "God hears you in every part of this. Bring each named burden to Him by name today, and take only the next faithful step.";
+      const full = (notice ? notice + "\n\n" : "") + reply;
+      showThinking(false);
+      appendBotBubble(full, recipient);
+      saveConversationTurnLocally(text, full);
+      pulsePrivateLocalStatus();
+    }
+    function degradedNotice(data, status) {
+      const quota = data && (data.quotaExhausted || data.error === 'AUTH_REQUIRED' ||
+        data.error === 'PAYWALL_EXHAUSTED' || data.error === 'FAIR_USE_EXHAUSTED');
+      if (quota) {
+        if (!currentUser) return "You have used your 1 free guest Ask Deeper question for today. Sign in free for 5 Ask Deeper questions per day. Here is a local answer now, addressing what you named:";
+        return "Today's Ask Deeper allowance is used; it renews tomorrow, and Plus raises it. Here is a local answer now, addressing what you named:";
+      }
+      if (data && data.transient === false) {
+        return "Today's free cloud capacity is used. Sign in free for 5 Ask Deeper questions per day. Here is a local answer now, addressing what you named:";
+      }
+      return "The deeper service is temporarily busy, so here is a local answer now addressing what you named. You may tap send again in a moment for a cloud answer:";
+    }
     window.addEventListener('online', updateOnlineState);
     window.addEventListener('offline', updateOnlineState);
     window.addEventListener('load', initOfflineFoundation);
@@ -3664,7 +3697,10 @@
           localStorage.getItem("jesus_guest_interaction_used") === "true";
         const signedInAllowanceUsed = currentUser && userCredits <= 0;
         if (guestAllowanceUsed || signedInAllowanceUsed) {
-          setTimeout(() => answerWithPrivateLocalMode(text, turnRecipient, 'ask-deeper-allowance-used-local', turnMode), 140);
+          const notice = guestAllowanceUsed
+            ? "You have used your 1 free guest Ask Deeper question for today. Sign in free for 5 Ask Deeper questions per day. Here is a local answer now, addressing what you named:"
+            : "Today's 5 free Ask Deeper questions are used; they renew tomorrow, and Plus raises the allowance. Here is a local answer now, addressing what you named:";
+          setTimeout(() => answerWithQualityFallback(text, turnRecipient, turnMode, notice), 140);
           return;
         }
         const remainingLabel = currentUser
@@ -3738,16 +3774,10 @@
            fallback below is unreachable. Cloud errors are never journaled. */
         if (res.status === 429 || data.error === "RATE_LIMITED" ||
             data.error === "SERVICE_DEGRADED" || data.localFallback === true) {
-          /* Multi-person prayer / list+explain / playful / grief need
-             cloud: a local template would omit people, concerns,
-             explanations or lament, so be honest and ask to retry. */
-          if (routeDecision && (routeDecision.requiresCloud ||
-              (routeDecision.plan && routeDecision.plan.requiresCloud))) {
-            appendBotBubble("I could not reach the deeper answer service just now, and I do not want to give you a generic reply that misses the people and details you named. Please tap send again in a moment; your words above are kept here.", turnRecipient);
-            return;
-          }
-          const handled = await answerWithDeviceKnowledge(text, turnRecipient);
-          if (!handled) await answerWithPrivateLocalMode(text, turnRecipient, 'network-fallback', turnMode);
+          /* Never dead-end, even for requiresCloud turns: quality
+             local fallback addressing every named person/concern,
+             clear quota vs transient notice, retry only if transient. */
+          await answerWithQualityFallback(text, turnRecipient, turnMode, degradedNotice(data, res.status));
           return;
         }
 
@@ -3759,22 +3789,20 @@
         }
 
         if (data.error === "AUTH_REQUIRED") {
-          appendBotBubble(data.reply, turnRecipient, data.cardText || "");
           localStorage.setItem("jesus_guest_interaction_used", "true");
           updateCreditUI();
-          setTimeout(() => openPrivacyModal(), 800);
+          await answerWithQualityFallback(text, turnRecipient, turnMode, degradedNotice(data, res.status));
           return;
         }
 
         if (data.error === "PAYWALL_EXHAUSTED") {
-          appendBotBubble(data.reply, turnRecipient, data.cardText || "");
           refreshEntitlement(true);
-          setTimeout(() => openPlansModal(), 800);
+          await answerWithQualityFallback(text, turnRecipient, turnMode, degradedNotice(data, res.status));
           return;
         }
 
         if (data.error === "FAIR_USE_EXHAUSTED") {
-          appendBotBubble(data.reply, turnRecipient, data.cardText || "");
+          await answerWithQualityFallback(text, turnRecipient, turnMode, degradedNotice(data, res.status));
           return;
         }
 
@@ -3797,8 +3825,8 @@
         }
       } catch (err) {
         console.warn("Cloud conversation unavailable; continuing on device:", err);
-        const handled = await answerWithDeviceKnowledge(text, turnRecipient);
-        if (!handled) answerWithPrivateLocalMode(text, turnRecipient, 'network-fallback', turnMode);
+        await answerWithQualityFallback(text, turnRecipient, turnMode,
+          "The deeper service is temporarily unreachable, so here is a local answer now addressing what you named. You may tap send again in a moment for a cloud answer:");
       }
     }
 

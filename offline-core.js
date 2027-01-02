@@ -1596,7 +1596,7 @@
       text:"Hail Mary, full of grace, the Lord is with thee. Blessed art thou among women, and blessed is the fruit of thy womb, Jesus. Holy Mary, Mother of God, pray for us sinners, now and at the hour of our death. Amen.",
       refs:["Luke 1:28", "Luke 1:42"] },
     { id:"our_father", label:"Lord's Prayer",
-      pattern:/\b(?:our father|lords?'?\s+prayer)\b/,
+      pattern:/\b(?:our father(?!\s*(?:'s|care|house|home|health|appointment))|lord(?:'s|s')?\s+prayer)\b/,
       intro:"This prayer is biblical: Jesus taught it in Matthew 6:9-13, and English wording varies by translation and tradition. A common form is:",
       text:"Our Father in heaven, hallowed be your name. Your kingdom come, your will be done on earth as in heaven. Give us today our daily bread. Forgive us our debts, as we forgive our debtors. Lead us not into temptation, but deliver us from evil. For yours is the kingdom, the power, and the glory forever. Amen.",
       refs:["Matthew 6:9-13"] },
@@ -1670,8 +1670,13 @@
     const selectedMode = mode || "comfort";
     const clean = normalize(text);
     const effectiveAnalysis = analysis || analyze(text);
-    const namedPrayer = namedPrayerFor(text);
-    const namedTraditionalPrayer = isNamedTraditionalPrayerRequest(text);
+    const namedPrayerRaw = namedPrayerFor(text);
+    const personalSituation = /\b(?:my|our|i|me|we)\b[^?.]{0,80}\b(?:argument|interview|scrolling|rent|hospital|care|exhaust\w*|sleep|job|mother|father|brother|sister|wife|husband)\b/.test(clean);
+    const exactNamedRequest = (/^(?:please\s+)?(?:teach|give|say|recite|pray|show|what is|what's|tell me)\b[^?.]{0,50}\b(?:prayer|creed|rosary|novena|litany|hail mary|our father)\b/.test(clean) ||
+      /\b(?:teach me|give me|say|recite|pray|words of|text of)\b[^?.]{0,40}\b(?:prayer|creed|hail mary|our father)\b/.test(clean) ||
+      clean.split(" ").length <= 7);
+    const namedPrayer = (exactNamedRequest && !personalSituation) ? namedPrayerRaw : null;
+    const namedTraditionalPrayer = (exactNamedRequest && !personalSituation) && isNamedTraditionalPrayerRequest(text);
     const noPrayer = /\b(no|without|not|dont|don't) (a )?(prayer|praying)\b/.test(clean);
     const verseOnly = /\b(only|just) (one )?(a )?(verse|passage)\b|\bverse only\b/.test(clean);
     const wantsPrayer = !noPrayer && /\b(pray|prayer|blessing|bless me|intercede)\b/.test(clean);
@@ -2053,6 +2058,91 @@
     [/grace.*mercy|mercy.*grace/, "Grace and mercy are close but distinct. Mercy is God withholding the judgment we deserve — compassion toward us in our guilt and suffering (Psalm 103:8-10). Grace goes further: God giving us favour and blessing we do not deserve, supremely salvation in Christ (Ephesians 2:8-9). Mercy spares; grace also gives."],
     [/\bhell\b/, "The Bible speaks of hell as real judgment and separation from God, using images of fire and darkness (Matthew 25:41,46; Revelation 20:14-15). Christians differ on whether its punishment is eternal conscious torment, destruction, or in some traditions restoration, but Jesus' warnings are serious and call us to repentance and trust in Him. What part of this troubles you most?"]
   ];
+
+  const FALLBACK_GLOSSARY = {
+    "born again":"Born again (John 3:3-8) means God giving new spiritual life by the Holy Spirit, not merely trying harder or joining a religion; Jesus tells Nicodemus no one can see God's kingdom without this new birth from above.",
+    "the kingdom of god":"The kingdom of God is God's reign breaking into the world in Jesus: healing, forgiveness, justice and new life now, and fully when He returns (Mark 1:14-15; Luke 17:20-21).",
+    "kingdom of god":"The kingdom of God is God's reign breaking into the world in Jesus: healing, forgiveness, justice and new life now, and fully when He returns (Mark 1:14-15; Luke 17:20-21).",
+    "grace upon grace":"Grace upon grace (John 1:16) means wave after wave of God's undeserved favour in Jesus, replacing the old covenant's shadows with fullness, not a small measured portion.",
+    "the lamb of god":"The Lamb of God (John 1:29) is Jesus as the sacrificial lamb who takes away the sin of the world, echoing Passover and Isaiah 53; John the Baptist points away from himself to Him.",
+    "lamb of god":"The Lamb of God (John 1:29) is Jesus as the sacrificial lamb who takes away the sin of the world, echoing Passover and Isaiah 53; John the Baptist points away from himself to Him.",
+    "logos":"Logos (John 1:1) is God's Word, reason and self-revelation; Jesus is not a created messenger but God the Son, with God and God, through whom all things were made.",
+    "grace and truth":"Grace and truth (John 1:14) hold together God's covenant mercy and faithfulness in fullness in Jesus: favour without dishonesty, and truth without coldness.",
+    "dwelt among us":"Dwelt among us (John 1:14) echoes the tabernacle tent where God's presence camped with Israel; in Jesus, God became flesh and lived among His people in person, full of glory.",
+    "word made flesh":"Word made flesh (John 1:14) means the eternal Son truly became human in Jesus, not merely appearing human, so God is known in a real human life.",
+    "only begotten":"Only begotten speaks of Jesus as the unique Son, not a created being; He shares the Father's nature and reveals Him (John 1:14,18).",
+    "justification":"Justification means God declares sinners righteous by faith in Christ, not by their own works (Romans 5:1).",
+    "sanctification":"Sanctification is the Spirit's lifelong work of making believers holy in character and conduct, distinct from the one-time declaration of justification.",
+    "propitiation":"Propitiation means Christ's death bears God's judgment against sin so God can forgive justly; it is taught in Romans 3:25 and 1 John 2:2.",
+    "atonement":"Atonement is Christ reconciling sinners to God through His death, dealing with sin, guilt and separation.",
+    "incarnation":"Incarnation means God the Son took true human nature in Jesus, fully God and fully human, without ceasing to be God.",
+    "trinity":"Trinity means one God in three persons, Father, Son and Holy Spirit, distinct persons, one divine nature, not three gods or one person in three masks.",
+    "resurrection":"Resurrection means Jesus rose bodily from the dead, and believers will be raised; it is not only a symbol of hope (1 Corinthians 15)."
+  };
+  function fallbackSegments(text) {
+    const raw = String(text || "").replace(/\s+/g, " ").trim();
+    let parts = raw.split(/(?<=[.?!])\s+|;\s+/).map(function(x){return x.trim();}).filter(Boolean);
+    const expanded = [];
+    parts.forEach(function(part){
+      if (part.split(" ").length > 16 && /,/.test(part)) {
+        part.split(/,\s+(?:and\s+)?/).forEach(function(x){ if (x.trim().split(" ").length >= 3) expanded.push(x.trim()); });
+      } else expanded.push(part);
+    });
+    return expanded.slice(0, 6);
+  }
+  function buildQualityFallback(text, mode, options) {
+    const raw = String(text || "").trim();
+    const clean = normalize(raw);
+    const plan = planIntent(raw, mode || "comfort", analyze(raw), options || {});
+    const segments = fallbackSegments(raw);
+    const quoted = Array.from(raw.matchAll(/[“\"']([A-Za-z][A-Za-z -]{2,40})[”\"']/g))
+      .map(function(m){return m[1].toLowerCase().trim();});
+    const glossaryHits = Object.keys(FALLBACK_GLOSSARY).filter(function(k){
+      return clean.includes(k) || quoted.includes(k);
+    }).filter(function(k, i, arr){
+      return !arr.some(function(other){ return other !== k && other.includes(k); });
+    });
+    const namedPeople = (raw.match(/\b[A-Z][a-z]{1,30}\b/g) || [])
+      .filter(function(n){ return !/^(I|God|Jesus|Christ|Lord|Bible|Amen|Please|Pray|Holy|Spirit|John|Romans|Psalm|Matthew|Mark|Luke|Genesis|Isaiah|James|Peter|Paul|Mary|Moses|David)$/.test(n); });
+    const uniquePeople = Array.from(new Set(namedPeople));
+    const wantsPrayer = plan.wantsPrayer || /\b(pray|prayer)\b/.test(clean);
+    const serious = plan.griefDepth || /\b(biopsy|cancer|died|death|grief|surgery|hospital|funeral)\b/.test(clean);
+    const lines = [];
+    if (glossaryHits.length) {
+      glossaryHits.forEach(function(k){ lines.push(FALLBACK_GLOSSARY[k]); });
+      const unglossed = quoted.filter(function(q){ return !glossaryHits.some(function(k){return k.includes(q)||q.includes(k);}); });
+      unglossed.forEach(function(q){
+        lines.push("On \"" + q + "\": read it in its immediate passage first, in context, before building doctrine on the phrase alone; I will not invent a definition beyond what Scripture shows there.");
+      });
+      lines.push("Together, these phrases point to who Jesus is and what God has done in Him, not to a distant idea; read the passage slowly and let each phrase keep its own weight.");
+    } else {
+      const addressed = segments.length ? segments : [raw];
+      lines.push(serious
+        ? "I hear how heavy this is, and I will not rush past any part of it."
+        : "Let us take every part of what you named, one by one.");
+      addressed.forEach(function(seg){
+        const echo = seg.replace(/[?.!]+$/, "").replace(/^please\s+/i, "").trim();
+        if (echo) lines.push("You named this: " + echo + ". God sees that part too; it is not forgotten or too small to bring to Him.");
+      });
+      if (uniquePeople.length) {
+        lines.push("I am holding " + uniquePeople.join(", ") + " by name before God, each in their own need, not as one general burden.");
+      }
+      const analysis = analyze(raw);
+      const ref = scriptureRefs(analysis)[0] || "Psalm 34:18";
+      lines.push("Hold " + ref + " beside this today: God draws near to the brokenhearted and does not despise honest lament, fear, or tired love.");
+      if (wantsPrayer || serious || plan.intent === "personal_prayer_comfort") {
+        const who = uniquePeople.length ? uniquePeople.join(", ") : "this heart";
+        lines.push("Lord Jesus, be near to " + who + " in every part named above. Give strength for today, wisdom for the next step, rest where there is exhaustion, and peace that does not depend on having every answer. Amen.");
+      } else {
+        lines.push("One small step today: write each part down, pray over it by name, and do only the next faithful action in front of you.");
+      }
+    }
+    const reply = lines.join("\n\n");
+    return { route:"local-quality-fallback", reply:reply,
+      analysis:{ topic:analyze(raw).primary.id, intent:plan.intent, confidence:0.8,
+        includeVerse:true, includePrayer:wantsPrayer, wordCount:wordCount(reply) },
+      scriptureRefs:[], journey:"", privacy:"local" };
+  }
   function buildExperience(text, mode, options) {
     const selectedMode = mode || "comfort";
     const analysis = analyze(text);
@@ -2387,6 +2477,7 @@
     analyze:analyze,
     buildExperience:buildExperience,
     buildResponse:function(text, mode, options) { return buildExperience(text, mode, options).reply; },
+    buildQualityFallback:buildQualityFallback,
     planIntent:planIntent,
     decideRoute:decideRoute,
     shouldHandleLocally:shouldHandleLocally,

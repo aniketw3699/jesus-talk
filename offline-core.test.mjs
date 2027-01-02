@@ -457,5 +457,31 @@ console.log("grammar: plural detail subjects OK");
   console.log("cloud-required routing OK");
 }
 
+
+// Quality fallback + named-prayer misroute guard
+{
+  const turn1 = "I had an argument with my brother about our father's care, I have a job interview on Tuesday, and I keep scrolling late at night.";
+  assert.notStrictEqual(engine.planIntent(turn1, "comfort").intent, "named_traditional_prayer",
+    "our father's care must not misroute to Lord's Prayer");
+  assert.strictEqual(engine.planIntent("Teach me the Lord's Prayer", "comfort").intent, "named_traditional_prayer");
+  const theo = engine.buildQualityFallback(
+    "Explain 'born again', 'the kingdom of God', 'grace upon grace' and 'the Lamb of God', each with meaning and reference.", "study");
+  for (const phrase of ["Born again","kingdom of God","Grace upon grace","Lamb of God"])
+    assert(theo.reply.includes(phrase), phrase+" addressed in fallback: "+theo.reply);
+  assert(/John 3/.test(theo.reply) && /John 1:29/.test(theo.reply), "references in fallback");
+  const nurse = engine.buildQualityFallback(
+    "I am a 38-year-old night-shift nurse caring for my widowed mother, and I feel invisible at church. Please pray for me.", "comfort");
+  assert(/night-shift nurse/i.test(nurse.reply), "nurse named: "+nurse.reply);
+  assert(/widowed mother/i.test(nurse.reply), "mother named");
+  assert(/invisible at church/i.test(nurse.reply), "invisible named");
+  assert(/Amen\./.test(nurse.reply), "prayer closing");
+  assert(!/giggl|tickled|clown|banana/i.test(nurse.reply), "serious tone in fallback");
+  const prayer = engine.buildQualityFallback(
+    "Please pray for Leela, Prakash awaiting a biopsy, Daniel, Miriam, Sara and Rosa.", "prayer");
+  for (const n of ["Leela","Prakash","Daniel","Miriam","Sara","Rosa"])
+    assert(prayer.reply.includes(n), n+" prayed for by name");
+  console.log("quality fallback/named-prayer guard OK");
+}
+
 console.log("\nSample reply (" + wordCount(texts[1]) + " words):\n---\n" + texts[1] + "\n---");
 console.log("ALL TESTS PASSED");
