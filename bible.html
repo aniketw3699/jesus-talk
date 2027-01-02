@@ -4,16 +4,26 @@
   <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Holy Scripture Reader | 1into1 with Jesus</title>
-  <meta name="description" content="Read the complete Old and New Testaments. Reflect upon sacred scripture directly with Jesus." />
+  <meta name="description" content="Read the complete Old and New Testaments (World English Bible, public domain). Books you open online are cached on your device and may be available offline afterwards." />
+<link rel="canonical" href="https://jesus.1into1.com/bible.html" />
   <meta property="og:site_name" content="1into1 with Jesus" />
+  <meta property="og:type" content="website" />
   <meta property="og:title" content="Holy Scripture Reader | 1into1 with Jesus" />
-  <meta property="og:description" content="Read the complete Old and New Testaments with direct sanctuary reflections." />
-  <link rel="canonical" href="https://www.1into1.com/bible.html" />
+  <meta property="og:description" content="Read the complete Old and New Testaments (World English Bible, public domain). Books you open online are cached on your device and may be available offline afterwards." />
+  <meta property="og:url" content="https://jesus.1into1.com/bible.html" />
+  <meta property="og:image" content="https://jesus.1into1.com/brand-logo.png" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Holy Scripture Reader | 1into1 with Jesus" />
+  <meta name="twitter:description" content="Read the complete Old and New Testaments (World English Bible, public domain). Books you open online are cached on your device and may be available offline afterwards." />
+  <meta name="twitter:image" content="https://jesus.1into1.com/brand-logo.png" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="/favicon-32.png" />
+  <link rel="manifest" href="/manifest.webmanifest" />
 
     <meta name="theme-color" content="#09090b" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="1into1" />
-  <link rel="manifest" href="/manifest.webmanifest" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com">
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;1,400&display=swap" rel="stylesheet">
@@ -77,12 +87,22 @@
       .controls-grid { grid-template-columns: 1fr; }
     }
 
+    .control-field { display: flex; flex-direction: column; gap: 6px; text-align: left; }
+    .control-field > span {
+      font-size: 12px; font-weight: 700; letter-spacing: .04em;
+      text-transform: uppercase; color: var(--gold);
+    }
     select {
+      width: 100%; min-height: 44px; color-scheme: dark;
       background: #18181b; border: 1px solid rgba(226, 183, 100, 0.3);
-      color: var(--text-primary); padding: 10px 14px; border-radius: 10px;
-      font-family: inherit; font-size: 14px; outline: none;
+      color: #ffffff; padding: 10px 14px; border-radius: 10px;
+      font-family: inherit; font-size: 15px; font-weight: 600; outline: none;
     }
     select:focus { border-color: var(--gold); }
+    /* Native dropdown lists render on a light background on many
+       browsers/OSes, so option text must be dark to stay visible. */
+    select option, select optgroup { color: #111111; background: #ffffff; }
+    select:disabled { color: #f4f4f5; opacity: 1; }
 
     /* Chapter Navigation Pills */
     .chapter-bar {
@@ -192,7 +212,7 @@
       .bible-search-row { flex-direction:column; }
       .bible-search-btn { width:100%; }
       .controls-grid { grid-template-columns:1fr 1fr; }
-      #translationSelect { grid-column:1/-1; }
+      .controls-grid .control-field:nth-child(3) { grid-column:1/-1; }
     }
   /*scroll-fix-v2*/ html,body{overflow-x:hidden;overflow-y:auto;height:auto;min-height:100%;-webkit-overflow-scrolling:touch} img{max-width:100%}
 </style>
@@ -210,16 +230,22 @@
 
     <header class="header-box">
       <h1>THE HOLY SCRIPTURES</h1>
-      <p>Explore the Living Word. Save chapters automatically as you read.</p>
-      <div class="offline-bible-status" id="offlineBibleStatus">Preparing offline access…</div>
+      <p>Explore the Living Word. Books you open online are cached on this device and may be available offline afterwards — offline access is not guaranteed.</p>
+      <div class="offline-bible-status" id="offlineBibleStatus">World English Bible · loading online</div>
     </header>
 
     <div class="controls-grid">
-      <select id="bookSelect" onchange="handleBookChange()"></select>
-      <select id="chapterSelect" onchange="loadCurrentChapter()"></select>
-      <select id="translationSelect" disabled aria-label="Bible translation">
-        <option value="web">World English Bible (WEB) · Public Domain</option>
-      </select>
+      <label class="control-field" for="bookSelect"><span>Book</span>
+        <select id="bookSelect" aria-label="Bible book" onchange="handleBookChange()"><option value="John" selected>John</option></select>
+      </label>
+      <label class="control-field" for="chapterSelect"><span>Chapter</span>
+        <select id="chapterSelect" aria-label="Bible chapter" onchange="loadCurrentChapter()"><option value="1" selected>Chapter 1</option></select>
+      </label>
+      <label class="control-field" for="translationSelect"><span>Translation</span>
+        <select id="translationSelect" disabled aria-label="Bible translation">
+          <option value="web" selected>World English Bible (WEB) · Public Domain</option>
+        </select>
+      </label>
     </div>
 
 
@@ -229,7 +255,7 @@
         <button class="bible-search-btn" id="bibleSearchBtn" type="button">Search Bible</button>
       </div>
       <div class="topic-strip" id="bibleTopicStrip" aria-label="Scripture topics"></div>
-      <div class="translation-note">Local Scripture text: World English Bible (public domain). The full Bible prepares quietly for offline use.</div>
+      <div class="translation-note">Scripture text: World English Bible (public domain), fetched online book by book. Books you have opened are cached on this device and may open offline later; the full Bible is not guaranteed to be available offline.</div>
       <div class="bible-search-results" id="bibleSearchResults"></div>
     </section>
 
@@ -243,6 +269,13 @@
       <div id="versesContainer"></div>
     </main>
 
+    <footer style="margin-top:28px;text-align:center;font-size:14px;color:var(--text-secondary);">
+      <strong style="color:#fff;">Support / Contact:</strong>
+      <a href="mailto:info@1into1.com" style="color:var(--gold);font-weight:700;">info@1into1.com</a>
+      <span> · </span><a href="/privacy.html" style="color:var(--gold);">Privacy</a>
+      <span> · </span><a href="/terms.html" style="color:var(--gold);">Terms</a>
+      <span> · </span><a href="/refund.html" style="color:var(--gold);">Refunds</a>
+    </footer>
   </div>
 
   <script src="/bible-manifest.js"></script>
@@ -610,7 +643,7 @@
         if (!verses.length) throw new Error("No verses found");
         renderLoadedVerses(
           verses,
-          navigator.onLine ? "World English Bible · preparing full offline library" : "Offline · World English Bible"
+          navigator.onLine ? "World English Bible · this book is cached on this device for possible offline reading" : "Offline · showing a Bible book cached on this device"
         );
       } catch (err) {
         currentLoadedVerses = [];
@@ -670,7 +703,7 @@
         renderBibleSearchResults(results, 'Results for “' + query + '”');
       } catch (err) {
         if (box) {
-          box.innerHTML = '<p style="font-size:12px;color:#e07a5f;margin:0;">Search could not finish. If this is the first visit, reconnect briefly while the offline Bible prepares.</p>';
+          box.innerHTML = '<p style="font-size:12px;color:#e07a5f;margin:0;">Search could not finish. Reconnect and try again; books you open online may be cached for later offline reading.</p>';
         }
       }
     }
@@ -766,47 +799,25 @@
     async function initBibleOfflineMode() {
       const status = document.getElementById("offlineBibleStatus");
 
-      function applyProgress(data) {
-        if (!status || !data || data.type !== "BIBLE_CACHE_PROGRESS") return;
-        const done = Number(data.done) || 0;
-        const total = Number(data.total) || 66;
-
-        if (done >= total) {
-          status.textContent = "✓ Full Bible ready offline on this device";
-        } else if (!navigator.onLine) {
-          status.textContent = "Offline · " + done + "/" + total + " Bible books prepared";
-        } else {
-          status.textContent = "Preparing offline Bible · " + done + "/" + total + " books";
-        }
-      }
-
       function updateNetwork() {
         if (!status) return;
-        if (!navigator.onLine && !status.textContent.includes("ready offline")) {
-          status.textContent = "Offline · using Bible books prepared on this device";
-        }
+        status.textContent = navigator.onLine
+          ? "World English Bible · books you open are cached on this device and may be available offline"
+          : "Offline · only Bible books already cached on this device can open";
       }
 
       updateNetwork();
       window.addEventListener("online", updateNetwork);
       window.addEventListener("offline", updateNetwork);
 
+      /* Register the caching service worker (network-first for pages
+         and scripts, so online visitors always get the latest build;
+         the cache is only an offline fallback). */
       if ("serviceWorker" in navigator) {
         try {
-          navigator.serviceWorker.addEventListener("message", function(event) {
-            applyProgress(event.data);
-          });
-
-          /* Retire-worker only: install solely to evict an old PWA worker
-             and its caches (it reloads once, then unregisters). Fresh
-             visitors skip it. ?v= hash is stamped by build-public.sh. */
-          const existing = await navigator.serviceWorker.getRegistrations();
-          if (navigator.serviceWorker.controller || existing.length) {
-            await navigator.serviceWorker.register("/service-worker.js", { scope:"/", updateViaCache:"none" });
-            await navigator.serviceWorker.ready;
-          }
+          await navigator.serviceWorker.register("/service-worker.js", { scope: "/", updateViaCache: "none" });
         } catch (err) {
-          console.warn("Bible offline preparation note:", err);
+          console.warn("Service worker registration note:", err);
         }
       }
     }

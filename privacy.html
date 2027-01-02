@@ -4,8 +4,22 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Privacy Policy | 1into1 with Jesus</title>
-  <meta name="description" content="How 1into1 with Jesus handles local prayer data, automatic cloud conversation routing, Ask Deeper processing, encrypted backup, analytics, and account information." />
-  <link rel="canonical" href="https://www.1into1.com/privacy.html" />
+  <meta name="description" content="How 1into1 with Jesus handles local prayer data, cloud AI chat through Cloudflare and Groq, voice and microphone features, account entitlements, encrypted backup, analytics, and payments." />
+  <link rel="canonical" href="https://jesus.1into1.com/privacy.html" />
+  <meta property="og:site_name" content="1into1 with Jesus" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Privacy Policy | 1into1 with Jesus" />
+  <meta property="og:description" content="How 1into1 with Jesus handles local prayer data, cloud AI chat through Cloudflare and Groq, voice and microphone features, account entitlements, encrypted backup, analytics, and payments." />
+  <meta property="og:url" content="https://jesus.1into1.com/privacy.html" />
+  <meta property="og:image" content="https://jesus.1into1.com/brand-logo.png" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Privacy Policy | 1into1 with Jesus" />
+  <meta name="twitter:description" content="How 1into1 with Jesus handles local prayer data, cloud AI chat through Cloudflare and Groq, voice and microphone features, account entitlements, encrypted backup, analytics, and payments." />
+  <meta name="twitter:image" content="https://jesus.1into1.com/brand-logo.png" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="/favicon-32.png" />
+  <link rel="manifest" href="/manifest.webmanifest" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com">
@@ -52,77 +66,100 @@
 <body>
   <div class="container">
     <div class="nav-top">
-      <a href="index.html" class="back-home">← Return to Sanctuary</a>
+      <a href="/jesus.html" class="back-home">← Return to Sanctuary</a>
       <a href="terms.html" class="back-home">Terms of Service →</a>
     </div>
 
     <h1>PRIVACY POLICY</h1>
-    <p class="last-updated">Last Updated: September 26, 2026</p>
+    <p class="last-updated">Last Updated: January 2, 2027</p>
 
     <div class="legal-card">
       <div class="highlight-box">
-        🕊️ <strong>Local-first privacy:</strong> Core prayer, journal, journeys, Bible use, and Lay It Down are designed to remain on your device by default. Open-ended Talk may use standard cloud AI automatically when the local engine is not the right fit. Ask Deeper and encrypted backup are separate cloud features.
+        🕊️ <strong>Please read this plainly:</strong> Journal, journeys, Lay It Down, safety responses, and Pray for Others are handled on your device. When you are online, ordinary chat is AI-first: your message and limited recent context are sent through our Cloudflare Worker to a cloud AI provider (currently Groq and/or Cloudflare Workers AI, within free limits and a queue), then a local fallback is used if cloud capacity is unavailable. Voice playback, microphone transcription, sign-in, Plus entitlement, optional encrypted backup, analytics, and payments each involve the providers named below.
       </div>
 
       <section>
-        <h2>1. Local Data</h2>
-        <p>Most personal sanctuary data is stored in your browser on the device you are using. This can include local prayer conversations, journal sessions, journey progress, prayer intentions, preferences, and local theme memory.</p>
+        <h2>1. Data That Stays on Your Device</h2>
+        <p>Personal sanctuary data stored in your browser on the device you are using can include local prayer conversations, journal sessions, journey progress, prayer intentions, preferences, and local theme memory. Clearing browser/site data can remove it unless you created an encrypted backup.</p>
         <ul>
-          <li><strong>Lay It Down:</strong> Text entered into Lay It Down is intentionally not saved to local storage or uploaded as part of encrypted backup.</li>
-          <li><strong>Journal:</strong> The journal works locally without requiring sign-in. Clearing local browser data may remove this information unless you have created an encrypted backup.</li>
-          <li><strong>Bible:</strong> Public-domain Scripture files may be cached in your browser for offline reading and search.</li>
+          <li><strong>Lay It Down:</strong> Text entered there is not saved to local storage, not sent to cloud AI, and not included in encrypted backup.</li>
+          <li><strong>Pray for Others:</strong> The name, need category, and optional note you enter are used on your device to generate the prayer and Share Card. The name and note are not sent to analytics. If you choose to share a card, the name on that card goes to whoever you share it with.</li>
+          <li><strong>Journal and journeys:</strong> These work locally without sign-in.</li>
+          <li><strong>Bible:</strong> World English Bible book files are fetched online from a public-domain source. Books and pages your browser has cached may be available offline, but offline availability is not guaranteed — it depends on a previous online visit, browser storage not being cleared, and your browser retaining the cache.</li>
         </ul>
       </section>
 
       <section>
-        <h2>2. Cloud Conversation & Ask Deeper Processing</h2>
-        <p>Talk uses automatic intent routing. Explicit prayer and many burden/support flows can stay local, while open-ended conversation, general Christian/Bible questions, and situations needing more nuanced language may be sent over an encrypted connection to our backend and the configured standard cloud AI provider. The submitted message and limited recent conversation context needed to answer it may be included.</p>
-        <p>Ask Deeper is the higher-depth cloud path for theology, historical context, original-language study, and comparative interpretation. It may have separate free or paid usage limits. Cloud AI providers can change as the service evolves, and their processing is subject to provider configuration and applicable provider terms. We do not intentionally send Lay It Down confession text through either cloud conversation path.</p>
+        <h2>2. Cloud AI Chat (Cloudflare and Groq)</h2>
+        <p>When you are online, ordinary chat, prayer, guidance, and Bible questions are sent over an encrypted connection to our API running on <strong>Cloudflare Workers</strong>, which forwards the request to a configured cloud AI provider — currently <strong>Groq</strong> and/or <strong>Cloudflare Workers AI</strong> — within free daily limits and a queue. Ask Deeper uses the same route in a deeper study mode and may have separate free or Plus limits. If cloud capacity is unavailable, the app falls back to a local, on-device response.</p>
+        <p>What is sent is your submitted message plus limited recent conversation context (up to about four turns) needed to answer it, along with technical request data such as your IP address, which Cloudflare processes to deliver and protect the service. Do not type anything into chat that you do not want processed by these providers. Safety responses, exact named traditional prayers, verse-only requests, and offline chat are handled locally and are not sent to cloud AI.</p>
+        <p>A shared cache may reuse an answer to a general, non-private Bible question so the same question does not consume cloud capacity repeatedly. Personal or private questions are not intended for that shared cache. Cloud providers process data under their own terms and configurations, which can change; if the provider pool changes materially, this policy will be updated.</p>
       </section>
 
       <section>
-        <h2>3. Accounts, Entitlements & Abuse Prevention</h2>
-        <p>Signing in is used for account identity, free Ask Deeper quotas, subscription entitlement, and optional Plus features. By default, signing in does not upload your journal, prayer intentions, spiritual-state summary, journey progress, or local conversation archive.</p>
-        <p>Limited technical information may be processed for security, rate limiting, fraud prevention, and service operation, including account identifiers and network information such as IP address.</p>
-      </section>
-
-      <section>
-        <h2>4. Optional Plus Encrypted Backup</h2>
-        <p>Plus users can explicitly create an encrypted cross-device backup. Selected local data is encrypted in the browser using AES-256-GCM with a key derived from the user’s backup passphrase before the encrypted ciphertext is uploaded to Firebase.</p>
+        <h2>3. Voice Playback and Microphone</h2>
         <ul>
-          <li>The backup passphrase is not stored in the backup database.</li>
-          <li>We cannot decrypt or recover a backup without that passphrase.</li>
-          <li>Encrypted backup is off by default and is created only when the user presses the backup action.</li>
-          <li>Users can delete their encrypted cloud backup without deleting local data on their device.</li>
+          <li><strong>Listen (text-to-speech):</strong> The text being read aloud is sent through our Cloudflare Worker to <strong>Google Translate text-to-speech</strong> to generate the audio you hear. Only the text you asked to hear is sent for this.</li>
+          <li><strong>Microphone (speech-to-text):</strong> The microphone records only after you tap it and grant browser permission. The recording is sent through our Cloudflare Worker to <strong>Groq</strong> (Whisper transcription) and the returned text is placed in the message box for you to review before sending. We do not keep a copy of the recording in the app; Groq processes it under its terms.</li>
         </ul>
       </section>
 
       <section>
-        <h2>5. Analytics</h2>
-        <p>We use product analytics to understand feature usage and improve the application. Analytics events may include actions such as opening a feature, using a shortcut, or beginning checkout. We do not deliberately include the text of private prayers or journal entries in analytics event parameters.</p>
+        <h2>4. Accounts, Plus Entitlement (Cloudflare KV), and Abuse Prevention</h2>
+        <p>Sign-in uses <strong>Firebase Authentication (Google)</strong>. Signing in is used for account identity, free/Ask Deeper quotas, and Plus entitlement. By default, signing in does not upload your journal, prayer intentions, journey progress, or local conversation archive.</p>
+        <p>Entitlement and quota records — such as your account ID, email, subscription status, remaining credits, and last-active date — are stored in <strong>Cloudflare KV</strong> (with Firebase/Firestore as a fallback store). Lemon Squeezy subscription events (see Payments) update that entitlement record. For guests, a daily quota key is derived from a salted hash of your IP address; limited technical information such as IP address is also processed for rate limiting, fraud prevention, and service operation.</p>
       </section>
 
       <section>
-        <h2>6. Payments</h2>
-        <p>Subscription checkout is handled by <strong>Lemon Squeezy</strong>, our payment provider / Merchant of Record. Payment-card details are entered into the payment provider’s checkout rather than stored by the 1into1 application.</p>
-      </section>
-
-      <section>
-        <h2>7. Service Providers</h2>
+        <h2>5. Optional Plus Encrypted Backup</h2>
+        <p>Plus users can explicitly create an encrypted cross-device backup. Selected local data is encrypted in the browser using AES-256-GCM with a key derived from your backup passphrase before the encrypted ciphertext is uploaded to Firebase.</p>
         <ul>
-          <li><strong>Firebase / Google Cloud:</strong> Authentication, entitlement records, and optional encrypted backup storage.</li>
-          <li><strong>Configured cloud AI provider:</strong> Processes automatically routed standard conversation and Ask Deeper requests when those cloud paths are used.</li>
-          <li><strong>Google Analytics:</strong> Product usage analytics.</li>
+          <li>The backup passphrase is not stored in the backup database, and we cannot decrypt or recover a backup without it.</li>
+          <li>Encrypted backup is off by default and is created only when you press the backup action.</li>
+          <li>You can delete your encrypted cloud backup without deleting local data on your device.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>6. Analytics</h2>
+        <p>We use <strong>Google Analytics</strong> to understand feature usage and improve the application. Analytics events cover actions such as opening a feature, starting a journey, routing a message (route/mode only), sharing a card, or beginning checkout, together with standard device/browser and approximate-location data Google Analytics collects. We do not include the text of prayers, journal entries, chat messages, or the name of a person you prayed for in analytics events.</p>
+      </section>
+
+      <section>
+        <h2>7. Payments</h2>
+        <p>Subscription checkout is handled by <strong>Lemon Squeezy</strong>, our payment provider / Merchant of Record. Payment-card details are entered into Lemon Squeezy's checkout, not stored by the 1into1 application. Lemon Squeezy sends us subscription lifecycle events (for example, purchase, renewal, or cancellation) so we can update your Plus entitlement.</p>
+      </section>
+
+      <section>
+        <h2>8. Service Providers Summary</h2>
+        <ul>
+          <li><strong>Cloudflare:</strong> Hosting/API Worker, Workers AI chat processing, KV entitlement storage, rate limiting, and security.</li>
+          <li><strong>Groq:</strong> Cloud AI chat answers and microphone transcription (Whisper).</li>
+          <li><strong>Google:</strong> Firebase Authentication and optional encrypted-backup storage, Google Analytics, and Google Translate text-to-speech for Listen.</li>
           <li><strong>Lemon Squeezy:</strong> Checkout, payments, and subscription lifecycle events.</li>
         </ul>
       </section>
 
       <section>
-        <h2>8. Your Controls</h2>
-        <p>You can clear local journal/history from inside the application, stay offline to use prepared local features only, use prayer-specific local experiences, choose not to create an encrypted backup, restore a backup with your passphrase, or delete the encrypted backup stored for your account.</p>
-        <p>For account or privacy inquiries, contact <strong style="color:var(--gold);">info@1into1.com</strong>.</p>
+        <h2>9. Your Controls and Support / Contact</h2>
+        <p>You can clear local journal/history from inside the application or by clearing browser site data, use the local features without signing in, choose not to use the microphone or Listen, choose not to create an encrypted backup, restore a backup with your passphrase, or delete the encrypted backup stored for your account. Note that going offline only limits you to pages and Bible books already cached on that device; it is not a guaranteed full offline copy.</p>
+        <p>For account, privacy, or support questions, contact <a href="mailto:info@1into1.com" style="color:var(--gold);font-weight:700;">info@1into1.com</a>.</p>
       </section>
     </div>
+    <footer style="margin-top:28px;text-align:center;font-size:14px;color:var(--text-secondary);">
+      <strong style="color:#fff;">Support / Contact:</strong>
+      <a href="mailto:info@1into1.com" style="color:var(--gold);font-weight:700;">info@1into1.com</a>
+      <span> · </span><a href="privacy.html" style="color:var(--gold);">Privacy</a>
+      <span> · </span><a href="terms.html" style="color:var(--gold);">Terms</a>
+      <span> · </span><a href="refund.html" style="color:var(--gold);">Refunds</a>
+    </footer>
   </div>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("/service-worker.js", { scope: "/", updateViaCache: "none" }).catch(function () {});
+      });
+    }
+  </script>
 </body>
 </html>

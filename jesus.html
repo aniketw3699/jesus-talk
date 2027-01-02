@@ -13,38 +13,49 @@
   <meta name="google-site-verification" content="Dhu9QXDzOPIq4UbVhUBIT_IiKSiG7Y-XPclTy9mWEWk" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Christian Prayer App & Offline Bible | 1into1 with Jesus</title>
-  <meta name="description" content="Free Christian prayer app with unlimited local prayer, no account required for core use, offline Bible, journal, guided journeys, and optional Ask Deeper study." />
+  <title>Christian Prayer App &amp; Bible | 1into1 with Jesus</title>
+  <meta name="description" content="Free Christian prayer app with local prayer and Bible features that can work offline after first load, no account required for core use, a private on-device journal, guided journeys, and optional Ask Deeper cloud study (internet required)." />
+  <meta property="og:type" content="website" />
   <meta property="og:site_name" content="1into1 with Jesus" />
-  <meta property="og:title" content="Christian Prayer App & Offline Bible | 1into1 with Jesus" />
-  <meta property="og:description" content="Unlimited local prayer for free, no account required for core use, offline Bible, private journal, guided journeys, and optional Ask Deeper study." />\n  <meta property="og:url" content="https://www.1into1.com/jesus.html" />
-  <link rel="canonical" href="https://www.1into1.com/jesus.html" />
+  <meta property="og:title" content="Christian Prayer App &amp; Bible | 1into1 with Jesus" />
+  <meta property="og:description" content="Local prayer and Bible features can work offline after first load. Private journal, guided journeys, and optional Ask Deeper cloud study (internet required)." />
+  <meta property="og:url" content="https://jesus.1into1.com/" />
+  <meta property="og:image" content="https://jesus.1into1.com/card-bg.png" />
+  <meta property="og:image:alt" content="1into1 with Jesus — Scripture and prayer" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Christian Prayer App &amp; Bible | 1into1 with Jesus" />
+  <meta name="twitter:description" content="Local prayer and Bible features can work offline after first load. Private journal, guided journeys, and optional Ask Deeper cloud study (internet required)." />
+  <meta name="twitter:image" content="https://jesus.1into1.com/card-bg.png" />
+  <link rel="canonical" href="https://jesus.1into1.com/" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="/brand-logo.png" />
   <script type="application/ld+json">
   {
     "@context":"https://schema.org",
     "@graph":[
       {
         "@type":"WebSite",
-        "@id":"https://www.1into1.com/jesus.html#website",
-        "url":"https://www.1into1.com/jesus.html",
+        "@id":"https://jesus.1into1.com/#website",
+        "url":"https://jesus.1into1.com/",
         "name":"1into1 with Jesus",
         "alternateName":"1into1"
       },
       {
         "@type":"Organization",
-        "@id":"https://www.1into1.com/jesus.html#organization",
+        "@id":"https://jesus.1into1.com/#organization",
         "name":"1into1 with Jesus",
-        "url":"https://www.1into1.com/jesus.html",
+        "url":"https://jesus.1into1.com/",
         "email":"info@1into1.com"
       },
       {
         "@type":"WebPage",
-        "@id":"https://www.1into1.com/jesus.html#webpage",
-        "url":"https://www.1into1.com/jesus.html",
-        "name":"Christian Prayer App & Offline Bible | 1into1 with Jesus",
-        "description":"Free Christian prayer app with unlimited local prayer, no account required for core use, offline Bible, journal, guided journeys, and optional Ask Deeper study.",
-        "isPartOf":{"@id":"https://www.1into1.com/jesus.html#website"},
-        "about":{"@id":"https://www.1into1.com/jesus.html#organization"}
+        "@id":"https://jesus.1into1.com/#webpage",
+        "url":"https://jesus.1into1.com/",
+        "name":"Christian Prayer App & Bible | 1into1 with Jesus",
+        "description":"Free Christian prayer app with local prayer and Bible features that can work offline after first load, no account required for core use, journal, guided journeys, and optional Ask Deeper cloud study (internet required).",
+        "isPartOf":{"@id":"https://jesus.1into1.com/#website"},
+        "about":{"@id":"https://jesus.1into1.com/#organization"}
       }
     ]
   }
@@ -137,10 +148,15 @@
 
     .nav-scroll-strip {
       display: flex; align-items: center; gap: 6px; overflow-x: auto;
-      -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 2px;
+      -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: rgba(184,134,40,.55) transparent;
+      padding-bottom: 5px; padding-right: 28px; scroll-snap-type: x proximity;
       flex-wrap: nowrap !important; width: 100%;
+      mask-image: linear-gradient(90deg, #000 calc(100% - 30px), transparent);
+      -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 30px), transparent);
     }
-    .nav-scroll-strip::-webkit-scrollbar { display: none; }
+    .nav-scroll-strip > * { scroll-snap-align: start; }
+    .nav-scroll-strip::-webkit-scrollbar { height: 4px; }
+    .nav-scroll-strip::-webkit-scrollbar-thumb { background: rgba(184,134,40,.55); border-radius: 4px; }
 
     .credit-pill {
       flex: 0 0 auto !important;
@@ -275,10 +291,17 @@
 
     /* Named Spiritual Mode Chips */
     .chips-deck {
-      padding: 4px 12px 6px 12px; display: flex; gap: 8px; overflow-x: auto;
-      -webkit-overflow-scrolling: touch; scrollbar-width: none; scroll-snap-type: x proximity; flex-shrink: 0;
+      padding: 4px 40px 7px 12px; display: flex; gap: 8px; overflow-x: auto;
+      -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: rgba(184,134,40,.55) transparent;
+      scroll-snap-type: x proximity; flex-shrink: 0;
+      mask-image: linear-gradient(90deg, #000 calc(100% - 34px), transparent);
+      -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 34px), transparent);
     }
-    .chips-deck::-webkit-scrollbar { display: none; }
+    .chips-deck::-webkit-scrollbar { height: 4px; }
+    .chips-deck::-webkit-scrollbar-thumb { background: rgba(184,134,40,.55); border-radius: 4px; }
+    @media (min-width: 1025px) {
+      .chips-deck { flex-wrap: wrap; overflow-x: visible; padding-right: 12px; mask-image: none; -webkit-mask-image: none; }
+    }
     .chip-btn {
       flex: 0 0 auto; scroll-snap-align: start;
       background: #ffffff; border: 1px solid var(--gold-border); color: var(--gold-deep);
@@ -468,9 +491,13 @@
       content: ''; position: absolute; inset: 8px; 
       border: 1px solid rgba(212, 175, 55, 0.35); border-radius: 10px; pointer-events: none; z-index: 1;
     }
-    .card-content-wrap { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 14px; text-align: center; width: 100%; }
+    .card-content-wrap { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 12px; text-align: center; width: 100%; min-width: 0; max-height: 100%; overflow: hidden; }
+    .card-brand-tag { overflow-wrap: anywhere; }
+    .support-line { text-align:center; font-size:11.5px; color:var(--text-muted); margin-top:10px; line-height:1.6; }
+    .support-line a, .manage-subscription-link { color:var(--gold-deep); font-weight:800; }
+    .manage-subscription-wrap { display:none; text-align:center; margin:0 0 12px; padding:11px 12px; border:1px solid var(--gold-border); border-radius:14px; background:var(--gold-soft); font-size:12px; line-height:1.55; color:var(--text-muted); }
     .card-brand-tag { font-family: 'Cinzel', serif; font-size: 11.5px; letter-spacing: 3px; color: #dfb455; text-transform: uppercase; }
-    .card-verse-quote { font-family: 'Montserrat', sans-serif; font-size: 13.5px; line-height: 1.6; color: #f8fafc; word-break: break-word; }
+    .card-verse-quote { font-family: 'Montserrat', sans-serif; font-size: 13.5px; line-height: 1.55; color: #f8fafc; word-break: break-word; overflow-wrap: anywhere; white-space: pre-line; max-height: 300px; overflow: hidden; }
     .card-footer-watermark { font-family: 'Cinzel', serif; font-size: 10px; font-weight: 600; color: #dfb455; border-top: 1px solid rgba(212, 175, 55, 0.25); padding-top: 10px; margin-top: 4px; letter-spacing: 2px; }
 
     /* Plans Deck & Popular Shimmer Effect */
@@ -907,12 +934,12 @@
   <main class="sanctuary-app">
     
     <header class="sacred-header">
-      <div class="nav-scroll-strip">
+      <div class="nav-scroll-strip" aria-label="More tools — scroll sideways for more">
         <button class="credit-pill action-btn" id="creditBadge" onclick="handleCreditPillAction()" style="visibility:hidden;">✨ Ask Deeper</button>
         <button class="action-btn plans-btn" type="button" onclick="openPlansModal()" aria-label="Plans and pricing: Plus $2.99 per month or $19.99 per year">
           <span class="holy-cross-icon">✝</span> Plans · $2.99
         </button>
-        <button class="action-btn music-toggle-btn" id="musicToggleBtn" onclick="toggleMusicSetting()">🎵 Music: ON</button>
+        <button class="action-btn music-toggle-btn off" id="musicToggleBtn" onclick="toggleMusicSetting()" aria-pressed="false" title="Background music starts only when playing">🔇 Music: OFF</button>
         <button class="action-btn" onclick="openStillnessModal()">🕊️ Can't Pray?</button>
         <button class="action-btn" onclick="openJourneysModal()">📜 Journeys</button>
         <button class="action-btn confession-nav-btn" onclick="openConfessionalModal()">✝ Surrender</button>
@@ -932,7 +959,7 @@
       <div class="header-titles">
         <h1 class="title-main"><span class="brand-one">1into1</span> <span class="brand-with">with Jesus</span></h1>
         <p class="subtitle-grace" id="userGreeting">Scripture Guidance & Daily Prayer Sanctuary</p>
-        <div class="connection-status preparing" id="connectionStatus" aria-live="polite"><span class="connection-dot"></span><span id="connectionStatusText">Preparing offline access</span></div>
+        <div class="connection-status preparing" id="connectionStatus" aria-live="polite"><span class="connection-dot"></span><span id="connectionStatusText">Preparing local features</span></div>
       </div>
     </header>
 
@@ -968,7 +995,7 @@
         <span class="local-moat-chip"><strong>Unlimited</strong>&nbsp;local prayer</span>
         <span class="local-moat-chip">No account needed</span>
         <span class="local-moat-chip">No app install required</span>
-        <span class="local-moat-chip">Works offline</span>
+        <span class="local-moat-chip">Core local prayer works offline after first load</span>
         <span class="local-moat-chip">Local prayer stays on-device</span>
       </div>
       <div class="burden-grid">
@@ -984,7 +1011,7 @@
       <nav class="mobile-resource-links" aria-label="Explore 1into1">
         <a href="/prayer-guides.html">Prayer guides</a>
         <a href="/christian-prayer-app.html">How the app works</a>
-        <a href="/offline-bible.html">Offline Bible</a>
+        <a href="/offline-bible.html">Bible (offline after first load)</a>
         <a href="/bible-study.html">Bible study</a>
       </nav>
     </section>
@@ -1013,7 +1040,7 @@
       <h3>Why people stay — and why Plus is worth $2.99</h3>
       <ul>
         <li><b>Personal, not generic:</b> answers use your exact situation, a Bible incident and a verse — inside the Bible only.</li>
-        <li><b>Private by design:</b> journal and Lay It Down stay on your device, Bible and local prayer work offline after first load, no account needed.</li>
+        <li><b>Private by design:</b> journal and Lay It Down stay on your device; local prayer works on-device and Bible books you have opened may be cached for offline reading; cloud chat needs internet. No account needed for core use.</li>
         <li><b>A daily rhythm:</b> verse of the day, 2-minute ritual, journeys, journal and streak — in one calm place.</li>
         <li><b>Plus adds depth:</b> Ask Deeper cloud Bible study for hard questions, for less than a coffee a month ($2.99, or $1.67/mo yearly). Comparable prayer apps charge about $9.99/month.</li>
       </ul>
@@ -1022,13 +1049,13 @@
     </section>
     <footer class="app-scroll-footer">
       1into1 with Jesus — Scripture-guided encouragement, prayer and reflection. Not a substitute for pastoral, medical or emergency help.<br>
-      <a href="christian-prayer-app.html">Prayer App</a> · <a href="bible-study.html">Bible Study</a> · <a href="prayer-guides.html">Prayer Guides</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="refund.html">Refund</a>
+      <a href="christian-prayer-app.html">Prayer App</a> · <a href="bible-study.html">Bible Study</a> · <a href="prayer-guides.html">Prayer Guides</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="refund.html">Refund</a><br>Support / Contact: <a href="mailto:info@1into1.com">info@1into1.com</a>
     </footer>
     </div><!-- /app-scroll -->
     <div class="auto-route-note">Ask naturally — 1into1 chooses the response path automatically.</div>
 
     <!-- NAMED SPIRITUAL OUTCOME CHIPS -->
-    <div class="chips-deck">
+    <div class="chips-deck" aria-label="Prayer prompts — scroll sideways for more">
       <button class="chip-btn" onclick="openIntercessoryModal()">🙏 Pray for a Loved One</button>
       <button class="chip-btn" onclick="openStillnessModal()">🕊️ I Don't Know What to Pray</button>
       <button class="chip-btn" onclick="openJourneysModal()">📜 7-Day Journeys</button>
@@ -1226,17 +1253,18 @@
       <button class="modal-close" onclick="closePrivacyModal()">✕</button>
       <div class="modal-header">
         <h3 class="modal-title">YOUR PRIVACY COMES FIRST</h3>
-        <p class="modal-desc">Online chat uses cloud AI first within free daily limits and a queue. Safety, journal, Lay It Down and offline chat stay on this device. Plus gets priority.</p>
+        <p class="modal-desc">Online chat uses cloud AI first within free daily limits and a queue. Safety, journal, Lay It Down and local/offline features stay on this device. Cloud chat and Ask Deeper need internet. Plus gets priority.</p>
       </div>
 
       <div class="privacy-notice-box">
-        <p><strong>On this device:</strong> Safety responses, journal, journeys, and Lay It Down stay local. Lay It Down text is never saved. Offline chat also stays on your device.</p>
+        <p><strong>On this device:</strong> Safety responses, journal, journeys, and Lay It Down stay local. Lay It Down text is never saved. Local features that are available offline also stay on your device; cloud chat needs internet.</p>
         <p><strong>AI chat:</strong> Online conversation, prayer, guidance and Bible questions use cloud AI first, with limited recent context (up to four turns), so answers can be personal. Free use has daily limits and a queue; Plus gets priority and a larger fair-use allowance. Ask Deeper uses deeper study mode.</p>
         <p><strong>If cloud is busy:</strong> Chat continues locally instead of breaking. Shared non-private Bible answers may be cached so the same question does not consume cloud capacity repeatedly.</p>
         <p><strong>Account:</strong> Signing in syncs only account/entitlement information by default. Plus encrypted backup is optional and must be started by you; backup content is encrypted in your browser before upload.</p>
         <p><strong>Analytics:</strong> We may collect product-usage events such as feature opens or mode changes. Prayer text is not deliberately included in those analytics events.</p>
       </div>
 
+      <p class="support-line" style="margin:0 0 12px;">Support / Contact: <a href="mailto:info@1into1.com">info@1into1.com</a></p>
       <div class="auth-status-message" id="authStatusMessage" role="status" aria-live="polite"></div>
       <button class="primary-gold-btn" id="privacySignInBtn" onclick="proceedToGoogleAuth()">
         Continue to Secure Sign In
@@ -1408,6 +1436,12 @@
         <div class="plan-box"><div class="featured-ribbon flicker-popular">★ BEST VALUE</div><div class="plan-left-wrap"><div class="plan-info"><h4>1into1 Plus Annual <span class="save-tag-pill popular-pill">SAVE 44%</span></h4><p>Billed once a year, renews automatically until cancelled.</p></div></div><div class="plan-price"><div class="amount">$19.99</div><span class="sub-amount">$1.67/month equivalent · billed $19.99 yearly</span></div></div>
       </div>
 
+      <div class="manage-subscription-wrap" id="manageSubscriptionWrap">
+        <strong style="color:var(--gold-deep);">Plus is active on this account.</strong><br>
+        <a class="manage-subscription-link" id="manageSubscriptionLink" href="https://purple1into1.lemonsqueezy.com/billing" target="_blank" rel="noopener">Manage subscription in Lemon Squeezy ↗</a>
+        <span> — update payment, view invoices, or cancel.</span>
+      </div>
+
       <button class="billing-checkout-btn" id="billingCheckoutBtn" onclick="executeCheckout()">
         <span class="holy-cross-icon" style="filter: brightness(2); margin-right: 4px;">✝</span> Continue to Secure Checkout
       </button>
@@ -1417,6 +1451,7 @@
         Monthly renews at $2.99/month and Annual renews at $19.99/year until cancelled · Cancel anytime in Lemon Squeezy ·
         No free trial is included unless the checkout page itself says so · <a href="refund.html" style="color:inherit;">14-day refund policy</a>
       </p>
+      <p class="support-line">Support / Contact: <a href="mailto:info@1into1.com?subject=1into1%20Plus%20support">info@1into1.com</a></p>
     </div>
   </div>
 
@@ -1426,7 +1461,7 @@
     const LAUNCH_CONFIG = window.ONEINTOONE_LAUNCH_CONFIG || {};
     const FEATURE_FLAGS = LAUNCH_CONFIG.features || {};
     const BACKEND_API_URL = LAUNCH_CONFIG.backendApiUrl || "https://jesus-talk-dusky.vercel.app";
-    const APP_CANONICAL_URL = (LAUNCH_CONFIG.canonicalHost || "https://www.1into1.com").replace(/\/+$/, "") + "/jesus.html";
+    const APP_CANONICAL_URL = "https://jesus.1into1.com/";
 
     const BILLING_CONFIG = window.ONEINTOONE_BILLING_CONFIG || {};
     const LEMON_SQUEEZY_PLANS = [
@@ -1594,9 +1629,16 @@
     }
 
     function trackSanctuaryEvent(eventName, params = {}) {
-      if (typeof gtag === 'function') {
-        gtag('event', eventName, params);
-      }
+      if (typeof gtag !== 'function') return;
+      /* Never send names, recipient, email, prayer text or URLs to analytics. */
+      const blocked = /recipient|name|email|text|prompt|note|url|uid|user_id/i;
+      const safe = {};
+      Object.keys(params || {}).forEach(function(key) {
+        if (blocked.test(key)) return;
+        const value = params[key];
+        if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') safe[key] = value;
+      });
+      gtag('event', eventName, safe);
     }
 
     async function acquireWakeLock() {
@@ -1711,6 +1753,7 @@
         badge.textContent = `✨ ${Math.max(0, userCredits)} of 5 Ask Deeper left today`;
       }
       badge.title = "Local prayer, Bible, journeys and journal are free without limit. Ask Deeper is the cloud Bible-study path: 1 free question as guest, 5 per day signed in, more with Plus.";
+      if (typeof updateManageSubscriptionUI === "function") updateManageSubscriptionUI();
     }
 
     function handleCreditPillAction() {
@@ -1740,23 +1783,43 @@
     sacredMusicAudio.volume = 0.22;
     let isMusicEnabled = localStorage.getItem("jesus_music_enabled") !== "false";
 
-    function toggleMusicSetting() {
-      isMusicEnabled = !isMusicEnabled;
-      localStorage.setItem("jesus_music_enabled", isMusicEnabled);
+    function isMusicActuallyPlaying() {
+      return Boolean(sacredMusicAudio && !sacredMusicAudio.paused && !sacredMusicAudio.ended);
+    }
+    function syncMusicButton() {
       const btn = document.getElementById("musicToggleBtn");
-      if (btn) {
-        btn.innerHTML = isMusicEnabled ? "🎵 Music: ON" : "🔇 Music: OFF";
-        btn.classList.toggle("off", !isMusicEnabled);
+      if (!btn) return;
+      const playing = isMusicActuallyPlaying();
+      btn.innerHTML = playing ? "🎵 Music: ON" : "🔇 Music: OFF";
+      btn.classList.toggle("off", !playing);
+      btn.setAttribute("aria-pressed", playing ? "true" : "false");
+    }
+    sacredMusicAudio.addEventListener("playing", syncMusicButton);
+    sacredMusicAudio.addEventListener("pause", syncMusicButton);
+    sacredMusicAudio.addEventListener("ended", syncMusicButton);
+
+    function toggleMusicSetting() {
+      if (isMusicActuallyPlaying()) {
+        isMusicEnabled = false;
+        localStorage.setItem("jesus_music_enabled", "false");
+        sacredMusicAudio.pause();
+        syncMusicButton();
+        return;
       }
-      if (!isMusicEnabled) sacredMusicAudio.pause();
+      /* Not playing yet (label is OFF): this tap turns it on and starts it.
+         The label flips to ON only once playback actually begins. */
+      isMusicEnabled = true;
+      localStorage.setItem("jesus_music_enabled", "true");
+      startSacredMusic();
     }
 
     function startSacredMusic() {
-      if (!isMusicEnabled) return;
+      if (!isMusicEnabled) { syncMusicButton(); return; }
       try {
-        sacredMusicAudio.currentTime = 0;
-        sacredMusicAudio.play().catch(() => {});
-      } catch(e) {}
+        if (sacredMusicAudio.ended) sacredMusicAudio.currentTime = 0;
+        const played = sacredMusicAudio.play();
+        if (played && played.catch) played.catch(() => syncMusicButton());
+      } catch(e) { syncMusicButton(); }
     }
 
     function stopSacredMusic() {
@@ -1764,7 +1827,9 @@
         sacredMusicAudio.pause();
         sacredMusicAudio.currentTime = 0;
       } catch(e) {}
+      syncMusicButton();
     }
+    syncMusicButton();
 
     /* ONE-TURN RESPONSE OVERRIDE — normal chat routing stays automatic */
     function setPastoralMode(modeKey) {
@@ -1953,7 +2018,7 @@
         mediaRecorder.onstart=()=>{micBtn.classList.add("recording");micBtn.textContent="●";messageInput.placeholder="Listening… tap mic to stop";};
         mediaRecorder.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());micBtn.classList.remove("recording");micBtn.textContent="🎤";messageInput.placeholder="Writing your words…";
           try{const fd=new FormData();const mt=mediaRecorder.mimeType||"audio/webm";fd.append("file",new Blob(audioChunks,{type:mt}),mt.includes("mp4")?"voice.mp4":"voice.webm");
-          const r=await fetch("https://oneintoone-jesus-api.aniketw3699.workers.dev/transcribe",{method:"POST",body:fd});const d=await r.json();
+          const r=await fetch(BACKEND_API_URL + "/transcribe",{method:"POST",body:fd});const d=await r.json();
           if(d.text){messageInput.value=(messageInput.value?messageInput.value+" ":"")+d.text;messageInput.placeholder="What's on your heart today?";}else messageInput.placeholder="Could not hear — try again";
           }catch(e){messageInput.placeholder="Mic failed — try again";}};
         mediaRecorder.start();
@@ -2108,41 +2173,100 @@
       return male || english[0] || availableVoices[0] || null;
     }
 
-    function playVoice(btn, text, defaultBtnText = "Listen") {
-      if(btn) btn.innerHTML="⏳ Preparing voice…";
-      if (!('speechSynthesis' in window)) { if(btn)btn.innerHTML="🔊 Voice not supported"; return; }
-      if (window.__voicePlaying) {
-        window.__voicePlaying=false; window.__voiceGen=(window.__voiceGen||0)+1;
-        if(window.__naturalAudio){window.__naturalAudio.pause();window.__naturalAudio.currentTime=0;} speechSynthesis.cancel(); stopSacredMusic(); if(btn)btn.innerHTML=`🔊 ${defaultBtnText}`; return;
+    function resetListenButtons() {
+      document.querySelectorAll(".listen-badge").forEach(function(b) { b.innerHTML = "🔊 Listen"; });
+      const dailyBtns = document.querySelectorAll(".daily-verse-actions button");
+      if (dailyBtns.length) dailyBtns[0].innerHTML = "🔊 Listen";
+    }
+    function stopVoicePlayback() {
+      window.__voiceGen = (window.__voiceGen || 0) + 1;
+      window.__voicePlaying = false;
+      if (window.__voiceAbort) { try { window.__voiceAbort.abort(); } catch (_) {} window.__voiceAbort = null; }
+      if (window.__naturalAudio) {
+        try { window.__naturalAudio.pause(); window.__naturalAudio.currentTime = 0; } catch (_) {}
+        if (window.__naturalAudioUrl) { try { URL.revokeObjectURL(window.__naturalAudioUrl); } catch (_) {} window.__naturalAudioUrl = null; }
+        window.__naturalAudio = null;
       }
-      window.__voicePlaying=true; speechSynthesis.cancel(); speechSynthesis.resume(); const gen=(window.__voiceGen=(window.__voiceGen||0)+1);
-      const clean=preprocessTextForSpeech(String(text||''));
-      if(!clean){ if(btn)btn.innerHTML="🔊 Nothing to read"; return; }
-      (async()=>{try{const parts=clean.match(/[^.!?]+[.!?]+\s*/g)||[clean];const chunks=[];let cur="";for(const part of parts){if((cur+part).length>170&&cur){chunks.push(cur);cur=part;}else cur+=part;}if(cur)chunks.push(cur);
-      for(const chunk of chunks){if(!window.__voicePlaying)break;const r=await fetch("https://oneintoone-jesus-api.aniketw3699.workers.dev/tts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:chunk})});if(!r.ok)throw 0;const a=new Audio(URL.createObjectURL(await r.blob()));window.__naturalAudio=a;await new Promise((res,rej)=>{a.onplay=()=>{if(btn)btn.innerHTML="⏸ Playing — tap to stop";startSacredMusic();};a.onended=res;a.onerror=rej;a.play().catch(rej);});}
-      window.__voicePlaying=false;if(btn)btn.innerHTML=`🔊 ${defaultBtnText}`;stopSacredMusic();}catch(e){window.__voicePlaying=false;if(btn)btn.innerHTML="🔊 Voice unavailable — tap again";}})();
-      return;
-      const chunks=clean.match(/[^.!?]+[.!?]+\s*|[^.!?]+$/g)||[clean];
-      chunks.forEach((chunk,i)=>{
-        const u=new SpeechSynthesisUtterance(chunk.trim());
-        u.lang='en-US'; u.rate=0.82; u.pitch=0.80; u.volume=1; const v=getSacredVoice(); if(v)u.voice=v;
-        u.onstart=()=>{ if(btn)btn.innerHTML="⏸ Playing — tap to stop"; startSacredMusic(); }; setTimeout(()=>{if(btn&&!speechSynthesis.speaking&&!speechSynthesis.pending)btn.innerHTML="🔊 Voice blocked — tap again";},1200);
-        u.onend=()=>{ if(i===chunks.length-1){ window.__voicePlaying=false; if(btn)btn.innerHTML=`🔊 ${defaultBtnText}`; stopSacredMusic(); } };
-        u.onerror=(e)=>{ if(gen!==window.__voiceGen)return; if(!u.__retried){u.__retried=true; const r=new SpeechSynthesisUtterance(chunk.trim()); r.lang='en-US'; r.rate=0.95; r.volume=1; r.onstart=u.onstart; r.onend=u.onend; speechSynthesis.speak(r);} else if(btn)btn.innerHTML="🔊 Voice error: "+(e.error||'unknown'); };
-        window.__activeUtterance=u;
-        speechSynthesis.resume(); speechSynthesis.speak(u);
-      });
+      if ('speechSynthesis' in window) { try { speechSynthesis.cancel(); } catch (_) {} }
+      stopSacredMusic();
+      resetListenButtons();
+    }
+
+    function playVoice(btn, text, defaultBtnText = "Listen") {
+      /* Tap again (any Listen button) stops, even mid-fetch between chunks. */
+      if (window.__voicePlaying) { stopVoicePlayback(); return; }
+      const clean = preprocessTextForSpeech(String(text || ''));
+      if (!clean) { if (btn) btn.innerHTML = "🔊 Nothing to read"; return; }
+      const gen = (window.__voiceGen = (window.__voiceGen || 0) + 1);
+      const controller = (typeof AbortController !== "undefined") ? new AbortController() : null;
+      window.__voiceAbort = controller;
+      window.__voicePlaying = true;
+      if (btn) btn.innerHTML = "⏳ Preparing voice… tap to stop";
+      const isCurrent = function() { return gen === window.__voiceGen && window.__voicePlaying; };
+      (async () => {
+        try {
+          const parts = clean.match(/[^.!?]+[.!?]+\s*/g) || [clean];
+          const chunks = []; let cur = "";
+          for (const part of parts) {
+            if ((cur + part).length > 170 && cur) { chunks.push(cur); cur = part; } else cur += part;
+          }
+          if (cur) chunks.push(cur);
+          for (const chunk of chunks) {
+            if (!isCurrent()) return;
+            const r = await fetch(BACKEND_API_URL + "/tts", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ text: chunk }),
+              signal: controller ? controller.signal : undefined
+            });
+            if (!isCurrent()) return;
+            if (!r.ok) throw new Error("tts " + r.status);
+            const blob = await r.blob();
+            if (!isCurrent()) return;
+            const url = URL.createObjectURL(blob);
+            const a = new Audio(url);
+            window.__naturalAudio = a;
+            window.__naturalAudioUrl = url;
+            await new Promise(function(resolve, reject) {
+              a.onplay = function() {
+                if (!isCurrent()) { try { a.pause(); } catch (_) {} resolve(); return; }
+                if (btn) btn.innerHTML = "⏸ Playing — tap to stop";
+                startSacredMusic();
+              };
+              a.onended = resolve;
+              a.onerror = function() { isCurrent() ? reject(new Error("audio")) : resolve(); };
+              /* Stop pauses the element; settle so the loop can exit. */
+              a.onpause = function() { if (!isCurrent()) resolve(); };
+              const played = a.play();
+              if (played && played.catch) played.catch(function(err) { isCurrent() ? reject(err) : resolve(); });
+            });
+            try { URL.revokeObjectURL(url); } catch (_) {}
+            if (window.__naturalAudioUrl === url) window.__naturalAudioUrl = null;
+            if (!isCurrent()) return;
+          }
+          if (isCurrent()) {
+            window.__voicePlaying = false;
+            window.__voiceAbort = null;
+            if (btn) btn.innerHTML = "🔊 " + defaultBtnText;
+            stopSacredMusic();
+          }
+        } catch (e) {
+          if (!isCurrent()) return; /* aborted by Stop: not an error */
+          window.__voicePlaying = false;
+          window.__voiceAbort = null;
+          if (btn) btn.innerHTML = "🔊 Voice unavailable — tap again";
+          stopSacredMusic();
+        }
+      })();
     }
 
     function stopAllAudio() {
-      if ('speechSynthesis' in window) speechSynthesis.cancel();
-      stopSacredMusic();
+      stopVoicePlayback();
       releaseAppWakeLock();
       const icon = document.getElementById("blessingAudioIcon");
       const label = document.getElementById("blessingAudioLabel");
       if (icon && label) { icon.textContent = "▶"; label.textContent = "Listen"; }
       isBlessingAudioPlaying = false;
-      document.querySelectorAll(".listen-badge").forEach(btn => btn.innerHTML = "🔊 Listen");
     }
 
     /* HABIT STREAK & SOUL JOURNAL */
@@ -2175,7 +2299,7 @@
       trackDailyStreak();
       const streak = parseInt(localStorage.getItem("jesus_prayer_streak") || "1", 10);
       const surrendered = parseInt(localStorage.getItem("jesus_surrendered_count") || "0", 10);
-      const sessions = JSON.parse(localStorage.getItem("jesus_journal_sessions") || "[]");
+      const sessions = pruneCloudErrorJournalEntries();
 
       let totalPrayers = 0;
       let totalScriptures = 0;
@@ -2200,8 +2324,30 @@
       if (intentionsField) intentionsField.value = userIntentions;
     }
 
+    function isCloudErrorReply(text) {
+      const t = String(text || "");
+      return /RATE_LIMITED|SERVICE_DEGRADED|PAYWALL_EXHAUSTED|AUTH_REQUIRED|FAIR_USE_EXHAUSTED/.test(t) ||
+        /cloud chat is busy|cloud service is temporarily unavailable|that response path is unavailable|today's free cloud (taste|capacity) is used|ask deeper is at today's cloud capacity/i.test(t);
+    }
+    function pruneCloudErrorJournalEntries() {
+      try {
+        const sessions = JSON.parse(localStorage.getItem("jesus_journal_sessions") || "[]");
+        let changed = false;
+        const cleaned = sessions.map(function(session) {
+          const turns = (session.turns || []).filter(function(turn) {
+            const bad = isCloudErrorReply(turn && turn.bot);
+            if (bad) changed = true;
+            return !bad;
+          });
+          return Object.assign({}, session, { turns: turns });
+        }).filter(function(session) { return session.turns.length > 0; });
+        if (changed) localStorage.setItem("jesus_journal_sessions", JSON.stringify(cleaned));
+        return cleaned;
+      } catch (_) { return []; }
+    }
     function recordJournalTurn(userText, botReply) {
-      const sessions = JSON.parse(localStorage.getItem("jesus_journal_sessions") || "[]");
+      if (!botReply || isCloudErrorReply(botReply)) return;
+      const sessions = pruneCloudErrorJournalEntries();
       const now = new Date();
       if (!currentSessionTimestamp) {
         const options = { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true };
@@ -2224,7 +2370,7 @@
       journalPsycheDisplay.textContent = `Spiritual State: ${currentPsyche}`;
       updateSpiritualActivityDashboard();
 
-      const sessions = JSON.parse(localStorage.getItem("jesus_journal_sessions") || "[]");
+      const sessions = pruneCloudErrorJournalEntries();
       if (sessions.length === 0) {
         journalEntriesList.innerHTML = `<p style="text-align:center; color:#888; font-size:13px; padding:20px 0;">No journal entries yet. Begin a prayer or reflection to start your local journal.</p>`;
       } else {
@@ -2967,43 +3113,12 @@
     }
 
     function listenToBlessing() {
-      const icon = document.getElementById("blessingAudioIcon");
-      const label = document.getElementById("blessingAudioLabel");
       const contentEl = document.getElementById("blessingContentArea");
       const text = contentEl ? (contentEl.textContent || contentEl.innerText) : "Peace be with you. Lay down your burdens.";
-
-      if (!isBlessingAudioPlaying) {
-        const cadenceText = preprocessTextForSpeech(text);
-        const utterance = new SpeechSynthesisUtterance(cadenceText);
-        const chosenVoice = getSacredVoice();
-        if (chosenVoice) utterance.voice = chosenVoice;
-        utterance.rate = 0.84;
-        utterance.pitch = 0.82;
-
-        utterance.onstart = () => { btn.innerHTML = "⏸ Playing — tap to stop";
-          isBlessingAudioPlaying = true;
-          if (icon) icon.textContent = "⏸";
-          if (label) label.textContent = "Pause";
-          startSacredMusic();
-        };
-
-        const cleanup = () => {
-          isBlessingAudioPlaying = false;
-          if (icon) icon.textContent = "▶";
-          if (label) label.textContent = "Listen";
-          stopSacredMusic();
-        };
-
-        utterance.onend = cleanup;
-        utterance.onerror = () => { btn.innerHTML="🔊 Listen unavailable here"; setTimeout(cleanup,2500); };
-        window.speechSynthesis.speak(utterance);
-      } else {
-        window.speechSynthesis.cancel();
-        isBlessingAudioPlaying = false;
-        if (icon) icon.textContent = "▶";
-        if (label) label.textContent = "Listen";
-        stopSacredMusic();
-      }
+      const btn = document.getElementById("listenBlessingBtn");
+      isBlessingAudioPlaying = !window.__voicePlaying;
+      playVoice(btn, text, "Listen");
+      if (!window.__voicePlaying) isBlessingAudioPlaying = false;
     }
 
     /* FREE + PLUS BILLING */
@@ -3079,16 +3194,38 @@
       }
       if (!currentUser) { openPrivacyModal(); return; }
 
-      trackSanctuaryEvent('checkout_initiated', { plan_url: selectedPlanBaseUrl });
+      trackSanctuaryEvent('checkout_initiated', { plan_id: selectedPlanId });
       const sep = selectedPlanBaseUrl.includes("?") ? "&" : "?";
       const email = encodeURIComponent(currentUser.email || '');
       const uid = encodeURIComponent(currentUser.uid || '');
-      window.open(`${selectedPlanBaseUrl}${sep}checkout[email]=${email}&checkout[custom][user_id]=${uid}`, "_blank");
+      /* Remember checkout so returning to this tab re-reads entitlement
+         (with retries, since the Lemon webhook can lag a few seconds). */
+      try { sessionStorage.setItem("jesus_checkout_pending_at", String(Date.now())); } catch (_) {}
+      const checkoutWindow = window.open(`${selectedPlanBaseUrl}${sep}checkout[email]=${email}&checkout[custom][user_id]=${uid}`, "_blank");
+      if (!checkoutWindow) {
+        alert("Your browser blocked the checkout window. Allow pop-ups for this site, then tap Continue to Secure Checkout again. No payment was attempted.");
+      }
+    }
+
+    function lemonPortalUrl() {
+      try {
+        const base = selectedPlanBaseUrl || (LEMON_SQUEEZY_PLANS[0] && LEMON_SQUEEZY_PLANS[0].checkoutUrl) || "";
+        if (base) return new URL(base).origin + "/billing";
+      } catch (_) {}
+      return "https://purple1into1.lemonsqueezy.com/billing";
+    }
+    function updateManageSubscriptionUI() {
+      const wrap = document.getElementById("manageSubscriptionWrap");
+      const link = document.getElementById("manageSubscriptionLink");
+      if (link) link.href = lemonPortalUrl();
+      if (wrap) wrap.style.display = (currentUser && isSubscribed) ? "block" : "none";
     }
 
     function openPlansModal() {
       stopAllAudio();
       renderPlans();
+      updateManageSubscriptionUI();
+      refreshEntitlement(false);
       openModal("plansModal");
     }
     function closePlansModal() { plansModal.style.display = "none"; }
@@ -3150,17 +3287,12 @@
         return;
       }
       try {
-        /* Only install the retire-worker if an old PWA worker is actually
-           present; it clears every cache, reloads once and unregisters.
-           Fresh visitors skip it entirely (no reload loop, no stale JS).
-           updateViaCache:'none' forces a fresh SW script check. The ?v=
-           hash is stamped at build time by build-public.sh. */
-        const existing = await navigator.serviceWorker.getRegistrations();
-        if (navigator.serviceWorker.controller || existing.length) {
-          const registration = await navigator.serviceWorker.register('/service-worker.js', { scope: '/', updateViaCache: 'none' });
-          await navigator.serviceWorker.ready;
-          if (registration.waiting) registration.waiting.postMessage({ type:'SKIP_WAITING' });
-        }
+        /* Register for everyone: network-first shell caching (online always
+           fresh, cache only when offline) + opened Bible books may reopen
+           offline. updateViaCache:'none' forces a fresh SW script check. */
+        const registration = await navigator.serviceWorker.register('/service-worker.js', { scope: '/', updateViaCache: 'none' });
+        await navigator.serviceWorker.ready;
+        if (registration.waiting) registration.waiting.postMessage({ type:'SKIP_WAITING' });
         offlineFoundationReady = true;
         if (navigator.storage && navigator.storage.persist) {
           try {
@@ -3177,7 +3309,7 @@
 
     function updateOnlineState() {
       if (navigator.onLine) {
-        setConnectionStatus(offlineFoundationReady ? 'Online · AI-first' : 'Online · preparing offline Bible', offlineFoundationReady ? 'ready' : 'preparing');
+        setConnectionStatus(offlineFoundationReady ? 'Online · AI-first' : 'Online · preparing local Bible', offlineFoundationReady ? 'ready' : 'preparing');
       } else {
         setConnectionStatus('Offline · local mode','offline');
       }
@@ -3189,8 +3321,13 @@
         .replace(/\[CARD\][\s\S]*$/gi, '')
         .replace(/^\s*PSYCHE\s*:[\s\S]*$/gim, '')
         .trim();
+      if (!cleanTurnReply || isCloudErrorReply(cleanTurnReply)) {
+        localStorage.setItem('jesus_active_feed_html', chatFeed.innerHTML);
+        return;
+      }
       activeConversationHistory.push({ role:'user', content:userText });
       activeConversationHistory.push({ role:'assistant', content:cleanTurnReply });
+      activeConversationHistory = activeConversationHistory.slice(-40);
       recordJournalTurn(userText, cleanTurnReply);
       localStorage.setItem('jesus_active_conversation_history', JSON.stringify(activeConversationHistory));
       localStorage.setItem('jesus_active_feed_html', chatFeed.innerHTML);
@@ -3561,6 +3698,20 @@
         }
       }
 
+      /* Last turns, correct roles: user/assistant only, no error replies,
+         current message excluded (the Worker appends it). */
+      const historyPayload = (Array.isArray(activeConversationHistory) ? activeConversationHistory : [])
+        .map(function(turn) {
+          if (!turn) return null;
+          const role = turn.role === "user" || turn.role === "you" ? "user"
+            : (turn.role === "assistant" || turn.role === "bot" || turn.role === "model") ? "assistant" : "";
+          const content = String(turn.content || turn.text || "").trim().slice(0, 1200);
+          if (!role || !content || isCloudErrorReply(content)) return null;
+          return { role: role, content: content };
+        })
+        .filter(Boolean)
+        .slice(-8);
+
       try {
         const res = await fetch(`${BACKEND_API_URL}/chat`, {
           signal: (window.AbortSignal && AbortSignal.timeout) ? AbortSignal.timeout(40000) : undefined,
@@ -3575,22 +3726,27 @@
             userPsyche: currentPsyche,
             userIntentions: userIntentions,
             mode: requestMode,
-            history: activeConversationHistory.slice(-4)
+            history: historyPayload
           })
         });
 
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
         showThinking(false);
 
-        if (!res.ok) {
-          const errDetail = (data && (data.detail || data.reply || data.error)) || "That response path is unavailable right now.";
-          appendBotBubble(errDetail, turnRecipient);
+        /* 429 RATE_LIMITED (and other degraded/local-fallback replies) must
+           be handled BEFORE the generic !res.ok branch, or the local
+           fallback below is unreachable. Cloud errors are never journaled. */
+        if (res.status === 429 || data.error === "RATE_LIMITED" ||
+            data.error === "SERVICE_DEGRADED" || data.localFallback === true) {
+          const handled = await answerWithDeviceKnowledge(text, turnRecipient);
+          if (!handled) await answerWithPrivateLocalMode(text, turnRecipient, 'network-fallback', turnMode);
           return;
         }
 
-        if (data.error === "SERVICE_DEGRADED") {
-          const handled = await answerWithDeviceKnowledge(text, turnRecipient);
-          if (!handled) answerWithPrivateLocalMode(text, turnRecipient, 'network-fallback', turnMode);
+        if (!res.ok) {
+          const errDetail = (data && (data.detail || data.reply)) ||
+            "That response path is unavailable right now. Local prayer and Bible features remain available.";
+          appendBotBubble(errDetail, turnRecipient);
           return;
         }
 
@@ -3604,13 +3760,8 @@
 
         if (data.error === "PAYWALL_EXHAUSTED") {
           appendBotBubble(data.reply, turnRecipient, data.cardText || "");
+          refreshEntitlement(true);
           setTimeout(() => openPlansModal(), 800);
-          return;
-        }
-
-        if (data.error === "RATE_LIMITED") {
-          const handled = await answerWithDeviceKnowledge(text, turnRecipient);
-          if (!handled) answerWithPrivateLocalMode(text, turnRecipient, 'network-fallback', turnMode);
           return;
         }
 
@@ -3693,6 +3844,42 @@
       localStorage.setItem("jesus_active_feed_html", chatFeed.innerHTML);
     }
 
+    const CARD_VERSE_REF_RE = /\b(?:[1-3]\s*)?(?:Genesis|Exodus|Leviticus|Numbers|Deuteronomy|Joshua|Judges|Ruth|Samuel|Kings|Chronicles|Ezra|Nehemiah|Esther|Job|Psalms?|Proverbs|Ecclesiastes|Isaiah|Jeremiah|Lamentations|Ezekiel|Daniel|Hosea|Joel|Amos|Obadiah|Jonah|Micah|Nahum|Habakkuk|Zephaniah|Haggai|Zechariah|Malachi|Matthew|Mark|Luke|John|Acts|Romans|Corinthians|Galatians|Ephesians|Philippians|Colossians|Thessalonians|Timothy|Titus|Philemon|Hebrews|James|Peter|Jude|Revelation)\s+\d+:\d+(?:\s*[-\u2013]\s*\d+)?\b/;
+    function findVerseReference(text) {
+      const m = String(text || "").match(CARD_VERSE_REF_RE);
+      return m ? m[0].replace(/\s+/g, " ").trim() : "";
+    }
+    function ensureCardVerseReference(cardText, sourceText) {
+      let text = String(cardText || "").trim();
+      if (findVerseReference(text)) return text;
+      const ref = findVerseReference(sourceText);
+      if (ref) return text + "\n\n\u2014 " + ref;
+      /* No reference anywhere in the answer: close with a real verse + ref
+         rather than printing a bare, unanchored card. */
+      return text + "\n\n\u201CBe still, and know that I am God.\u201D\n\u2014 Psalm 46:10";
+    }
+    function truncateCardInsight(cardText, maxChars = 420) {
+      let text = String(cardText || "").trim();
+      if (text.length <= maxChars) return text;
+      const ref = findVerseReference(text);
+      const suffix = ref ? "\n\n\u2014 " + ref : "";
+      let body = text;
+      if (ref) {
+        body = text.replace(new RegExp("\\s*[\u2014-]?\\s*" + escapeRegex(ref) + "\\s*$"), "").trim();
+        /* Keep a quoted verse line if it sat just before the reference. */
+        if (!findVerseReference(body) && body.length > maxChars) { /* ref re-added below */ }
+      }
+      const budget = Math.max(120, maxChars - suffix.length - 1);
+      if (body.length > budget) {
+        let cut = body.slice(0, budget);
+        const sentenceEnd = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("! "), cut.lastIndexOf("? "));
+        if (sentenceEnd > budget * 0.55) cut = cut.slice(0, sentenceEnd + 1);
+        else cut = cut.replace(/\s+\S*$/, "").replace(/[,;:]+$/, "") + "\u2026";
+        body = cut.trim();
+      }
+      return (findVerseReference(body) ? body : body + suffix).trim();
+    }
+
     function prepareScriptureCard(chatText, recipient = "", explicitCardText = "") {
       stopAllAudio();
       activeCardRecipient = recipient;
@@ -3727,11 +3914,19 @@
         }
       }
 
+      cardText = ensureCardVerseReference(cardText, chatText);
+      cardText = truncateCardInsight(cardText);
       cardQuoteText.textContent = cardText.replace(/\*\*/g, '');
-      cardBrandTag.textContent = (recipient && recipient.toLowerCase() !== "beloved") 
-        ? `† A BLESSING FOR ${recipient.toUpperCase()} †` 
+      /* Auto-fit preview so long cards never overflow the 4:5 frame. */
+      const cardLen = cardQuoteText.textContent.length;
+      cardQuoteText.style.fontSize = cardLen > 340 ? "11px" : cardLen > 260 ? "12px" : cardLen > 190 ? "12.5px" : "13.5px";
+      cardQuoteText.style.lineHeight = cardLen > 260 ? "1.45" : "1.55";
+      const brandName = (recipient && recipient.toLowerCase() !== "beloved")
+        ? recipient.trim().slice(0, 28).toUpperCase() : "";
+      cardBrandTag.textContent = brandName
+        ? `† A BLESSING FOR ${brandName} †`
         : `† WORDS OF PEACE †`;
-      
+
       openModal("shareCardModal");
     }
     function closeShareModal() { shareCardModal.style.display = "none"; }
@@ -3760,53 +3955,72 @@
       ctx.strokeStyle = 'rgba(212, 175, 55, 0.28)'; ctx.lineWidth = 1.5;
       ctx.strokeRect(58, 58, 964, 1234);
 
-      ctx.fillStyle = '#dfb455'; 
-      ctx.font = '700 32px "Cinzel", serif'; 
+      ctx.fillStyle = '#dfb455';
       ctx.textAlign = 'center';
-      const headerTitle = (recipient && recipient.toLowerCase() !== "beloved")
-        ? `† A BLESSING FOR ${recipient.toUpperCase()} †` 
+      let headerTitle = (recipient && recipient.toLowerCase() !== "beloved")
+        ? `† A BLESSING FOR ${recipient.trim().slice(0, 28).toUpperCase()} †`
         : '† WORDS OF PEACE †';
+      let headerSize = 32;
+      ctx.font = `700 ${headerSize}px "Cinzel", serif`;
+      while (ctx.measureText(headerTitle).width > 900 && headerSize > 18) {
+        headerSize -= 2;
+        ctx.font = `700 ${headerSize}px "Cinzel", serif`;
+      }
+      if (ctx.measureText(headerTitle).width > 900) headerTitle = '† A BLESSING FOR YOU †';
       ctx.fillText(headerTitle, 540, 160);
 
-      const totalChars = rawFormattedText.length;
-      const targetFontSize = totalChars > 280 ? 44 : 48;
-      const lineHeight = totalChars > 280 ? 68 : 74;
+      const cardText = truncateCardInsight(ensureCardVerseReference(String(rawFormattedText || ""), ""));
+      const MAX_TEXT_WIDTH = 830;
+      const TOP = 250, BOTTOM = 1160; /* footer sits at 1235 */
+      const wrapAt = function(fontSize) {
+        ctx.font = `400 ${fontSize}px "Montserrat", sans-serif`;
+        const out = [];
+        cardText.split(/\n+/).forEach(function(para) {
+          const words = para.trim().split(/\s+/).filter(Boolean);
+          let line = '';
+          words.forEach(function(word) {
+            /* Break a single over-long word instead of overflowing. */
+            while (ctx.measureText(word).width > MAX_TEXT_WIDTH && word.length > 4) {
+              const head = word.slice(0, Math.max(4, Math.floor(word.length / 2)));
+              if (line) { out.push(line); line = ''; }
+              out.push(head);
+              word = word.slice(head.length);
+            }
+            const test = line ? line + ' ' + word : word;
+            if (ctx.measureText(test).width > MAX_TEXT_WIDTH && line) {
+              out.push(line); line = word;
+            } else line = test;
+          });
+          if (line) out.push(line);
+          out.push("");
+        });
+        while (out.length && out[out.length - 1] === "") out.pop();
+        return out;
+      };
 
-      ctx.font = `400 ${targetFontSize}px "Montserrat", sans-serif`;
+      let fontSize = 48, lineHeight = 74, lines = wrapAt(fontSize);
+      while (fontSize > 28 && lines.length * lineHeight > (BOTTOM - TOP)) {
+        fontSize -= 4;
+        lineHeight = Math.round(fontSize * 1.5);
+        lines = wrapAt(fontSize);
+      }
+      const maxLines = Math.max(4, Math.floor((BOTTOM - TOP) / lineHeight));
+      if (lines.length > maxLines) {
+        /* Truncate the middle, always keeping the final verse-reference line. */
+        const lastLine = lines[lines.length - 1];
+        lines = lines.slice(0, maxLines - 2).concat(["\u2026", lastLine]);
+      }
 
-      const paragraphs = rawFormattedText.split(/\n+/);
-      const lines = [];
-
-      paragraphs.forEach(para => {
-        const words = para.trim().split(' ');
-        let currentLine = '';
-        for (let i = 0; i < words.length; i++) {
-          const test = currentLine ? currentLine + ' ' + words[i] : words[i];
-          if (ctx.measureText(test).width > 830 && i > 0) {
-            lines.push(currentLine); 
-            currentLine = words[i];
-          } else {
-            currentLine = test;
-          }
-        }
-        if (currentLine) lines.push(currentLine);
-        lines.push(""); 
-      });
-
-      if (lines.length > 0 && lines[lines.length - 1] === "") lines.pop();
-
+      ctx.font = `400 ${fontSize}px "Montserrat", sans-serif`;
       ctx.fillStyle = '#f8fafc';
       const totalBlockHeight = lines.length * lineHeight;
       let startY = 675 - (totalBlockHeight / 2) + (lineHeight / 2);
-      if (startY < 250) startY = 250;
-
+      startY = Math.max(TOP, Math.min(startY, BOTTOM - totalBlockHeight + lineHeight));
       for (let i = 0; i < lines.length; i++) {
-        if (lines[i] !== "") {
-          ctx.fillText(lines[i], 540, startY + (i * lineHeight));
-        }
+        if (lines[i] !== "") ctx.fillText(lines[i], 540, startY + (i * lineHeight));
       }
 
-      ctx.fillStyle = '#dfb455'; 
+      ctx.fillStyle = '#dfb455';
       ctx.font = '600 21px "Cinzel", serif';
       ctx.fillText('1INTO1 WITH JESUS  •  SCRIPTURE & PRAYER', 540, 1235);
       return canvas;
@@ -3820,7 +4034,7 @@
       const shareMessage = `A prayer was lifted up for you 🙏\n${shareUrl}`;
 
       exportBtn.innerHTML = "⏳ Opening Share Menu..."; exportBtn.disabled = true;
-      trackSanctuaryEvent('card_shared', { recipient: activeCardRecipient || 'general' });
+      trackSanctuaryEvent('card_shared', { has_recipient: Boolean(activeCardRecipient) });
 
       try {
         const canvas = drawDirectSacredCard(formattedCardText, activeCardRecipient);
@@ -3935,7 +4149,7 @@
     async function proceedToGoogleAuth() {
       const btn = document.getElementById("privacySignInBtn");
       if (!navigator.onLine) {
-        setAuthStatus("Sign-in needs an internet connection. Your local prayer space and journal still work offline.", "error");
+        setAuthStatus("Sign-in needs an internet connection. Your on-device journal and local prayer features may still be available offline after first load.", "error");
         return;
       }
 
@@ -3981,83 +4195,174 @@
       }
     }
     
-    function handleAuthAction() { 
-      if (currentUser) {
-        firebase.auth().signOut().then(() => {
-          currentUser = null;
-          isSubscribed = false;
-          userCredits = 5;
-          currentUserName = "beloved";
-          userGreeting.textContent = "Scripture Guidance & Daily Prayer Sanctuary";
-          authBtn.textContent = "Sign In";
-          updateCreditUI();
-          updateAuthDiscoveryUI();
-        });
-      } else { 
-        openPrivacyModal(); 
-      } 
-    }
-
-    /* ACCOUNT ENTITLEMENTS — PRIVATE CONTENT STAYS LOCAL */
-    async function syncAccountEntitlements(user) {
-      const localKey = "jesus_credits_" + user.uid;
+    function clearLocalDeviceData() {
+      const exactKeys = [
+        "jesus_journal_sessions", "jesus_active_conversation_history", "jesus_active_feed_html",
+        "jesus_soul_journey_psyche", "jesus_user_intentions", "jesus_surrendered_count",
+        "jesus_guest_interaction_used", "jesus_prayer_streak", "jesus_last_streak_date",
+        "jesus_quiz_burden", "jesus_quiz_time", "jesus_quiz_need", "jesus_quiz_completed",
+        "jesus_quiz_dismissed_at", "oneintoone_backup_last_at"
+      ];
+      exactKeys.forEach(function(key) { try { localStorage.removeItem(key); } catch (_) {} });
       try {
-        if (typeof firebase !== "undefined" && firebase.firestore) {
-          const db = firebase.firestore();
-          const ref = db.collection("users").doc(user.uid);
-          const doc = await ref.get();
-
-          if (doc.exists) {
-            const data = doc.data() || {};
-            const todayUtc = new Date().toISOString().slice(0, 10);
-            const freeAllowanceIsCurrent = data.lastResetDate === todayUtc;
-            userCredits = freeAllowanceIsCurrent
-              ? (data.credits !== undefined ? data.credits : 5)
-              : 5;
-            isSubscribed = Boolean(data.isSubscribed);
-
-            if (!isSubscribed && data.passExpiresAt) {
-              try {
-                const expDate = data.passExpiresAt.toDate
-                  ? data.passExpiresAt.toDate()
-                  : new Date(data.passExpiresAt);
-                if (expDate > new Date()) isSubscribed = true;
-              } catch (_) {}
-            }
-
-            await ref.set({
-              email:user.email || "",
-              displayName:user.displayName || "",
-              lastActive:firebase.firestore.FieldValue.serverTimestamp()
-            }, { merge:true });
-          } else {
-            userCredits = 5;
-            isSubscribed = false;
-            await ref.set({
-              email:user.email || "",
-              displayName:user.displayName || "",
-              credits:5,
-              isSubscribed:false,
-              createdAt:firebase.firestore.FieldValue.serverTimestamp(),
-              lastActive:firebase.firestore.FieldValue.serverTimestamp()
-            });
+        Object.keys(localStorage).forEach(function(key) {
+          if (/^jesus_(credits|plus|blessing_seen|journey)_/.test(key) || /^jesus_dismissed_ritual/.test(key)) {
+            localStorage.removeItem(key);
           }
-
-          localStorage.setItem(localKey, userCredits);
-          entitlementsHaveResolved = true;
-          updateCreditUI();
-          updateSpiritualActivityDashboard();
-          return;
-        }
-      } catch (err) {
-        console.warn("Account entitlement sync note:", err);
-      }
-
-      const stored = localStorage.getItem(localKey);
-      userCredits = stored !== null ? parseInt(stored, 10) : 5;
-      entitlementsHaveResolved = true;
-      updateCreditUI();
+        });
+      } catch (_) {}
+      activeConversationHistory = [];
+      currentPsyche = "A soul seeking peace";
+      userIntentions = "Seeking divine direction and peace";
+      currentSessionTimestamp = null;
+      currentIntercessoryRecipient = "";
+      activeCardRecipient = "";
+      const intentionsField = document.getElementById("userIntentionsInput");
+      if (intentionsField) intentionsField.value = "";
     }
+
+    function handleAuthAction() {
+      if (!currentUser) { openPrivacyModal(); return; }
+      const proceed = window.confirm(
+        "Sign out of 1into1?\n\n" +
+        "Your journal, chat history and intentions are stored only on this device. " +
+        "Signing out does not delete them, and it does not cancel Plus — Plus stays on your account.\n\n" +
+        "Tap OK to sign out, or Cancel to stay signed in."
+      );
+      if (!proceed) return;
+      const clearLocal = window.confirm(
+        "Also clear this device's local data?\n\n" +
+        "OK = sign out AND clear journal, chat history and intentions from this device.\n" +
+        "Cancel = sign out but keep them on this device."
+      );
+      if (typeof firebase === "undefined" || !firebase.auth) {
+        alert("Sign-out is still loading. Please wait a moment and try again.");
+        return;
+      }
+      firebase.auth().signOut().then(() => {
+        currentUser = null;
+        isSubscribed = false;
+        userCredits = 5;
+        currentUserName = "beloved";
+        userGreeting.textContent = "Scripture Guidance & Daily Prayer Sanctuary";
+        authBtn.textContent = "Sign In";
+        if (clearLocal) {
+          clearLocalDeviceData();
+          startNewPrayer(true);
+        }
+        updateCreditUI();
+        updateAuthDiscoveryUI();
+        updateManageSubscriptionUI();
+      }).catch(() => {
+        alert("Sign-out could not be completed. You are still signed in; please try again.");
+      });
+    }
+
+    /* ACCOUNT ENTITLEMENTS — Worker /entitlement is the single source of
+       truth for Plus (KV-backed, written by the Lemon webhook). Firestore
+       is NOT read for Plus here. Private content stays local. */
+    let entitlementSyncInFlight = null;
+    let entitlementLastSyncAt = 0;
+
+    async function syncAccountEntitlements(user, forceRefresh) {
+      if (!user || !user.uid) {
+        entitlementsHaveResolved = true;
+        updateCreditUI();
+        return;
+      }
+      if (entitlementSyncInFlight) return entitlementSyncInFlight;
+      const uid = user.uid;
+      const creditsKey = "jesus_credits_" + uid;
+      const plusCacheKey = "jesus_plus_" + uid;
+      entitlementSyncInFlight = (async () => {
+        try {
+          if (!user.getIdToken) throw new Error("no id token");
+          const idToken = await user.getIdToken(Boolean(forceRefresh));
+          if (!idToken) throw new Error("empty id token");
+          const res = await fetch(BACKEND_API_URL + "/entitlement", {
+            method: "GET",
+            headers: { "Authorization": "Bearer " + idToken },
+            signal: (window.AbortSignal && AbortSignal.timeout) ? AbortSignal.timeout(12000) : undefined
+          });
+          if (!res.ok) throw new Error("entitlement " + res.status);
+          const data = await res.json();
+          if (!currentUser || currentUser.uid !== uid) return; /* signed out / switched mid-flight */
+          if (!data || data.authenticated !== true) throw new Error("entitlement unauthenticated");
+          isSubscribed = data.isSubscribed === true;
+          if (!isSubscribed) {
+            const remaining = Number(
+              data.remainingAskDeeper !== undefined ? data.remainingAskDeeper : data.credits
+            );
+            userCredits = Number.isFinite(remaining) ? Math.max(0, Math.min(5, remaining)) : 5;
+            localStorage.setItem(creditsKey, String(userCredits));
+          }
+          /* Cache only as a graceful offline fallback; Worker wins on success. */
+          try { localStorage.setItem(plusCacheKey, isSubscribed ? "true" : "false"); } catch (_) {}
+          entitlementLastSyncAt = Date.now();
+        } catch (err) {
+          /* Graceful fallback: never strip Plus on a transient failure. */
+          console.warn("Entitlement refresh note:", err && err.message ? err.message : err);
+          if (currentUser && currentUser.uid === uid) {
+            try {
+              if (localStorage.getItem(plusCacheKey) === "true") isSubscribed = true;
+              const stored = localStorage.getItem(creditsKey);
+              if (stored !== null && !isSubscribed) {
+                const parsed = parseInt(stored, 10);
+                if (Number.isFinite(parsed)) userCredits = Math.max(0, Math.min(5, parsed));
+              }
+            } catch (_) {}
+          }
+        } finally {
+          entitlementSyncInFlight = null;
+          if (currentUser && currentUser.uid === uid) {
+            entitlementsHaveResolved = true;
+            updateCreditUI();
+            updateManageSubscriptionUI();
+            if (typeof updateSpiritualActivityDashboard === "function") {
+              try { updateSpiritualActivityDashboard(); } catch (_) {}
+            }
+          }
+        }
+      })();
+      return entitlementSyncInFlight;
+    }
+
+    function refreshEntitlement(force) {
+      if (!currentUser) return Promise.resolve();
+      if (!force && Date.now() - entitlementLastSyncAt < 15000) return Promise.resolve();
+      return syncAccountEntitlements(currentUser, Boolean(force));
+    }
+
+    let checkoutRetryScheduledFor = 0;
+    function refreshEntitlementAfterCheckout() {
+      let pendingAt = 0;
+      try { pendingAt = Number(sessionStorage.getItem("jesus_checkout_pending_at") || 0); } catch (_) {}
+      const checkoutPending = pendingAt > 0 && (Date.now() - pendingAt) < 30 * 60 * 1000;
+      refreshEntitlement(checkoutPending);
+      if (!checkoutPending || isSubscribed || checkoutRetryScheduledFor === pendingAt) return;
+      checkoutRetryScheduledFor = pendingAt;
+      /* Lemon webhook can lag: retry a few times, stop once Plus appears. */
+      [3000, 8000, 20000].forEach(function(delay) {
+        window.setTimeout(function() {
+          if (!currentUser || isSubscribed) {
+            try { sessionStorage.removeItem("jesus_checkout_pending_at"); } catch (_) {}
+            return;
+          }
+          refreshEntitlement(true).then(function() {
+            if (isSubscribed) {
+              try { sessionStorage.removeItem("jesus_checkout_pending_at"); } catch (_) {}
+            }
+          });
+        }, delay);
+      });
+    }
+
+    /* Returning from Lemon checkout / another tab must re-read Plus. */
+    window.addEventListener("focus", refreshEntitlementAfterCheckout);
+    window.addEventListener("pageshow", refreshEntitlementAfterCheckout);
+    document.addEventListener("visibilitychange", function() {
+      if (document.visibilityState === "visible") refreshEntitlementAfterCheckout();
+    });
 
     let pendingBiblePrompt = null;
     let pendingBibleMode = null;

@@ -1,7 +1,9 @@
 {
   "name": "1into1 with Jesus",
   "short_name": "1into1 Jesus",
-  "description": "A private Scripture-guided prayer sanctuary that continues working offline.",
+  "lang": "en",
+  "description": "A Scripture-guided prayer sanctuary. Pages and Bible books cached on your device may be available offline; online chat uses cloud AI within free limits.",
+  "id": "https://jesus.1into1.com/jesus.html",
   "start_url": "/jesus.html",
   "scope": "/",
   "display": "standalone",
@@ -14,6 +16,12 @@
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
+    },
+    {
+      "src": "/favicon-32.png",
+      "sizes": "32x32",
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }
