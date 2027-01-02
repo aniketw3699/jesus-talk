@@ -1401,4 +1401,39 @@ function mockKv() {
   assert.match(denial.signInBenefit, /5 free/); assert.equal(denial.localFallback, true);
 }
 
+
+// Sub-requests / medical safety / serious follow-up tone / cache
+{
+  const hist = [
+    {role:"user",content:"Please pray for Priya awaiting a biopsy, my father who is drinking, and Omar who lost his job."},
+    {role:"assistant",content:"Lord Jesus, be near Priya, your father and Omar. Amen."}
+  ];
+  const msg = "For tonight and tomorrow, who should I contact, what should I say, and what not to do for each of them?";
+  const plan = __test.planResponse(msg, "comfort", hist);
+  assert.equal(plan.seriousTone, true, "serious tone carries into follow-up");
+  assert.equal(plan.medicalProcedure, true, "biopsy in history = medical procedure");
+  for (const label of ["what not to do","who to contact","what to say"])
+    assert(plan.subRequests.some((x)=>x.label===label), label+" extracted: "+JSON.stringify(plan.subRequests));
+  const bad = __test.validateReplyQuality(msg,
+    "You could lead in a very tired sitcom tonight. Contact Priya and say you are praying. Bring Priya a snack before her biopsy to keep her strength up. " +
+    "Message Omar tomorrow and tell your father you love him, and keep praying for each of them with hope and patience today.",
+    plan, null);
+  assert(bad.some((r)=>/serious tone/i.test(r)), "sitcom tone flagged: "+bad.join(" | "));
+  assert(bad.some((r)=>/medical safety/i.test(r)), "snack before biopsy flagged: "+bad.join(" | "));
+  assert(bad.some((r)=>/sub-request not addressed: 'what not to do'/i.test(r)), "what-not-to-do omission flagged: "+bad.join(" | "));
+  const good = __test.validateReplyQuality(msg,
+    "Tonight, contact Priya first and say, \"I am praying for you and will check in after the biopsy.\" Do not offer food or drink; follow the clinic's fasting instructions exactly. " +
+    "Tomorrow, contact Omar and say, \"I am sorry about the job; can I help with applications this week?\" Do not promise work you cannot give. " +
+    "Contact your father when he is sober and say, \"I love you and I am worried about the drinking.\" Do not argue while he is drinking or cover up consequences.",
+    plan, null);
+  assert(!good.some((r)=>/serious tone|medical safety|sub-request/i.test(r)), "good follow-up passes guards: "+good.join(" | "));
+  const people = __test.extractPeople("What do 'already but not yet' and 'common grace' mean? Explain plainly. Keep it simple. My feet ache.");
+  assert(!people.some((x)=>["What","Explain","Keep","My"].includes(x.name)), "no false names: "+JSON.stringify(people));
+  const playfulPlan = __test.planResponse("Make a village cricket team from the disciples, first pick and wicket-keeper?", "conversation");
+  assert.equal(playfulPlan.playful, true, "cricket playful");
+  const cacheKey = __test.sharedCacheKey({}, "Make a village cricket team from the disciples, first pick and wicket-keeper?", "conversation", playfulPlan);
+  assert(cacheKey, "non-private playful answer cacheable");
+  console.log("sub-request/medical/serious-followup OK");
+}
+
 console.log("PASS: completeness, entitlement lifecycle, voice caps and chat guard tests.");
