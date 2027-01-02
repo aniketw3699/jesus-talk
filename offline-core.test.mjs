@@ -483,5 +483,34 @@ console.log("grammar: plural detail subjects OK");
   console.log("quality fallback/named-prayer guard OK");
 }
 
+
+// Quality fallback actually answers (live audit patterns)
+{
+  const theo2 = engine.buildQualityFallback(
+    "What do 'already but not yet', 'hypostatic union' and 'common grace' mean? Explain plainly.", "study");
+  for (const phrase of ["Already but not yet","Hypostatic union","Common grace"])
+    assert(theo2.reply.includes(phrase), phrase+" defined: "+theo2.reply);
+  assert(/kingdom has truly begun/i.test(theo2.reply), "already/not yet meaning");
+  assert(/one person with two complete natures/i.test(theo2.reply), "hypostatic meaning");
+  assert(/all people/i.test(theo2.reply) && /saving grace/i.test(theo2.reply), "common grace distinguished");
+  assert(!/You named this|What, Explain|pray.*\bWhat\b|pray.*\bExplain\b/.test(theo2.reply), "no clause echo/false names: "+theo2.reply);
+  assert(!/Micah 6:8/.test(theo2.reply), "no mismatched gloss verse");
+
+  const nurse2 = engine.buildQualityFallback(
+    "My night-shift nurse work left my aching feet sore, a patient died, and I feel numb on the bus home. Please pray for me.", "comfort");
+  assert(/night-shift nurse/i.test(nurse2.reply), "nurse integrated");
+  assert(/aching/i.test(nurse2.reply) && /patient dying|patient died/i.test(nurse2.reply), "feet + death integrated: "+nurse2.reply);
+  assert(/numb/i.test(nurse2.reply), "numbness integrated");
+  assert(!/You named this|be near to My\b|for My by name/.test(nurse2.reply), "no echo/false My name: "+nurse2.reply);
+  assert(/Amen\./.test(nurse2.reply), "nurse prayer Amen");
+
+  const cricket = engine.buildQualityFallback(
+    "Make a village cricket team from the disciples. Who is first pick and who keeps wicket? Keep it playful.", "conversation");
+  assert(/cricket/i.test(cricket.reply) && /Peter/.test(cricket.reply), "cricket first pick: "+cricket.reply);
+  assert(/wicket-keeper/i.test(cricket.reply) && /John/.test(cricket.reply), "wicket keeper pick");
+  assert(!/You named this|pray for Keep|be near to Keep/.test(cricket.reply), "no false Keep name");
+  console.log("quality fallback answers OK");
+}
+
 console.log("\nSample reply (" + wordCount(texts[1]) + " words):\n---\n" + texts[1] + "\n---");
 console.log("ALL TESTS PASSED");

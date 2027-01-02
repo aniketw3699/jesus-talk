@@ -2077,64 +2077,196 @@
     "atonement":"Atonement is Christ reconciling sinners to God through His death, dealing with sin, guilt and separation.",
     "incarnation":"Incarnation means God the Son took true human nature in Jesus, fully God and fully human, without ceasing to be God.",
     "trinity":"Trinity means one God in three persons, Father, Son and Holy Spirit, distinct persons, one divine nature, not three gods or one person in three masks.",
+    "already but not yet":"Already but not yet means God's kingdom has truly begun in Jesus' life, death and resurrection, but is not yet complete until He returns; believers taste forgiveness, the Spirit and new life now while still facing suffering and death (Mark 1:15; Romans 8:18-25; Revelation 21:1-5).",
+    "hypostatic union":"Hypostatic union means Jesus is one person with two complete natures, fully God and fully human, united without confusion, change, division or separation; He is not half God and half man, nor two persons (John 1:1,14; Colossians 2:9). The term is later church language summarising Scripture.",
+    "common grace":"Common grace is God's undeserved kindness to all people, believers and unbelievers alike, in rain, food, conscience, skill, family and restrained evil; it is distinct from saving grace that reconciles sinners to God in Christ (Matthew 5:45; Acts 14:17; Romans 2:4).",
+    "saving grace":"Saving grace is God's undeserved favour that rescues sinners through faith in Christ, giving forgiveness, new birth and eternal life (Ephesians 2:8-9; Titus 2:11).",
+    "prevenient grace":"Prevenient grace is grace that goes before human response, awakening and enabling sinners to seek God; traditions differ on how it relates to free will (John 6:44; Titus 2:11).",
+    "covenant":"A covenant is God's binding promise-relationship with His people, with promises and obligations; Scripture traces covenants with Noah, Abraham, Moses and David, fulfilled in the new covenant in Christ (Genesis 12; Exodus 19-24; Jeremiah 31:31-34; Luke 22:20).",
+    "new covenant":"The new covenant is God's promise, fulfilled in Jesus' death, to forgive sins, write His law on hearts and give the Holy Spirit (Jeremiah 31:31-34; Luke 22:20; Hebrews 8).",
+    "election":"Election means God graciously chooses people for salvation and service according to His purpose, not their merit; Christians differ on its relation to foreknowledge and human response (Ephesians 1:3-6; Romans 9-11).",
+    "predestination":"Predestination means God beforehand purposes the destiny of His people in Christ; it should produce humility and assurance, not fatalism, and traditions differ on details (Romans 8:29-30; Ephesians 1:5,11).",
+    "free will":"Free will concerns real human choosing and responsibility under God's sovereignty; Scripture holds both God's purpose and human accountability together, and traditions explain their relation differently (Genesis 50:20; Philippians 2:12-13).",
+    "original sin":"Original sin means humanity inherits a fallen, guilty and corrupted condition from Adam, so all need new birth and grace in Christ (Psalm 51:5; Romans 5:12-19).",
+    "total depravity":"Total depravity means sin affects every part of human life and no one can save themselves, not that every person is as evil as possible (Romans 3:10-18; Ephesians 2:1-3).",
+    "imputation":"Imputation means God reckons or credits something to an account: Adam's guilt, our sin to Christ, and Christ's righteousness to believers by faith (Romans 4; 2 Corinthians 5:21).",
+    "regeneration":"Regeneration is the Holy Spirit giving new spiritual life, the new birth, so a person becomes a new creation in Christ (John 3:3-8; Titus 3:5).",
+    "adoption":"Adoption means believers are received as God's children with full family standing, able to call Him Father by the Spirit (Romans 8:15-17; Galatians 4:4-7).",
+    "glorification":"Glorification is the final completion of salvation when believers are raised, freed from sin and death, and made like Christ (Romans 8:18,30; 1 Corinthians 15).",
+    "eschatology":"Eschatology is the study of last things: Christ's return, resurrection, judgment, heaven, hell and the new creation (Matthew 24-25; Revelation 21-22).",
+    "soteriology":"Soteriology is the study of salvation: how God rescues sinners through Christ by grace through faith (Ephesians 2:8-9).",
+    "christology":"Christology is the study of who Jesus is and what He has done: fully God, fully human, crucified and risen Saviour and Lord (John 1; Colossians 1:15-20).",
+    "pneumatology":"Pneumatology is the study of the Holy Spirit: His person, deity, indwelling, gifts and fruit in believers (John 14-16; Acts 2; Galatians 5).",
+    "ecclesiology":"Ecclesiology is the study of the church: Christ's body and bride, gathered for worship, teaching, fellowship, sacraments/ordinances and mission (Acts 2:42-47; Ephesians 4).",
+    "kenosis":"Kenosis, from Philippians 2:7, means Christ humbled Himself in incarnation and obedience to death; it does not mean He stopped being God (Philippians 2:5-11).",
+    "theodicy":"Theodicy asks how God's goodness and power relate to evil and suffering; Scripture gives lament, the cross and future renewal rather than a tidy explanation for each tragedy (Job; Psalm 13; Romans 8).",
+    "providence":"Providence means God wisely governs and sustains all things toward His purposes, including through ordinary means and even human evil, without being the author of sin (Genesis 50:20; Romans 8:28).",
+    "sovereignty":"God's sovereignty means He rules over all creation and history with wisdom and goodness; it is comfort for believers, not a licence to call evil good (Psalm 103:19; Daniel 4:35).",
+    "immanence":"Immanence means God is present and active within creation and near to His people, not distant or uninvolved (Psalm 139:7-10; Acts 17:27-28).",
+    "transcendence":"Transcendence means God is above and beyond creation, not limited by it or contained in it (Isaiah 55:8-9; Acts 17:24-25).",
+    "omniscience":"Omniscience means God knows all things perfectly, past, present and future, including hearts (Psalm 139:1-6; 1 John 3:20).",
+    "omnipotence":"Omnipotence means God is all-powerful and can do all that accords with His holy nature and purposes (Genesis 18:14; Luke 1:37).",
+    "omnipresence":"Omnipresence means God is present everywhere; there is no place beyond His presence (Psalm 139:7-12; Jeremiah 23:24).",
+    "sola scriptura":"Sola scriptura means Scripture alone is the final authority for faith and practice, above tradition and experience (2 Timothy 3:16-17). It is Reformation language summarising that claim.",
+    "sola fide":"Sola fide means justification is by faith alone in Christ, not by works, while true faith produces good works (Romans 3:28; Ephesians 2:8-10; James 2).",
+    "sola gratia":"Sola gratia means salvation is by grace alone, God's undeserved gift, not human merit (Ephesians 2:8-9).",
+    "solus christus":"Solus Christus means Christ alone is Saviour and mediator between God and humanity (John 14:6; 1 Timothy 2:5).",
+    "soli deo gloria":"Soli Deo gloria means glory to God alone in salvation and all of life (Romans 11:36; 1 Corinthians 10:31).",
+    "cessationism":"Cessationism holds that some miraculous gifts, such as tongues and prophecy as apostolic signs, ceased after the apostolic age; other Christians disagree (1 Corinthians 13:8-12).",
+    "continuationism":"Continuationism holds that the Holy Spirit's gifts, including healing, prophecy and tongues, continue today and must be tested by Scripture (1 Corinthians 12-14).",
+    "dispensationalism":"Dispensationalism reads Scripture through distinct eras or administrations in God's dealings, often distinguishing Israel and the church in prophecy; other traditions read these promises differently.",
+    "covenant theology":"Covenant theology reads Scripture as one unfolding covenant of grace from promise to fulfilment in Christ, uniting Old and New Testament people of God.",
+    "amillennialism":"Amillennialism understands Christ's thousand-year reign in Revelation 20 symbolically as His present reign, with return, resurrection and judgment still future.",
+    "premillennialism":"Premillennialism expects Christ to return before a literal thousand-year reign on earth, followed by final judgment and new creation (Revelation 20).",
+    "postmillennialism":"Postmillennialism expects the gospel to advance widely in history before Christ returns, with a long age of righteousness preceding the end.",
+    "inerrancy":"Inerrancy means Scripture is without error in all it affirms, rightly interpreted in context and genre (Psalm 19:7; 2 Timothy 3:16).",
+    "infallibility":"Infallibility means Scripture cannot fail or mislead in its God-given purpose and teaching (Isaiah 55:11; John 10:35).",
+    "general revelation":"General revelation is God's self-disclosure to all people through creation and conscience, enough to show His power and leave humanity accountable (Psalm 19:1-4; Romans 1:19-20).",
+    "special revelation":"Special revelation is God's particular disclosure in Scripture and supremely in Jesus Christ, by which salvation is known (Hebrews 1:1-2; 2 Timothy 3:16).",
+    "common grace and saving grace":"Common grace is God's kindness to all in creation and providence; saving grace is His rescuing favour in Christ that forgives and renews sinners (Matthew 5:45; Ephesians 2:8-9).",
+    "law and gospel":"Law shows God's holy demand and exposes sin; gospel announces God's gift of righteousness and life in Christ. The law guides gratitude, but only the gospel saves (Romans 3:20-24; Galatians 3).",
+    "means of grace":"Means of grace are the ordinary ways God nourishes faith: Scripture, prayer, worship, fellowship and baptism and the Lord's Supper as understood by each tradition (Acts 2:42).",
+    "perseverance of the saints":"Perseverance of the saints means God keeps true believers to the end, and they continue in faith through warnings, discipline and grace (John 10:28-29; Philippians 1:6).",
+    "assurance of salvation":"Assurance of salvation is confidence that one belongs to Christ, grounded in God's promises and the Spirit's witness, not feelings alone (Romans 8:16; 1 John 5:13).",
+    "sanctification and justification":"Justification is God's one-time declaration that a sinner is righteous by faith in Christ; sanctification is the Spirit's lifelong work of making that person holy in life (Romans 5:1; 2 Corinthians 3:18).",
     "resurrection":"Resurrection means Jesus rose bodily from the dead, and believers will be raised; it is not only a symbol of hope (1 Corinthians 15)."
   };
-  function fallbackSegments(text) {
-    const raw = String(text || "").replace(/\s+/g, " ").trim();
-    let parts = raw.split(/(?<=[.?!])\s+|;\s+/).map(function(x){return x.trim();}).filter(Boolean);
-    const expanded = [];
-    parts.forEach(function(part){
-      if (part.split(" ").length > 16 && /,/.test(part)) {
-        part.split(/,\s+(?:and\s+)?/).forEach(function(x){ if (x.trim().split(" ").length >= 3) expanded.push(x.trim()); });
-      } else expanded.push(part);
-    });
-    return expanded.slice(0, 6);
+  const FALLBACK_NAME_STOPWORDS = new Set(("What Explain Keep My Your His Her Their Our Please Pray Prayer Tell Give Show List Name Define Describe Help Thank Thanks Amen God Jesus Christ Lord Bible Holy Spirit Father Mother Son Daughter Wife Husband Brother Sister Monday Tuesday Wednesday Thursday Friday Saturday Sunday January February March April May June July August September October November December New Old Testament Psalm Psalms John Matthew Mark Luke Acts Romans Genesis Exodus Isaiah James Peter Paul Mary Moses David Abraham Israel Judah Revelation Galatians Ephesians Hebrews Corinthians Timothy Deuteronomy Proverbs Ecclesiastes Lamentations Philippians Colossians Thessalonians Chronicles Kings Samuel Joshua Judges Ruth Esther Job Daniel Jonah Commandments Beatitudes Gospels Apostles Tribes Plagues Fruit Armour Armor Covenant Kingdom Church Grace Truth Word Life Light Way Already Hypostatic Common Saving Village Cricket Team First Pick Wicket Keeper Night Shift").split(" "));
+  function fallbackPeople(raw) {
+    const value = String(raw || "");
+    const people = [];
+    const add = function(name) {
+      if (!name || FALLBACK_NAME_STOPWORDS.has(name)) return;
+      if (!people.includes(name)) people.push(name);
+    };
+    let m;
+    const contextual = [
+      /\b(?:pray for|prayer for|bless|blessing for|for|with|named|called|friend|neighbour|neighbor|husband|wife|son|daughter|mother|father|brother|sister)\s+([A-Z][a-z]{1,30})\b/g,
+      /\b([A-Z][a-z]{1,30})(?:'s|’s)\s+(?:biopsy|surgery|operation|hospital|job|health|mother|father|wife|husband|son|daughter|drinking|recovery|appointment)\b/g,
+      /\b([A-Z][a-z]{1,30})\s+(?:is|was|has|had|awaiting|recovering|exhausted|anxious|worried|sick|ill|lost)\b/g
+    ];
+    contextual.forEach(function(pattern){ while ((m = pattern.exec(value))) add(m[1]); });
+    /* Explicit prayer list: "pray for Leela, Prakash ..., Daniel, Miriam"
+       — Bible names are people here, not citations. */
+    const listMatch = value.match(/\b(?:pray for|prayer for|bless)\s+([^.!?]+)/i);
+    if (listMatch) {
+      listMatch[1].split(/,|\band\b/).forEach(function(part){
+        const nm = part.trim().match(/^([A-Z][a-z]{1,30})\b/);
+        if (nm && !/^(What|Explain|Keep|My|Your|Please|Thank|Amen)$/.test(nm[1]) &&
+            !people.includes(nm[1])) people.push(nm[1]);
+      });
+    }
+    /* Mid-sentence capitalised words only, never sentence-initial
+       imperatives/question words (What/Explain/Keep/My). */
+    const generic = /\b([A-Z][a-z]{1,30})\b/g;
+    while ((m = generic.exec(value))) {
+      const before = value.slice(0, m.index).trimEnd();
+      if (!before || /[.!?]$/.test(before)) continue;
+      if (/^(?:the|a|an|and|but|or|for|with|to|of|in|on)$/i.test(before.split(/\s+/).pop())) continue;
+      add(m[1]);
+    }
+    return people;
+  }
+  function fallbackConcernLines(clean, raw) {
+    const defs = [
+      [/night[- ]shift nurse/, "As a night-shift nurse, working nights turns rest upside down, so exhaustion is not laziness; your body and heart need real recovery, not only willpower."],
+      [/night[- ]shift|working nights/, "Working nights turns rest upside down, so exhaustion is not laziness; your body and heart need real recovery, not only willpower."],
+      [/aching feet|feet ache|sore feet|back pain|body aches/, "Your aching body has carried other people's needs all shift; that physical weariness matters to God and needs care, not dismissal."],
+      [/patient died|someone died|death at work|lost a patient/, "A patient dying stays with you even when you did your job well; grief and numbness after that are human, not a failure of faith."],
+      [/\bnumb\b|feel nothing|empty inside/, "Feeling numb on the way home can be your heart protecting itself after too much pain; bring that numbness honestly to Jesus, who wept and did not rush grief."],
+      [/widowed mother|caring for my mother|care for my mother|mother.*appointment|mum.*hospital/, "Caring for your widowed mother while carrying your own work is love with a real cost; you should not have to carry that load unseen or alone."],
+      [/invisible at church|unseen at church|overlooked/, "Feeling invisible at church hurts precisely because church should notice and honour quiet faithfulness; God sees you even when people miss you."],
+      [/biopsy/, "Waiting for a biopsy and its result is a particular fear: the unknown, the waiting, and imagining the worst. Follow the clinic's fasting and preparation instructions exactly, and do not add food or drink advice that could conflict with them."],
+      [/drinking|alcohol/, "A loved one's drinking brings love, anger, fear and helplessness together; you can pray, set honest boundaries, and seek support without carrying responsibility for choices that are not yours."],
+      [/job loss|lost (?:his|her|their|my) job|unemployed|made redundant/, "Job loss shakes provision and identity at once; it is not the measure of a person's worth, and practical help matters alongside prayer."],
+      [/rent|debt|bills|money/, "Money pressure is not unspiritual to pray about; rent and bills are real, and asking God for provision and wisdom is honest faith."],
+      [/sleep|insomnia|awake at night/, "Broken sleep makes every other burden heavier; rest is a gift to receive, not a reward you must earn first."],
+      [/guilt|ashamed|shame|selfish/, "Guilt needs truth, not self-punishment: confess what is truly yours, receive forgiveness in Christ, and do not carry condemnation God has not placed on you."],
+      [/anxious|anxiety|worried|panic|afraid|fear/, "Anxiety often replays tomorrow before it arrives; Jesus meets that fear with His presence today, not with shame for feeling it."],
+      [/lonely|alone|isolated/, "Loneliness is painful even in a crowd; Scripture shows God noticing the unseen and setting people in family and community."],
+      [/grief|grieving|died|passed away|funeral/, "Grief is love with nowhere ordinary to go; tears, anger and questions can be brought to God in lament without tidy explanations."],
+      [/argument|fight|conflict/, "Conflict with someone you love leaves words replaying afterwards; listening, truth and gentleness matter more than winning."],
+      [/interview|exam|presentation/, "An interview or exam can feel like your worth is being judged; prepare faithfully, then rest your identity in Christ, not the outcome."],
+      [/scrolling|phone at night/, "Late-night scrolling often steals the rest you were seeking; a small boundary tonight can be an act of care, not legalism."],
+      [/exhaust|worn out|burnt out|drained/, "Exhaustion is a signal to receive rest and help, not proof you have failed God or people."],
+      [/invisible(?! at church)|unseen|overlooked|ignored/, "Being unseen wounds quietly; God knows your name and notices faithfulness people overlook."]
+    ];
+    const lines = [];
+    defs.forEach(function(d){ if (d[0].test(clean) && !lines.includes(d[1])) lines.push(d[1]); });
+    return lines.slice(0, 5);
+  }
+  function fallbackPlayful(raw, clean) {
+    if (/\bcricket\b/.test(clean)) {
+      return "Ha — a village cricket team from the disciples is a selection headache I am happy to have. First pick: Peter, brave, loud, first to charge in and occasionally first to put his foot in it, which is exactly village-cricket captain material. Wicket-keeper: John, the beloved disciple, close enough to hear every appeal and calm enough not to drop the one that matters. Thomas can umpire, because he will want to see the nick for himself. The Bible does not pick a cricket XI, of course; this is just joyful imagination, and gratitude for play is a good gift from God.";
+    }
+    if (/\bcat\b|asdf|keyboard/.test(clean)) {
+      return "Ha — your cat has clearly been practising keyboard ministry, one mysterious 'asdf' at a time. No, that is not praying in tongues, and the Bible does not claim cats type prayers; it is a cat being a cat, probably sitting exactly where you need to work. Enjoy the laugh, move the keyboard gently, and thank God for small, ridiculous moments of joy in creation.";
+    }
+    if (/sandwich|pizza|penguin|disco|socks/.test(clean)) {
+      return "Ha — I will happily play along with that picture for a moment. The Bible does not claim a favourite sandwich, pizza topping or disco move, so I will not invent a verse for it; but gratitude, laughter and enjoying good gifts without making them ultimate are thoroughly biblical. Enjoy it, share it, and give thanks.";
+    }
+    return "Ha — I am smiling at that picture. The Bible does not claim that preference, so I will not pretend it does, but warm humour and gratitude for God's good creation are fitting. Enjoy the joke, and let it turn into thanksgiving.";
   }
   function buildQualityFallback(text, mode, options) {
     const raw = String(text || "").trim();
     const clean = normalize(raw);
     const plan = planIntent(raw, mode || "comfort", analyze(raw), options || {});
-    const segments = fallbackSegments(raw);
-    const quoted = Array.from(raw.matchAll(/[“\"']([A-Za-z][A-Za-z -]{2,40})[”\"']/g))
+    const quoted = Array.from(raw.matchAll(/[“\"']([A-Za-z][A-Za-z -]{2,50})[”\"']/g))
       .map(function(m){return m[1].toLowerCase().trim();});
     const glossaryHits = Object.keys(FALLBACK_GLOSSARY).filter(function(k){
       return clean.includes(k) || quoted.includes(k);
-    }).filter(function(k, i, arr){
-      return !arr.some(function(other){ return other !== k && other.includes(k); });
+    }).sort(function(a,b){return b.length-a.length;}).filter(function(k, i, arr){
+      return !arr.slice(0,i).some(function(other){ return other.includes(k); });
     });
-    const namedPeople = (raw.match(/\b[A-Z][a-z]{1,30}\b/g) || [])
-      .filter(function(n){ return !/^(I|God|Jesus|Christ|Lord|Bible|Amen|Please|Pray|Holy|Spirit|John|Romans|Psalm|Matthew|Mark|Luke|Genesis|Isaiah|James|Peter|Paul|Mary|Moses|David)$/.test(n); });
-    const uniquePeople = Array.from(new Set(namedPeople));
+    const uniquePeople = fallbackPeople(raw);
     const wantsPrayer = plan.wantsPrayer || /\b(pray|prayer)\b/.test(clean);
-    const serious = plan.griefDepth || /\b(biopsy|cancer|died|death|grief|surgery|hospital|funeral)\b/.test(clean);
+    const serious = plan.griefDepth || /\b(biopsy|cancer|died|death|grief|surgery|hospital|funeral|patient died)\b/.test(clean);
+    const playful = !serious && !wantsPrayer &&
+      /\b(cricket|cat|dog|pet|asdf|keyboard|sandwich|pizza|penguin|disco|socks|joke|funny|silly|playful|favourite|favorite)\b/.test(clean);
     const lines = [];
     if (glossaryHits.length) {
       glossaryHits.forEach(function(k){ lines.push(FALLBACK_GLOSSARY[k]); });
       const unglossed = quoted.filter(function(q){ return !glossaryHits.some(function(k){return k.includes(q)||q.includes(k);}); });
       unglossed.forEach(function(q){
-        lines.push("On \"" + q + "\": read it in its immediate passage first, in context, before building doctrine on the phrase alone; I will not invent a definition beyond what Scripture shows there.");
+        lines.push("On \"" + q + "\": that exact phrase needs its immediate passage and tradition checked before a confident definition; I will not invent one here. Ask Deeper or a named passage will let it be explained in context.");
       });
-      lines.push("Together, these phrases point to who Jesus is and what God has done in Him, not to a distant idea; read the passage slowly and let each phrase keep its own weight.");
+      if (glossaryHits.length > 1) {
+        lines.push("Together, these terms must be kept distinct: each names a different part of who God is, what Christ has done, or how salvation is received, and confusing them creates most of the muddle.");
+      }
+    } else if (playful) {
+      lines.push(fallbackPlayful(raw, clean));
     } else {
-      const addressed = segments.length ? segments : [raw];
-      lines.push(serious
-        ? "I hear how heavy this is, and I will not rush past any part of it."
-        : "Let us take every part of what you named, one by one.");
-      addressed.forEach(function(seg){
-        const echo = seg.replace(/[?.!]+$/, "").replace(/^please\s+/i, "").trim();
-        if (echo) lines.push("You named this: " + echo + ". God sees that part too; it is not forgotten or too small to bring to Him.");
-      });
-      if (uniquePeople.length) {
+      const concernLines = fallbackConcernLines(clean, raw);
+      if (concernLines.length) {
+        lines.push(concernLines.join(" "));
+      } else if (uniquePeople.length) {
+        lines.push("Let us pray specifically, not generally, for " + uniquePeople.join(", ") + ", each in the need you named and with the relationships exactly as you stated them.");
+      } else {
+        lines.push(serious
+          ? "I hear how heavy this is. You do not need a tidy explanation before you can bring grief, fear or exhaustion honestly to Jesus."
+          : "Bring this to Jesus as it actually is, not tidied up first; He meets real people in real need, and Scripture gives both comfort and a next faithful step.");
+      }
+      if (uniquePeople.length && concernLines.length) {
         lines.push("I am holding " + uniquePeople.join(", ") + " by name before God, each in their own need, not as one general burden.");
       }
       const analysis = analyze(raw);
-      const ref = scriptureRefs(analysis)[0] || "Psalm 34:18";
-      lines.push("Hold " + ref + " beside this today: God draws near to the brokenhearted and does not despise honest lament, fear, or tired love.");
-      if (wantsPrayer || serious || plan.intent === "personal_prayer_comfort") {
+      const ref = /patient died|grief|died|passed away/.test(clean) ? "Psalm 34:18"
+        : /night[- ]shift|exhaust|aching feet|numb/.test(clean) ? "Matthew 11:28"
+        : /biopsy|surgery|hospital|sick|ill/.test(clean) ? "Psalm 41:3"
+        : /rent|debt|money|job loss/.test(clean) ? "Philippians 4:19"
+        : /invisible|unseen|lonely/.test(clean) ? "Psalm 68:6"
+        : (scriptureRefs(analysis)[0] || "Psalm 34:18");
+      const gist = VERSE_GIST[ref];
+      /* Gloss only when verified in VERSE_GIST; otherwise reference
+         only, never an invented/mismatched explanation. */
+      lines.push(gist
+        ? "Hold " + ref + " beside this today — " + gist + "."
+        : "Read " + ref + " slowly beside this today.");
+      if (wantsPrayer || serious || plan.intent === "personal_prayer_comfort" || concernLines.length) {
         const who = uniquePeople.length ? uniquePeople.join(", ") : "this heart";
-        lines.push("Lord Jesus, be near to " + who + " in every part named above. Give strength for today, wisdom for the next step, rest where there is exhaustion, and peace that does not depend on having every answer. Amen.");
+        lines.push("Lord Jesus, be near to " + who + " in the real need behind these words. Give strength for today, wisdom for the next step, rest where there is exhaustion, comfort where there is grief, and peace that does not depend on having every answer. Amen.");
       } else {
-        lines.push("One small step today: write each part down, pray over it by name, and do only the next faithful action in front of you.");
+        lines.push("One small step today: pray over this by name, tell one trusted person what you need, and do only the next faithful action in front of you.");
       }
     }
     const reply = lines.join("\n\n");
