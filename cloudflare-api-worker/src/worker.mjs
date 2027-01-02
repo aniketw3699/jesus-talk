@@ -79,7 +79,11 @@ function planResponse(message, mode) {
     /\b(?:st\.?|saint)\s+[a-z][a-z'-]*(?:\s+[a-z][a-z'-]*)?\s+(?:prayer|novena|litany)\b/.test(clean) ||
     /\b(?:archangel\s+)?(?:michael|micheal)(?:'s)?\s+prayer\b/.test(clean) ||
     /\b(?:hail mary|memorare|glory be|guardian angel prayer|serenity prayer|jesus prayer|act of contrition|apostles'?\s+creed|nicene creed|rosary|novena|litany|our father|lords?'?\s+prayer)\b/.test(clean);
-  const wantsPrayer = /\b(?:pray|prayer|blessing|bless me|intercede)\b/.test(clean);
+  /* "Why did Jesus pray?" is a knowledge question, not a prayer
+     request: only an actual request (or prayer mode) counts. */
+  const wantsPrayer = mode === "prayer" ||
+    /\b(?:pray for|pray with|pray over|please pray|prayer for|give me a prayer|write (?:me )?a prayer|blessing for|bless me|intercede for)\b/.test(clean) ||
+    /^pray\b/.test(clean);
   const wantsVerse = /\b(?:verse|passage|scripture|bible quote|quote from the bible)\b/.test(clean);
   const wantsIncident = /\b(?:incident|story|example)\b.*\b(?:bible|scripture)\b|\b(?:bible|scripture)\b.*\b(?:incident|story|example)\b/.test(clean);
   const isFollowUp = /^(?:and|but|so|then|what about|how about|why|continue|go on)\b/.test(clean) ||
@@ -129,15 +133,59 @@ function planResponse(message, mode) {
   ];
   const concerns = concernDefs.filter(function(d){return d[1].test(clean);})
     .map(function(d){return {label:d[0], replyPattern:d[2].source};});
-  const needsConcreteStep = concerns.length >= 2 ||
+  const needsConcreteStep = intent !== "prayer_request" && (concerns.length >= 2 ||
     (intent === "guidance" || intent === "personal_support") &&
-    /\b(what should i do|help me|this week|today|tomorrow|next step|how do i|how can i)\b/.test(clean);
+    /\b(what should i do|help me|this week|today|tomorrow|next step|how do i|how can i)\b/.test(clean));
   const listWords = requestedCount ? Math.min(560, 80 + requestedCount * 20) : 260;
+  /* Every named part of a compound question is a required part:
+     named doctrine terms (-ism/-ology words and a small lexicon),
+     quoted terms, and every verse reference the user named. */
+  const termLexicon = ["trinity","incarnation","atonement","resurrection","sanctification","justification","predestination","free will","original sin","hypostatic union","kenosis","theodicy","purgatory","rapture","inerrancy","infallibility","sola scriptura","sola fide","transubstantiation","consubstantiation","cessationism","continuationism","calvinism","arminianism","dispensationalism","eschatology","soteriology","christology","pneumatology","ecclesiology","modalism","tritheism","monotheism","polytheism","dualism","gnosticism","arianism","nestorianism","pelagianism","universalism","annihilationism","sabbath","baptism","communion","eucharist"];
+  const namedTerms = Array.from(new Set(
+    termLexicon.filter(function(t){return new RegExp("\\b"+t.replace(/ /g,"\\s+")+"\\b").test(clean);})
+      .concat((clean.match(/\b[a-z][a-z-]{3,}(?:ism|ology)\b/g) || []))
+      .concat(Array.from(text.matchAll(/[“"']([A-Za-z][A-Za-z -]{2,40})[”"']/g)).map(function(m){return m[1].toLowerCase().trim();})
+        .filter(function(t){return t.split(" ").length <= 3 && !/^(i|you|he|she|we|they|it|the|a|an)\b/.test(t);}))
+  ));
+  const namedRefs = [];
+  try {
+    extractBibleReferences(text).forEach(function(r){
+      const label = r.book + " " + r.chapter + ":" + r.startVerse;
+      if (!namedRefs.includes(label)) namedRefs.push(label);
+    });
+  } catch (_) {}
+  const questionCount = (text.match(/\?/g) || []).length;
+  const subQuestions = Math.max(questionCount, namedTerms.length + namedRefs.length > 1 ? 2 : 0);
+  const complex = subQuestions >= 3 || namedTerms.length + namedRefs.length >= 3 || concerns.length >= 3;
+  /* Relations the user stated: reply must keep the same relation. */
+  const relationDefs = [["father",/\b(?:my|our) (?:father|dad)\b|\bfather\b.*\b(?:recover|surgery|hospital|sick|ill)\b/],["mother",/\b(?:my|our) (?:mother|mom|mum)\b|\bmother\b.*\b(?:recover|surgery|hospital|sick|ill)\b/],["son",/\b(?:my|our) son\b/],["daughter",/\b(?:my|our) daughter\b/],["wife",/\b(?:my|our) wife\b/],["husband",/\b(?:my|our) husband\b/],["brother",/\b(?:my|our) brother\b/],["sister",/\b(?:my|our) sister\b/],["grandfather",/\b(?:my|our) (?:grandfather|grandpa)\b/],["grandmother",/\b(?:my|our) (?:grandmother|grandma)\b/],["child",/\b(?:my|our) child\b/],["baby",/\b(?:my|our) baby\b/],["friend",/\b(?:my|our) friend\b/],["neighbour",/\b(?:my|our) neighbou?r\b/]];
+  const relations = relationDefs.filter(function(d){return d[1].test(clean);}).map(function(d){return d[0];});
+  const temporalStage = /\b(recovering|recovered|recovery|after (?:the |his |her |my )?(?:surgery|operation)|post[- ]?(?:surgery|operative)|healing at home|back home)\b/.test(clean)
+    ? "recovery"
+    : /\b(before (?:the |his |her |my )?(?:surgery|operation)|upcoming surgery|scheduled for surgery|going (?:in )?for surgery|surgery (?:tomorrow|next|on))\b/.test(clean)
+    ? "before_surgery" : "";
+  const maxWords = wantsList ? Math.max(deep ? 200 : 130, listWords)
+    : complex ? (deep ? 240 : 210)
+    : (deep ? 190 : (concerns.length >= 2 ? 170 : (clean.split(" ").length <= 6 ? 70 : 120)));
+  /* Token budget scales with required parts. Reasoning models spend
+     tokens thinking before writing; a flat 700 cap truncated
+     multi-concern/theology answers mid-list. */
+  const tokenBudget = wantsList
+    ? Math.min(2400, 700 + (requestedCount || 10) * 70)
+    : Math.min(2400, 1100 + concerns.length * 180 + subQuestions * 220 +
+        (namedTerms.length + namedRefs.length) * 160 + (deep ? 300 : 0));
   return {
     intent:intent,
     deep:deep,
-    minWords:wantsCompleteSet ? 90 : (deep ? 110 : (clean.split(" ").length <= 6 ? 35 : 60)),
-    maxWords:wantsList ? Math.max(deep ? 180 : 110, listWords) : (deep ? 180 : (concerns.length >= 3 ? 150 : (clean.split(" ").length <= 6 ? 70 : 110))),
+    minWords:wantsCompleteSet ? 90 : (complex ? 110 : (deep ? 110 : (clean.split(" ").length <= 6 ? 35 : 60))),
+    maxWords:maxWords,
+    namedTerms:namedTerms,
+    namedRefs:namedRefs,
+    subQuestions:subQuestions,
+    complex:complex,
+    relations:relations,
+    temporalStage:temporalStage,
+    tokenBudget:tokenBudget,
     namedTraditionalPrayer:namedTraditionalPrayer,
     wantsPrayer:wantsPrayer,
     wantsVerse:wantsVerse,
@@ -157,7 +205,9 @@ function planResponse(message, mode) {
 function responsePlanInstruction(plan) {
   const lines = [
     "THIS TURN: intent=" + plan.intent + "; target " + plan.minWords + "-" + plan.maxWords +
-      " words" + (plan.wantsList ? "; a numbered list was requested." : ", 1-2 paragraphs; no headings or lists.")
+      " words" + (plan.wantsList ? "; a numbered list was requested."
+        : plan.complex ? ", up to 3 paragraphs; no headings. A short numbered step list is allowed only if every item is complete."
+        : ", 1-2 paragraphs; no headings or lists.")
   ];
   if (plan.isFollowUp) {
     lines.push("FOLLOW-UP/CORRECTION: Use the conversation history above; resolve pronouns and 'that/it' from it, do not restart or repeat the previous answer. If the user says something was missed or wrong, check honestly, acknowledge briefly, and supply the missing/corrected part in full.");
@@ -178,6 +228,23 @@ function responsePlanInstruction(plan) {
       (plan.needsConcreteStep ? " Give 1-3 concrete steps for today/this week." : ""));
   } else if (plan.needsConcreteStep && !plan.wantsList) {
     lines.push("Give one concrete next step for today/this week, not only comfort or a counter-question.");
+  }
+  if ((plan.namedTerms && plan.namedTerms.length) || (plan.namedRefs && plan.namedRefs.length)) {
+    lines.push("NAMED PARTS — address EVERY one explicitly by name/reference, none skipped: " +
+      (plan.namedTerms || []).concat(plan.namedRefs || []).join(", ") +
+      ". Define each named term in plain words and explain each named verse in its context; do not only cite other verses instead.");
+  }
+  if (plan.relations && plan.relations.length) {
+    lines.push("RELATION: the person is the user's " + plan.relations.join("/") +
+      " — keep exactly that relation; never rename them as another relation.");
+  }
+  if (plan.temporalStage === "recovery") {
+    lines.push("TIMING: surgery is already over and the person is recovering — pray for recovery/healing now, never for the operating room or the operation itself.");
+  } else if (plan.temporalStage === "before_surgery") {
+    lines.push("TIMING: surgery is still ahead — do not speak as if recovery has already happened.");
+  }
+  if (plan.intent === "prayer_request") {
+    lines.push("End the prayer with Amen as the final word.");
   }
   if (plan.namedTraditionalPrayer) {
     lines.push("Teach the named prayer directly. In one brief clause distinguish Christian tradition from Bible text (the Lord's Prayer is the biblical exception, Matthew 6:9-13, and wording varies by translation/tradition). Give only the well-known exact text if confident, with nothing invented or expanded; otherwise say wording varies. Add no unrelated verse, incident or second prayer.");
@@ -818,13 +885,13 @@ function modelCandidates(env, quality) {
 
 function completionSettings(quality, context) {
   const base = quality === "deep"
-    ? { temperature:0.35, max_tokens:900, reasoning_effort:"medium" }
-    : { temperature:0.45, max_tokens:700, reasoning_effort:"low" };
+    ? { temperature:0.35, max_tokens:1600, reasoning_effort:"medium" }
+    : { temperature:0.45, max_tokens:1200, reasoning_effort:"low" };
   /* Complete lists need room to finish; a token cap that cuts item 8
      of 10 is a completeness bug, not a saving. */
   const wanted = Number(context && context.maxTokens);
   if (Number.isFinite(wanted) && wanted > base.max_tokens) {
-    base.max_tokens = Math.min(2200, Math.floor(wanted));
+    base.max_tokens = Math.min(2600, Math.floor(wanted));
   }
   return base;
 }
@@ -1640,28 +1707,28 @@ function normalizeParagraphs(text, plan) {
 function trimToWordLimit(text, maxWords, plan) {
   const value = String(text || "").trim();
   if (wordCountText(value) <= maxWords) return value;
-  /* Never cut an exact named prayer in half; validation sends that
-     case to one correction pass instead. */
-  if (plan && (plan.namedTraditionalPrayer || plan.wantsCompleteSet)) return value;
-  const paragraphs = value.split(/\n\s*\n/);
-  const keptParagraphs = [];
+  /* Never cut an exact named prayer / complete set / numbered steps /
+     multi-part answer in half, and never drop MIDDLE sentences:
+     dropping middle sentences is what produced dangling fragments
+     like "(e.g. 2. 3." Over-long answers go to the correction pass
+     to be rewritten shorter and complete instead. */
+  if (plan && (plan.namedTraditionalPrayer || plan.wantsCompleteSet || plan.complex ||
+      (plan.concerns && plan.concerns.length >= 2))) return value;
+  if (/(?:^|\s)\d{1,2}[.)]\s/.test(value)) return value;
+  const protectedText = value
+    .replace(/\b(e\.g|i\.e|etc|vs|Mr|Mrs|Ms|Dr|St)\./gi, "$1\u0001");
+  const sentences = (protectedText.match(/[^.!?]+[.!?]+["'’”)]?/g) || [])
+    .map(function (item) { return item.replace(/\u0001/g, ".").trim(); });
+  const kept = [];
   let keptWords = 0;
-  for (const paragraph of paragraphs) {
-    const sentences = paragraph.match(/[^.!?]+[.!?]+["'’”)]?|[^.!?]+$/g) || [paragraph];
-    const keptSentences = [];
-    for (const sentence of sentences) {
-      const words = wordCountText(sentence);
-      if (keptWords + words > maxWords) continue;
-      keptSentences.push(sentence.trim());
-      keptWords += words;
-    }
-    if (keptSentences.length) keptParagraphs.push(keptSentences.join(" "));
-    if (keptWords >= maxWords) break;
+  for (const sentence of sentences) {
+    const words = wordCountText(sentence);
+    if (keptWords + words > maxWords) break; /* prefix only, stop */
+    kept.push(sentence);
+    keptWords += words;
   }
-  let trimmed = keptParagraphs.join("\n\n").trim();
-  if (!trimmed || wordCountText(trimmed) < Math.min(35, maxWords)) {
-    trimmed = value.split(/\s+/).slice(0, maxWords).join(" ").replace(/[,;:]+$/, "") + ".";
-  }
+  const trimmed = kept.join(" ").trim();
+  if (!trimmed || wordCountText(trimmed) < Math.min(35, maxWords)) return value;
   return normalizeParagraphs(trimmed, plan);
 }
 
@@ -1745,6 +1812,40 @@ function incompleteReasons(text, plan, finishReason) {
   } else if (!/[.!?]["'’”)]?\s*$/.test(value) && !/\)\s*$/.test(value)) {
     reasons.push("Final sentence has no ending punctuation and may be cut off; finish it in full.");
   }
+  /* Broken-fragment patterns, checked for EVERY answer, not only
+     requested lists: inline numbered steps broke exactly this way. */
+  const openParens = (value.match(/\(/g) || []).length;
+  const closeParens = (value.match(/\)/g) || []).length;
+  if (openParens !== closeParens) {
+    reasons.push("Answer has unbalanced parentheses (an unfinished aside like '(e.g.'); rewrite that part completely or remove it.");
+  }
+  if (/\(\s*(?:e\.g|i\.e)\.?\s*(?:\d{1,2}[.)]\s*)+/i.test(value) ||
+      /\(\s*(?:e\.g|i\.e)\.?\s*$/i.test(value)) {
+    reasons.push("Answer contains an unfinished '(e.g.' example with dangling numbered items; complete every item or remove the example.");
+  }
+  if (/(?:^|[.!?]\s+)(?:[1-3]\s+)?[A-Z][a-z]+\s+\d+:\d+\)\.?\s*$/.test(value) ||
+      /(?:^|\n)\s*(?:[1-3]\s+)?[A-Z][a-z]+\s+\d+:\d+\)\.?\s*$/.test(value)) {
+    reasons.push("Answer ends with a stray citation fragment; finish the sentence that citation belongs to or remove it.");
+  }
+  const allItems = parseNumberedItems(value);
+  if (allItems.length >= 2 || (allItems.length === 1 && allItems[0].number !== 1)) {
+    const seqOk = allItems.every(function (item, index) { return item.number === index + 1; });
+    if (!seqOk) {
+      reasons.push("Numbered items are dangling/broken (" + allItems.map(function (i) { return i.number; }).join(",") + "); renumber from 1 in order or write plain sentences.");
+    }
+    const minItemWords = plan && plan.wantsCompleteSet ? 1 : 3;
+    const fragmentary = allItems.filter(function (item) {
+      return wordCountText(item.body.replace(/^(?:may you|amen)\b[\s\S]*$/i, "")) < minItemWords;
+    });
+    if (fragmentary.length) {
+      reasons.push("Numbered item(s) " + fragmentary.map(function (i) { return i.number; }).join(",") + " are empty or fragmentary; complete every numbered item in full.");
+    }
+  }
+  const finalSentence = (splitSentences(value).pop() || "").trim();
+  if (finalSentence && wordCountText(finalSentence) < 4 &&
+      !/^amen\.?$/i.test(finalSentence) && !(plan && plan.wantsList)) {
+    reasons.push("Final sentence is a fragment ('" + finalSentence.slice(0, 40) + "'); finish the answer with a complete sentence.");
+  }
   if (hasRepeatedSentence(value)) {
     reasons.push("Repeated sentence detected. Rewrite with no repetition; do not repeat the same verse line under another reference.");
   }
@@ -1810,6 +1911,10 @@ function repairReplyQuality(text, plan, grounding) {
   repaired = trimToWordLimit(repaired, effectivePlan.maxWords, effectivePlan);
   repaired = dedupeRepeatedSentences(repaired);
   repaired = repairIncompleteEnding(repaired, effectivePlan);
+  if (effectivePlan.intent === "prayer_request" && repaired &&
+      !/\bamen\.?\s*$/i.test(repaired) && /[.!?]["'’”)]?\s*$/.test(repaired)) {
+    repaired = repaired.replace(/\s*$/, "") + " Amen.";
+  }
   return repaired.replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n").trim();
 }
 
@@ -1822,8 +1927,8 @@ function validateReplyQuality(message, reply, plan, grounding, finishReason) {
   if (words < minimum) problems.push("Answer is too short (" + words + " words); give a complete " + effectivePlan.minWords + "-" + effectivePlan.maxWords + " word answer to the actual request.");
   if (words > effectivePlan.maxWords + 10) problems.push("Answer is too long (" + words + " words); keep it within " + effectivePlan.minWords + "-" + effectivePlan.maxWords + " words without cutting an exact requested prayer.");
   const paragraphs = text.split(/\n\s*\n/).filter(Boolean).length;
-  if (!effectivePlan.wantsList && paragraphs > 2) problems.push("Use 1-2 paragraphs, with no headings or lists.");
-  if (!effectivePlan.wantsList && /(?:^|\n)\s*(?:#{1,6}\s|[-*•]\s|\d+[.)]\s)/.test(text)) {
+  if (!effectivePlan.wantsList && paragraphs > (effectivePlan.complex ? 3 : 2)) problems.push("Use 1-2 paragraphs (3 for multi-part), with no headings.");
+  if (!effectivePlan.wantsList && !effectivePlan.complex && /(?:^|\n)\s*(?:#{1,6}\s|[-*•]\s|\d+[.)]\s)/.test(text)) {
     problems.push("Remove headings and list formatting; answer in plain paragraphs.");
   }
   if (effectivePlan.namedTraditionalPrayer) {
@@ -1868,6 +1973,47 @@ function validateReplyQuality(message, reply, plan, grounding, finishReason) {
       }
     });
   }
+  /* Every named term / verse in the question must be addressed. */
+  (effectivePlan.namedTerms || []).forEach(function (term) {
+    if (!new RegExp("\\b" + term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "\\s+") + "\\b", "i").test(text)) {
+      problems.push("Named part not addressed: the question names '" + term + "' but the reply never mentions/defines it. Address every named term explicitly.");
+    }
+  });
+  (effectivePlan.namedRefs || []).forEach(function (ref) {
+    const parts = ref.match(/^(.+) (\d+):(\d+)$/);
+    if (!parts) return;
+    const bookAlt = parts[1].replace("psalms", "psalms?").replace("corinthians", "(?:corinthians|cor)").replace("thessalonians", "(?:thessalonians|thess)").replace("timothy", "(?:timothy|tim)").replace("chronicles", "(?:chronicles|chron)").replace(/ /g, "\\s+");
+    if (!new RegExp("\\b" + bookAlt + "\\s+" + parts[2] + ":" + parts[3] + "\\b", "i").test(text)) {
+      problems.push("Named verse not addressed: the question names " + ref + " but the reply never explains that verse. Address it directly in context.");
+    }
+  });
+  /* Relation mismatch: user said father, reply says "your son". */
+  const relationNouns = ["father","mother","son","daughter","wife","husband","brother","sister","grandfather","grandmother","child","baby"];
+  const stated = effectivePlan.relations || [];
+  if (stated.length) {
+    relationNouns.forEach(function (noun) {
+      if (stated.includes(noun)) return;
+      if (noun === "child" && stated.includes("son")) return;
+      if (new RegExp("\\byour " + noun + "\\b").test(text)) {
+        problems.push("Relation mismatch: the user said " + stated.join("/") + " but the reply says 'your " + noun + "'. Keep the exact relation the user stated.");
+      }
+    });
+    if (effectivePlan.intent === "prayer_request" &&
+        !stated.some(function (r) { return new RegExp("\\b" + r + "\\b", "i").test(text); })) {
+      problems.push("Prayer does not name the user's " + stated.join("/") + "; pray for that exact person by relation.");
+    }
+  }
+  if (effectivePlan.temporalStage === "recovery" &&
+      /\b(operating room|operating theatre|during (?:the |his |her )?surgery|in surgery|surgeon'?s hands|guide the surgeon|operation (?:today|itself)|going into surgery)\b/i.test(text)) {
+    problems.push("Timing mismatch: the person is already recovering after surgery, but the reply prays as if surgery is happening now. Pray for recovery and healing.");
+  }
+  if (effectivePlan.temporalStage === "before_surgery" &&
+      /\b(recovering well|recovery so far|healing at home|back home and healing)\b/i.test(text)) {
+    problems.push("Timing mismatch: surgery is still ahead, but the reply speaks as if recovery already happened.");
+  }
+  if (effectivePlan.intent === "prayer_request" && !/\bamen\.?\s*$/i.test(text)) {
+    problems.push("Prayer must end with Amen as the final word.");
+  }
   if (effectivePlan.needsConcreteStep && !effectivePlan.wantsList &&
       !/\b(today|tomorrow|this week|first step|next step|write|list|call|talk to|ask|set aside|sit down|make a|take one|start by|begin by)\b/i.test(text)) {
     problems.push("Personal guidance needs a concrete next step for today/this week (specific action), not only comfort or a counter-question.");
@@ -1889,7 +2035,7 @@ function buildCorrectionMessages(originalMessages, originalReply, violations, gr
     role:"user",
     content:[
       "Revise your immediately previous answer so it directly answers my request, in the context of our conversation above, and fixes every problem below.",
-      "Finish the final sentence and any numbered list completely; never repeat a sentence. If a set count is unverified, scope it honestly and do not claim it is complete.",
+      "Finish the final sentence and any numbered list completely; never repeat a sentence. No dangling numbered items, no unfinished (e.g. examples, no stray citation fragments. Address EVERY named term and named verse, keep the exact relation and timing the user stated, and end a requested prayer with Amen. If a set count is unverified, scope it honestly. Prefer a shorter complete answer over a longer broken one.",
       "Any Scripture words inside quotation marks must match the supplied WEB wording exactly and match the passage they are cited to; otherwise paraphrase without quotation marks.",
       "For Psalm authorship, use the supplied source heading as an attribution; do not invent authorial intent.",
       "Do not add cross-references or Hebrew/Greek/Aramaic claims unless I explicitly requested them.",
@@ -2265,7 +2411,7 @@ async function handleChat(request, env) {
     const providerContext = {
       priority:isPlus ? "plus" : "free",
       nonPrivate:Boolean(cacheKey),
-      maxTokens:plan.wantsList ? Math.min(2200, 500 + (plan.requestedCount || 10) * 70) : 0
+      maxTokens:plan.tokenBudget || 0
     };
     try {
       const completion = await completeWithProviderPool(
@@ -2327,7 +2473,7 @@ async function handleChat(request, env) {
             buildCorrectionMessages(built.messages, rawReply, validationProblems, scriptureGrounding),
             env,
             isDeep ? "deep" : "standard",
-            providerContext
+            Object.assign({}, providerContext, { maxTokens:Math.min(2600, (providerContext.maxTokens || 1200) + 500) })
           );
           const originalFinishReason = finishReason;
           providerUsed = correctedCompletion.provider;
@@ -2335,7 +2481,7 @@ async function handleChat(request, env) {
           recordProviderResult(true, env);
           const corrected = repairAll(correctedCompletion.content);
           const correctedAssessment = await assess(corrected, finishReason);
-          if (correctedAssessment.problems.length <= validationProblems.length) {
+          if (correctedAssessment.problems.length < validationProblems.length) {
             rawReply = corrected;
             assessment = correctedAssessment;
             validationProblems = correctedAssessment.problems;
@@ -2357,8 +2503,10 @@ async function handleChat(request, env) {
     /* Final hard guard: a truncated, incomplete-list, repeated or
        near-empty answer is never served, cached or charged for;
        the local engine answers instead. */
+    const seriousPattern = /incomplete|empty|fragment|dangling|unbalanced|stray|repeated|exactly \d+|sequence is broken|not addressed|relation mismatch|timing mismatch|does not name|must end with amen|does not address|concrete next step|does not exist|impossible chapter|not verified|unverified, so|too short/i;
     const hardFailures = incompleteReasons(cleaned.reply, plan, finishReason)
-      .filter(function (reason) { return !/no ending punctuation/.test(reason); });
+      .filter(function (reason) { return !/no ending punctuation/.test(reason); })
+      .concat(validationProblems.filter(function (reason) { return seriousPattern.test(reason); }));
     if (wordCountText(cleaned.reply) < 20) hardFailures.push("Answer is too short to be complete.");
     if (hardFailures.length) {
       console.warn("Cloud reply failed final completeness guard:", hardFailures.join(" | "));
