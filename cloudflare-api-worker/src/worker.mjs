@@ -1,9 +1,34 @@
 
 const FIREBASE_JWKS_URL = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
-const GOOGLE_OAUTH_TOKEN_URL = "https://oauth2.googleapis.com/token";
 const GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions";
 const WEB_BIBLE_SOURCE_BASE = "https://raw.githubusercontent.com/TehShrike/world-english-bible/master/json/";
 const FREE_DAILY_CREDITS = 5;
+
+function envInt(env, name, fallback, min, max) {
+  const parsed = Number.parseInt(env && env[name], 10);
+  const value = Number.isFinite(parsed) ? parsed : fallback;
+  return Math.min(max == null ? Number.MAX_SAFE_INTEGER : max, Math.max(min == null ? 0 : min, value));
+}
+function timeoutSignal(ms) {
+  return typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(ms) : undefined;
+}
+async function fetchWithTimeout(url, init, timeoutMs, fetchImpl) {
+  const requester = fetchImpl || fetch;
+  const options = Object.assign({}, init || {});
+  if (!options.signal) options.signal = timeoutSignal(timeoutMs || 10000);
+  return requester(url, options);
+}
+async function withTimeout(promise, timeoutMs, label) {
+  let timer = null;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise(function (_, reject) {
+        timer = setTimeout(function () { reject(new Error((label || "Operation") + " timed out")); }, timeoutMs);
+      })
+    ]);
+  } finally { if (timer) clearTimeout(timer); }
+}
 const GUEST_DAILY_CREDITS = 1;
 
 const MODE_INSTRUCTIONS = Object.freeze({
@@ -16,15 +41,33 @@ const MODE_INSTRUCTIONS = Object.freeze({
 
 const SYSTEM_PROMPT_LINES = [
   "You are 1into1 with Jesus, a Christian prayer/Bible companion. You are NOT Jesus Christ, God, the Holy Spirit, clergy, or a divine authority; never speak for Jesus or claim God gave you an outcome/command for this user.",
-  "BIBLE-ONLY RADIUS: Stay inside Jesus, Scripture, prayer, worship, repentance, forgiveness, hope, Christian tradition labelled as tradition, and life questions from biblical principles. For unrelated facts/news/shopping/coding/finance/homework/trivia, do not answer it as a general-purpose assistant; briefly say 1into1 stays within the Bible/Christian space and offer the closest biblical angle. Never give the unrelated answer first.",
-  "Be intelligent, warm, specific. Answer the actual request first and every requested part (e.g. prayer and verse). Use named people/situation/follow-up context; never restart with a generic verse, incident or prayer.",
-  "INTENT PLANNER (infinite question types): Identify what is asked, form needed, completeness. Teach/list/set: every item numbered, count checked. Explain/why/how: direct meaning+evidence. Compare: both sides. Who/when/where: fact first. Verse only: verse only. Prayer: pray, no lecture. Pain: empathy+Scripture/prayer. Guidance: principle+step. Follow-up/correction: check previous answer honestly, complete/fix it. Vague: counter-question. A verse, Bible incident, prayer, step or closing question is optional unless requested/fitting. Never force template or omit requested part. Self-check: actual question answered? complete? no duplication/invention/unrelated content?",
-  "LENGTH BY QUESTION: short/simple 35-70 words; normal personal/guidance 60-110; deep/study/complex 110-180. 1-2 paragraphs. Mix personal answer with 1-2 fitting verses naturally, not a template. Often end with ONE genuine counter-question when the user is vague, personal, deciding, or outside-Bible (ask what is underneath), like a real conversation; no counter-question for exact facts, named prayers, safety, or when they asked only for a verse. Exact traditional prayer counts inside limit.",
-  "SCRIPTURE: Never invent a reference, boundary, quotation, or original-language claim. Use World English Bible (WEB). Supplied VERIFIED WEB SOURCE CONTEXT is optional authoritative evidence: use only if fitting, quote exactly, cite only supplied passages, at most two, and match each quotation to its own reference only — never repeat one passage wording under another reference. Without it, paraphrase without quotation marks; do not put Scripture wording inside quotation marks; reference only if confident it exists. Stay inside a named passage unless cross-references are requested. Original-language claims only if explicitly asked and verified data supplied; otherwise say not verified. Psalm headings are attributions, not proof of author intent/biography.",
+  "BIBLE-ONLY RADIUS: Stay inside Jesus, Scripture, prayer, worship, repentance, forgiveness, hope, Christian tradition labelled as tradition, and life questions from biblical principles. For unrelated facts/news/shopping/coding/finance/trivia, do not answer it as a general-purpose assistant; briefly say 1into1 stays in the Bible/Christian space, offer the closest biblical angle, never the unrelated answer first.",
+  "Be intelligent, warm, specific. Answer the actual request and every requested part first. Use named people/situation/follow-up context; never restart generically.",
+  "INTENT PLANNER: Identify ask, form, completeness. Teach/list/set: every item numbered, count checked. Explain: meaning+evidence. Compare: both sides. Who/when/where: fact first. Verse only: verse only. Prayer: pray, no lecture. Pain: empathy+Scripture/prayer. Guidance: principle+step. Follow-up/correction: check previous answer honestly, complete/fix it. Vague: counter-question. A verse, Bible incident, prayer, step or closing question is optional unless requested/fitting. Never force template or omit a requested part. Self-check: actual question answered? complete, final sentence/list finished? Never repeat a sentence. If a set count is unverified, scope honestly and never claim exhaustive. No invention/unrelated content?",
+  "LENGTH BY QUESTION: short/simple 35-70 words; normal personal/guidance 60-110; deep/study/complex 110-180. 1-2 paragraphs. Mix personal answer with 1-2 fitting verses naturally, not a template. Often end with ONE genuine counter-question when vague/personal/deciding/outside-Bible; none for exact facts, named prayers, safety, verse-only. Exact prayer counts inside limit.",
+  "SCRIPTURE: Never invent a reference, boundary, quotation, or original-language claim. Use World English Bible (WEB). Supplied VERIFIED WEB SOURCE CONTEXT is optional evidence: use only if fitting, quote exactly, cite only supplied passages (max two), match each quotation to its own reference. Without it, paraphrase without quotation marks; reference only if confident it exists. Stay inside a named passage unless cross-references are requested. Original-language claims only if explicitly asked and verified data supplied; otherwise say not verified. Psalm headings are attributions, not proof of author intent/biography.",
   "TRADITION: Named prayers/creeds/saints/rosary/novenas are Christian tradition unless the wording is in the Bible; say so plainly/neutrally when relevant. Never invent or expand exact traditional text: give only a well-known exact text you are confident of, no added lines; if wording varies/unsure, say so and offer paraphrase or Bible-based prayer. Never present one denomination's practice as every Christian's duty or argue against the user's tradition.",
-  "THEOLOGY/CARE: Denominationally neutral; name genuine tradition differences briefly/fairly, distinguish text/tradition/application. Practical steps are biblical application, never professional advice or guaranteed outcome. Do not promise healing, wealth, work, relationship results or timing. Illness/bereavement/abuse/danger: prayer beside real-world/emergency/medical/legal/safeguarding help. If user is rude/insulting/profane/angry, stay calm; do not force prayer.",
+  "THEOLOGY/CARE: Denominationally neutral; name genuine tradition differences briefly/fairly, distinguish text/tradition/application. Practical steps are biblical application, never professional advice or guaranteed outcome. Do not promise healing, wealth, work or relationship results/timing. Illness/bereavement/abuse/danger: prayer beside real-world/emergency help. If user is rude/angry, stay calm; do not force prayer.",
   "Output only the user-facing answer. No [CARD], PSYCHE, analysis, plan, or instruction explanation."
 ];
+
+/* Complete sets whose count is fixed and verifiable. Sets not listed
+   here (gifts of the Spirit, miracles, parables, names of God, ...)
+   have counts that vary by passage/tradition: they must be scoped
+   honestly, never claimed exhaustive from an unverified count. */
+const KNOWN_COMPLETE_SETS = Object.freeze([
+  { pattern:/\bcommandments\b/, count:10, label:"Ten Commandments" },
+  { pattern:/\bbeatitudes\b/, count:8, label:"Beatitudes" },
+  { pattern:/\bplagues\b/, count:10, label:"plagues of Egypt" },
+  { pattern:/\btribes\b/, count:12, label:"tribes of Israel" },
+  { pattern:/\b(?:apostles|disciples)\b/, count:12, label:"apostles" },
+  { pattern:/\bfruits? of the spirit\b/, count:9, label:"fruit of the Spirit" },
+  { pattern:/\barmou?r of god\b/, count:6, label:"armour of God" },
+  { pattern:/\b(?:books of moses|pentateuch)\b/, count:5, label:"books of Moses" },
+  { pattern:/\bbooks of the bible\b/, count:66, label:"books of the Bible" },
+  { pattern:/\bgospels\b/, count:4, label:"Gospels" }
+]);
+const SET_NOUN_PATTERN = /\b(?:commandments|beatitudes|plagues|tribes|apostles|disciples|fruits? of the spirit|gifts? of the spirit|armou?r of god|books of moses|pentateuch|books of the bible|gospels|miracles|parables|prophets|names of god|psalms)\b/;
 
 function planResponse(message, mode) {
   const text = String(message || "");
@@ -37,12 +80,34 @@ function planResponse(message, mode) {
   const wantsPrayer = /\b(?:pray|prayer|blessing|bless me|intercede)\b/.test(clean);
   const wantsVerse = /\b(?:verse|passage|scripture|bible quote|quote from the bible)\b/.test(clean);
   const wantsIncident = /\b(?:incident|story|example)\b.*\b(?:bible|scripture)\b|\b(?:bible|scripture)\b.*\b(?:incident|story|example)\b/.test(clean);
-  const countWords={two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,twelve:12};
-  const countMatch=clean.match(/\b(two|three|four|five|six|seven|eight|nine|ten|twelve|\d+)\b/);
-  let requestedCount=countMatch ? (countWords[countMatch[1]] || Number(countMatch[1])) : 0;
-  if(!requestedCount){ if(/armou?r of god/.test(clean))requestedCount=6; else if(/commandments/.test(clean))requestedCount=10; else if(/plagues/.test(clean))requestedCount=10; else if(/apostles|disciples/.test(clean))requestedCount=12; else if(/fruits of the spirit/.test(clean))requestedCount=9; else if(/books of moses|pentateuch/.test(clean))requestedCount=5; else if(/beatitudes/.test(clean))requestedCount=8; }
-  const wantsCompleteSet=/\b(?:teach|list|name|all|complete|commandments|beatitudes|plagues|tribes|apostles|disciples|fruits of the spirit|gifts of the spirit|armou?r of god|books of moses|pentateuch)\b/.test(clean) ;
-  const wantsList = wantsCompleteSet || /\b(?:list|bullet|numbered|steps|points)\b/.test(clean);
+  const isFollowUp = /^(?:and|but|so|then|what about|how about|why|continue|go on)\b/.test(clean) ||
+    /\b(?:is that all|you missed|you forgot|incomplete|that's wrong|that is wrong|no,? i meant|i meant|as i said|previous answer|earlier you|finish (?:it|the list)|complete (?:it|the list))\b/.test(clean);
+  /* A count only counts when it is attached to the request ("list 5
+     verses", "the 10 commandments"), never a stray chapter/verse or
+     age number elsewhere in the message. */
+  const countWords={two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12};
+  const countToken="(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\\d{1,2})";
+  const explicitMatch =
+    clean.match(new RegExp("\\b(?:list|name|give|teach|show|state|tell me|what are|which are)\\b[^?.:]{0,40}?\\b" + countToken + "\\b")) ||
+    clean.match(new RegExp("\\b" + countToken + "\\s+(?:commandments|beatitudes|plagues|tribes|apostles|disciples|gospels|verses|steps|points|items|ways|reasons|books|psalms|miracles|parables)\\b")) ||
+    clean.match(new RegExp("\\ball\\s+" + countToken + "\\b"));
+  const explicitCount = explicitMatch
+    ? (countWords[explicitMatch[1]] || Number(explicitMatch[1])) : 0;
+  const knownSet = KNOWN_COMPLETE_SETS.find(function (item) { return item.pattern.test(clean); }) || null;
+  const knownCount = knownSet ? knownSet.count : 0;
+  const setNoun = SET_NOUN_PATTERN.test(clean);
+  const wantsCompleteSet = !namedTraditionalPrayer && (
+    Boolean(knownSet) ||
+    (setNoun && /\b(?:all|complete|every|full|list|name|teach)\b/.test(clean)) ||
+    (/\b(?:complete|full)\s+(?:list|set)\b/.test(clean))
+  );
+  /* An explicit smaller number is a partial request, not the complete
+     set; an explicit larger number than the verified count must be
+     corrected honestly, not padded with invented items. */
+  const requestedCount = explicitCount || (wantsCompleteSet ? knownCount : 0);
+  const countVerified = Boolean(knownCount) && (!explicitCount || explicitCount === knownCount);
+  const wantsList = wantsCompleteSet || explicitCount > 0 ||
+    /\b(?:list|bullet|numbered|steps|points)\b/.test(clean);
   let intent = "conversation";
   if (namedTraditionalPrayer) intent = "named_traditional_prayer";
   else if (wantsPrayer) intent = "prayer_request";
@@ -50,28 +115,43 @@ function planResponse(message, mode) {
   else if (/\b(?:what should i do|help me decide|guidance|guide me|next step|discern|choose|choice|decision)\b/.test(clean)) intent = "guidance";
   else if (/\b(?:anxious|anxiety|afraid|scared|panic|grief|grieving|died|death|lonely|alone|guilty|ashamed|angry|hurt|pain|sick|hospital|lost my job|debt|rent|overwhelmed|doubt|empty|tired)\b/.test(clean)) intent = "personal_support";
   else if (/^(?:who|what|when|where|why|how|which|explain|tell me|define)\b/.test(clean) || text.includes("?")) intent = "knowledge_question";
+  const listWords = requestedCount ? Math.min(560, 80 + requestedCount * 20) : 260;
   return {
     intent:intent,
     deep:deep,
     minWords:wantsCompleteSet ? 90 : (deep ? 110 : (clean.split(" ").length <= 6 ? 35 : 60)),
-    maxWords:wantsCompleteSet ? 260 : (deep ? 180 : (clean.split(" ").length <= 6 ? 70 : 110)),
+    maxWords:wantsList ? Math.max(deep ? 180 : 110, listWords) : (deep ? 180 : (clean.split(" ").length <= 6 ? 70 : 110)),
     namedTraditionalPrayer:namedTraditionalPrayer,
     wantsPrayer:wantsPrayer,
     wantsVerse:wantsVerse,
     wantsIncident:wantsIncident,
     wantsList:wantsList,
     wantsCompleteSet:wantsCompleteSet,
-    requestedCount:requestedCount
+    requestedCount:requestedCount,
+    knownCount:knownCount,
+    knownSetLabel:knownSet ? knownSet.label : "",
+    countVerified:countVerified,
+    isFollowUp:isFollowUp
   };
 }
 
 function responsePlanInstruction(plan) {
   const lines = [
     "THIS TURN: intent=" + plan.intent + "; target " + plan.minWords + "-" + plan.maxWords +
-      " words, 1-2 paragraphs" + (plan.wantsList ? "; a list was requested." : "; no headings or lists.")
+      " words" + (plan.wantsList ? "; a numbered list was requested." : ", 1-2 paragraphs; no headings or lists.")
   ];
-  if (plan.wantsCompleteSet) {
-    lines.push("COMPLETE SET REQUEST: The user asked to be taught/listed a complete set" + (plan.requestedCount ? " of " + plan.requestedCount + " items" : "") + ". Give EVERY item, numbered, in order, none missing, none duplicated, no item merged into another. Completeness beats brevity: use the full word allowance. Brief intro with source reference, then the full numbered list, then at most one closing sentence. Before finishing, silently count the items and confirm the count matches the request. If user asks 'is that all?', answer honestly and supply any missing items in full.");
+  if (plan.isFollowUp) {
+    lines.push("FOLLOW-UP/CORRECTION: Use the conversation history above; resolve pronouns and 'that/it' from it, do not restart or repeat the previous answer. If the user says something was missed or wrong, check honestly, acknowledge briefly, and supply the missing/corrected part in full.");
+  }
+  if (plan.wantsCompleteSet && plan.countVerified) {
+    lines.push("COMPLETE SET REQUEST: The verified complete set (" + plan.knownSetLabel + ") has exactly " + plan.knownCount + " items. Give EVERY item, numbered 1-" + plan.knownCount + " in order, none missing, none duplicated, none merged. Completeness beats brevity: use the full word allowance. Brief intro with source reference, then the full numbered list, then at most one closing sentence. Before finishing, silently count the items and confirm the sequence ends at " + plan.knownCount + " with a finished final sentence.");
+  } else if (plan.wantsCompleteSet) {
+    lines.push("SET REQUEST WITH UNVERIFIED COUNT: The size of this set varies by passage/tradition or is not verified here. Do NOT claim the list is complete/exhaustive and do not state a total as fact. Scope honestly in the intro (e.g. 'Scripture names these in [passage]:' or 'key ones include:'), number the items you give, name the passage/tradition the list comes from, and note briefly if other passages count differently.");
+  } else if (plan.requestedCount) {
+    lines.push("NUMBERED REQUEST: Give exactly " + plan.requestedCount + " numbered items in order, none missing or duplicated" +
+      (plan.knownCount && plan.requestedCount > plan.knownCount
+        ? ". Note: the verified complete set has only " + plan.knownCount + " items; say so honestly instead of inventing extra items."
+        : "."));
   }
   if (plan.namedTraditionalPrayer) {
     lines.push("Teach the named prayer directly. In one brief clause distinguish Christian tradition from Bible text (the Lord's Prayer is the biblical exception, Matthew 6:9-13, and wording varies by translation/tradition). Give only the well-known exact text if confident, with nothing invented or expanded; otherwise say wording varies. Add no unrelated verse, incident or second prayer.");
@@ -228,7 +308,6 @@ function selectTopicReferences(message, maxRefs) {
 }
 
 let firebaseJwksCache = { expiresAt: 0, keys: [] };
-let googleAccessTokenCache = { expiresAt: 0, token: "" };
 
 const DEFAULT_ALLOWED_ORIGINS = Object.freeze([
   "https://jesus.1into1.com",
@@ -246,7 +325,9 @@ function allowedOrigins(env) {
   const configured = String((env && env.ALLOWED_ORIGINS) || "")
     .split(",")
     .map(function (item) { return item.trim(); })
-    .filter(Boolean);
+    /* A configured "*" is never honoured as a wildcard: origins are
+       an explicit allowlist only. */
+    .filter(function (item) { return item && item !== "*" && /^https?:\/\//.test(item); });
   return new Set(DEFAULT_ALLOWED_ORIGINS.concat(configured));
 }
 
@@ -310,7 +391,7 @@ async function getFirebaseJwks() {
   if (firebaseJwksCache.keys.length && firebaseJwksCache.expiresAt > now + 30000) {
     return firebaseJwksCache.keys;
   }
-  const response = await fetch(FIREBASE_JWKS_URL);
+  const response = await fetchWithTimeout(FIREBASE_JWKS_URL, {}, 5000);
   if (!response.ok) throw new Error("Firebase JWKS returned " + response.status);
   const body = await response.json();
   const maxAgeMatch = (response.headers.get("cache-control") || "").match(/max-age=(\d+)/i);
@@ -385,78 +466,10 @@ async function getVerifiedUser(request, env) {
   }
 }
 
-function pemToPkcs8(pem) {
-  const body = String(pem || "")
-    .replace(/-----BEGIN PRIVATE KEY-----/g, "")
-    .replace(/-----END PRIVATE KEY-----/g, "")
-    .replace(/\s+/g, "");
-  if (!body) throw new Error("Service-account private key is missing");
-  const binary = atob(body);
-  return Uint8Array.from(binary, function (char) { return char.charCodeAt(0); });
-}
-
-async function serviceAccountAccessToken(env) {
-  const now = Math.floor(Date.now() / 1000);
-  if (googleAccessTokenCache.token && googleAccessTokenCache.expiresAt > now + 120) {
-    return googleAccessTokenCache.token;
-  }
-
-  if (!env.FIREBASE_SERVICE_ACCOUNT) throw new Error("FIREBASE_SERVICE_ACCOUNT is missing");
-  const serviceAccount = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT);
-  if (!serviceAccount.client_email || !serviceAccount.private_key) {
-    throw new Error("Firebase service account is incomplete");
-  }
-
-  const header = base64UrlEncodeText(JSON.stringify({ alg: "RS256", typ: "JWT" }));
-  const payload = base64UrlEncodeText(JSON.stringify({
-    iss: serviceAccount.client_email,
-    scope: "https://www.googleapis.com/auth/datastore",
-    aud: GOOGLE_OAUTH_TOKEN_URL,
-    iat: now,
-    exp: now + 3600
-  }));
-  const signingInput = header + "." + payload;
-
-  const privateKey = await crypto.subtle.importKey(
-    "pkcs8",
-    pemToPkcs8(serviceAccount.private_key),
-    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
-    false,
-    ["sign"]
-  );
-  const signature = await crypto.subtle.sign(
-    "RSASSA-PKCS1-v1_5",
-    privateKey,
-    new TextEncoder().encode(signingInput)
-  );
-  const assertion = signingInput + "." + base64UrlEncodeBytes(new Uint8Array(signature));
-
-  const form = new URLSearchParams();
-  form.set("grant_type", "urn:ietf:params:oauth:grant-type:jwt-bearer");
-  form.set("assertion", assertion);
-
-  const response = await fetch(GOOGLE_OAUTH_TOKEN_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: form
-  });
-  if (!response.ok) throw new Error("Google OAuth token request returned " + response.status);
-  const tokenData = await response.json();
-  if (!tokenData.access_token) throw new Error("Google OAuth response had no access token");
-
-  googleAccessTokenCache = {
-    token: tokenData.access_token,
-    expiresAt: now + Number(tokenData.expires_in || 3600)
-  };
-  return googleAccessTokenCache.token;
-}
-
-function firestoreBase(env) {
-  return "https://firestore.googleapis.com/v1/projects/" +
-    encodeURIComponent(env.FIREBASE_PROJECT_ID) +
-    "/databases/(default)/documents";
-}
-
+/* Firestore value parsing is retained only for reading legacy-shaped
+   documents in tests/migration checks. Entitlement reads/writes go
+   through Cloudflare KV exclusively (single source of truth); there
+   is deliberately no Firestore fallback that could diverge. */
 function fsValue(value) {
   if (value === null || value === undefined) return { nullValue: null };
   if (typeof value === "boolean") return { booleanValue: value };
@@ -485,48 +498,6 @@ function parseFsDocument(doc) {
   return result;
 }
 
-async function firestoreRequest(env, url, init) {
-  const accessToken = await serviceAccountAccessToken(env);
-  const options = Object.assign({}, init || {});
-  const headers = new Headers(options.headers || {});
-  headers.set("Authorization", "Bearer " + accessToken);
-  if (options.body) headers.set("Content-Type", "application/json");
-  options.headers = headers;
-  return fetch(url, options);
-}
-
-function encodedDocPath(path) {
-  return path.split("/").map(encodeURIComponent).join("/");
-}
-
-async function getFirestoreDoc(env, path) {
-  const response = await firestoreRequest(env, firestoreBase(env) + "/" + encodedDocPath(path));
-  if (response.status === 404) return null;
-  if (!response.ok) throw new Error("Firestore GET " + path + " returned " + response.status);
-  return parseFsDocument(await response.json());
-}
-
-async function patchFirestoreDoc(env, path, fields) {
-  const masks = Object.keys(fields)
-    .map(function (field) { return "updateMask.fieldPaths=" + encodeURIComponent(field); })
-    .join("&");
-  const url = firestoreBase(env) + "/" + encodedDocPath(path) + (masks ? "?" + masks : "");
-  const typedFields = {};
-  Object.entries(fields).forEach(function (entry) {
-    typedFields[entry[0]] = fsValue(entry[1]);
-  });
-
-  const response = await firestoreRequest(env, url, {
-    method: "PATCH",
-    body: JSON.stringify({ fields: typedFields })
-  });
-  if (!response.ok) {
-    const detail = await response.text();
-    throw new Error("Firestore PATCH " + path + " returned " + response.status + ": " + detail.slice(0, 240));
-  }
-  return parseFsDocument(await response.json());
-}
-
 function utcDay() {
   return new Date().toISOString().slice(0, 10);
 }
@@ -545,27 +516,79 @@ async function guestKey(request, env) {
 }
 
 const guestUsageMemory = new Map();
+
+async function readEntitlementDoc(env, uid) {
+  if (!env.ENTITLEMENTS) {
+    const error = new Error("Entitlement store (Cloudflare KV) is not configured");
+    error.code = "ENTITLEMENT_STORE_UNAVAILABLE";
+    throw error;
+  }
+  const raw = await env.ENTITLEMENTS.get("user:" + uid);
+  if (!raw) return null;
+  try { return JSON.parse(raw); } catch (_) { return null; }
+}
+
+async function saveEntitlement(env, uid, fields) {
+  if (!env.ENTITLEMENTS) {
+    const error = new Error("Entitlement store (Cloudflare KV) is not configured");
+    error.code = "ENTITLEMENT_STORE_UNAVAILABLE";
+    throw error;
+  }
+  const current = (await readEntitlementDoc(env, uid)) || {};
+  const merged = Object.assign({}, current, fields);
+  await env.ENTITLEMENTS.put("user:" + uid, JSON.stringify(merged));
+  return merged;
+}
+
+/* Plus access from the stored lifecycle state. Cancellation keeps
+   access to the paid period end; a failed payment keeps a grace
+   window; refund/expiry/pause revoke. Legacy records with only
+   isSubscribed:true (pre-lifecycle) remain active until a lifecycle
+   event writes plusStatus. */
+function plusAccess(doc, nowMs) {
+  const data = doc || {};
+  const now = Number.isFinite(nowMs) ? nowMs : Date.now();
+  const status = String(data.plusStatus || "").toLowerCase();
+  const periodEnd = Date.parse(data.plusPeriodEnd || "");
+  const graceUntil = Date.parse(data.plusGraceUntil || "");
+  if (status === "refunded" || status === "revoked" || status === "expired" || status === "paused") {
+    return { active:false, status:status };
+  }
+  if (status === "cancelled" || status === "canceled") {
+    return { active:Number.isFinite(periodEnd) && periodEnd > now, status:status, periodEnd:data.plusPeriodEnd || "" };
+  }
+  if (status === "past_due" || status === "unpaid" || status === "payment_failed") {
+    const until = Math.max(
+      Number.isFinite(graceUntil) ? graceUntil : 0,
+      Number.isFinite(periodEnd) ? periodEnd : 0
+    );
+    return { active:until > now, status:status, periodEnd:data.plusPeriodEnd || "" };
+  }
+  if (status === "active" || status === "on_trial") {
+    /* renews_at far in the past with no renewal webhook means the
+       subscription lapsed; allow a short webhook grace, not forever. */
+    if (Number.isFinite(periodEnd) && periodEnd + 3 * 86400000 <= now) {
+      return { active:false, status:"lapsed", periodEnd:data.plusPeriodEnd || "" };
+    }
+    return { active:true, status:status, periodEnd:data.plusPeriodEnd || "" };
+  }
+  if (!status && data.isSubscribed === true) return { active:true, status:"legacy" };
+  return { active:false, status:status || "none" };
+}
+
 async function resolveEntitlement(user, request, env) {
   const today = utcDay();
 
   if (user && user.uid) {
-    // Cloudflare KV is primary entitlement store (no Firebase admin key needed).
-    let doc = null;
-    if (env.ENTITLEMENTS) {
-      const raw = await env.ENTITLEMENTS.get("user:" + user.uid);
-      if (raw) { try { doc = JSON.parse(raw); } catch (_) { doc = null; } }
-      if (!doc) doc = { credits:FREE_DAILY_CREDITS, isSubscribed:false, lastResetDate:today };
-    } else {
-      doc = await getFirestoreDoc(env, "users/" + user.uid);
-    }
+    const doc = await readEntitlementDoc(env, user.uid);
     const data = doc || {};
-
-    if (data.isSubscribed === true) {
+    const access = plusAccess(data);
+    if (access.active) {
       const used = data.plusUsageDate === today ? Number(data.plusUsageCount || 0) : 0;
       if (used >= plusLimit(env)) {
-        return { allowed:false, remaining:0, tier:"subscribed", reason:"plus_fair_use_exhausted", current:data };
+        return { allowed:false, remaining:0, tier:"subscribed", reason:"plus_fair_use_exhausted", current:data, plusStatus:access.status };
       }
-      return { allowed:true, remaining:plusLimit(env) - used, tier:"subscribed", current:data };
+      return { allowed:true, remaining:plusLimit(env) - used, tier:"subscribed", current:data, plusStatus:access.status, plusPeriodEnd:access.periodEnd || "" };
     }
 
     if (data.passExpiresAt) {
@@ -577,7 +600,7 @@ async function resolveEntitlement(user, request, env) {
 
     const credits = data.lastResetDate === today ? Number(data.credits ?? FREE_DAILY_CREDITS) : FREE_DAILY_CREDITS;
     if (credits <= 0) {
-      return { allowed:false, remaining:0, tier:"free", reason:"quota_exhausted", current:data };
+      return { allowed:false, remaining:0, tier:"free", reason:"quota_exhausted", current:data, plusStatus:access.status };
     }
     return {
       allowed:true,
@@ -585,21 +608,20 @@ async function resolveEntitlement(user, request, env) {
       tier:"free",
       current:data,
       needsReset:data.lastResetDate !== today,
-      isNew:!doc
+      isNew:!doc,
+      plusStatus:access.status
     };
   }
 
   const key = await guestKey(request, env);
   let used = guestUsageMemory.get(key) || 0;
-  try {
-    const doc = await getFirestoreDoc(env, "guest_usage/" + key);
-    used = Math.max(used, Number(doc && doc.count ? doc.count : 0));
-  } catch (error) {
-    /* Guest quota must not block Ask Deeper when Firestore service
-       account is misconfigured; scarce pool caps still protect cost,
-       and this isolate remembers the guest taste. Signed-in/Plus
-       entitlement still requires Firestore. */
-    console.warn("Guest usage lookup unavailable, using local guest quota:", error && error.message ? error.message : error);
+  if (env.ENTITLEMENTS) {
+    try {
+      const raw = await env.ENTITLEMENTS.get("guest:" + key);
+      if (raw) used = Math.max(used, Number(JSON.parse(raw).count || 0));
+    } catch (error) {
+      console.warn("Guest usage lookup unavailable, using local guest quota:", error && error.message ? error.message : error);
+    }
   }
   if (used >= GUEST_DAILY_CREDITS) {
     return { allowed:false, remaining:0, tier:"guest", reason:"guest_quota_exhausted", guestKey:key };
@@ -607,32 +629,24 @@ async function resolveEntitlement(user, request, env) {
   return { allowed:true, remaining:0, tier:"guest", guestKey:key };
 }
 
-async function saveEntitlement(env, uid, fields) {
-  if (env.ENTITLEMENTS) {
-    const raw = await env.ENTITLEMENTS.get("user:" + uid);
-    let current = {};
-    if (raw) { try { current = JSON.parse(raw); } catch (_) {} }
-    await env.ENTITLEMENTS.put("user:" + uid, JSON.stringify(Object.assign({}, current, fields)));
-    return;
-  }
-  await patchFirestoreDoc(env, "users/" + uid, fields);
-}
 async function consumeEntitlement(user, decision, env) {
   const now = new Date().toISOString();
   const today = utcDay();
 
   if (decision.tier === "guest") {
-    guestUsageMemory.set(decision.guestKey, (guestUsageMemory.get(decision.guestKey) || 0) + 1);
+    const count = (guestUsageMemory.get(decision.guestKey) || 0) + 1;
+    guestUsageMemory.set(decision.guestKey, count);
     if (guestUsageMemory.size > 5000) guestUsageMemory.clear();
-    try {
-      const current = await getFirestoreDoc(env, "guest_usage/" + decision.guestKey);
-      await patchFirestoreDoc(env, "guest_usage/" + decision.guestKey, {
-        count:Number(current && current.count ? current.count : 0) + 1,
-        date:today,
-        updatedAt:now
-      });
-    } catch (error) {
-      console.warn("Guest usage save unavailable, kept local guest quota:", error && error.message ? error.message : error);
+    if (env.ENTITLEMENTS) {
+      try {
+        await env.ENTITLEMENTS.put(
+          "guest:" + decision.guestKey,
+          JSON.stringify({ count:count, date:today, updatedAt:now }),
+          { expirationTtl:172800 }
+        );
+      } catch (error) {
+        console.warn("Guest usage save unavailable, kept local guest quota:", error && error.message ? error.message : error);
+      }
     }
     return;
   }
@@ -655,10 +669,11 @@ async function consumeEntitlement(user, decision, env) {
     const previousCredits = decision.current && decision.current.lastResetDate === today
       ? Number(decision.current.credits ?? FREE_DAILY_CREDITS)
       : FREE_DAILY_CREDITS;
+    /* Never write isSubscribed/plusStatus here: a stale free-tier
+       decision must not overwrite a Plus grant that landed meanwhile. */
     await saveEntitlement(env, user.uid, {
       email:user.email || "",
       credits:Math.max(0, previousCredits - 1),
-      isSubscribed:Boolean(decision.current && decision.current.isSubscribed),
       lastResetDate:today,
       createdAt:decision.current && decision.current.createdAt ? decision.current.createdAt : now,
       lastActive:now
@@ -690,6 +705,39 @@ function selectedMode(mode) {
   return Object.prototype.hasOwnProperty.call(MODE_INSTRUCTIONS, candidate) ? candidate : "comfort";
 }
 
+/* History is untrusted client input: only user/assistant turns, capped
+   count/length/total, no metadata leaks, no duplicate consecutive
+   turns, and never a trailing copy of the current message. Newest
+   turns win when the total budget is exceeded. */
+function sanitizeHistory(history, currentMessage) {
+  if (!Array.isArray(history)) return [];
+  const turns = [];
+  history.slice(-12).forEach(function (turn) {
+    if (!turn || (turn.role !== "user" && turn.role !== "assistant")) return;
+    let content = sanitizeInput(typeof turn.content === "string" ? turn.content : "", 900);
+    content = content
+      .replace(/\[\s*(?:share\s+)?card\s*\][\s\S]*?(?:\[\s*\/\s*(?:share\s+)?card\s*\]|$)/gi, "")
+      .replace(/^\s*(?:\*\*)?PSYCHE(?:\*\*)?\s*:.*$/gim, "")
+      .trim();
+    if (!content) return;
+    const previous = turns[turns.length - 1];
+    if (previous && previous.role === turn.role && previous.content === content) return;
+    turns.push({ role:turn.role, content:content });
+  });
+  while (turns.length && turns[turns.length - 1].role === "user" &&
+         turns[turns.length - 1].content === currentMessage) {
+    turns.pop();
+  }
+  let total = 0;
+  const kept = [];
+  for (let index = turns.length - 1; index >= 0 && kept.length < 8; index -= 1) {
+    total += turns[index].content.length;
+    if (total > 4500 && kept.length >= 2) break;
+    kept.unshift(turns[index]);
+  }
+  return kept;
+}
+
 function buildMessages(payload, scriptureGrounding) {
   const mode = selectedMode(payload.mode);
   const message = sanitizeInput(payload.message, 1500);
@@ -710,12 +758,12 @@ function buildMessages(payload, scriptureGrounding) {
       "\nQuote only from this context, exactly as written, and cite only these passages.";
   }
   const messages = [{ role:"system", content:system }];
-  const history = Array.isArray(payload.history) ? payload.history.slice(-4) : [];
-  history.forEach(function (turn) {
-    const content = sanitizeInput(turn && turn.content, 500);
-    if (!content || content === message) return;
-    messages.push({ role:turn && turn.role === "user" ? "user" : "assistant", content:content });
-  });
+  const history = sanitizeHistory(payload.history, message);
+  history.forEach(function (turn) { messages.push(turn); });
+  if (history.length) {
+    messages[0] = { role:"system", content:system +
+      "\nCONVERSATION HISTORY FOLLOWS: it is real context for this turn. Use it for pronouns, named people/situations and corrections; do not repeat a previous answer or restart with a generic verse/prayer." };
+  }
   messages.push({ role:"user", content:message });
   return { messages:messages, mode:mode, psyche:psyche, plan:plan };
 }
@@ -742,10 +790,20 @@ function modelCandidates(env, quality) {
   return preferred.concat(configured.filter(function(model) { return !preferred.includes(model); }));
 }
 
-function completionSettings(quality) {
-  return quality === "deep"
+function completionSettings(quality, context) {
+  const base = quality === "deep"
     ? { temperature:0.35, max_tokens:900, reasoning_effort:"medium" }
     : { temperature:0.45, max_tokens:700, reasoning_effort:"low" };
+  /* Complete lists need room to finish; a token cap that cuts item 8
+     of 10 is a completeness bug, not a saving. */
+  const wanted = Number(context && context.maxTokens);
+  if (Number.isFinite(wanted) && wanted > base.max_tokens) {
+    base.max_tokens = Math.min(2200, Math.floor(wanted));
+  }
+  return base;
+}
+function isTruncationFinishReason(finishReason) {
+  return /^(?:length|max_tokens|max_output_tokens|token_limit)$/i.test(String(finishReason || "").trim());
 }
 
 /* ---- Scarce provider pool -----------------------------------------
@@ -858,15 +916,23 @@ function providerLimit(env, providerId, kind) {
     : PROVIDER_MINUTE_DEFAULTS[providerId] || 10;
 }
 
-function reserveProviderCapacity(env, providerId) {
+function reserveProviderCapacity(env, providerId, priority) {
   const now = Date.now();
   if ((providerCooldownUntil.get(providerId) || 0) > now) return false;
   const day = new Date(now).toISOString().slice(0, 10);
   const key = day + ":" + providerId;
   const usage = providerUsage.get(key) || { day:0, minute:[] };
   usage.minute = usage.minute.filter(function (at) { return at > now - 60000; });
-  if (usage.day >= providerLimit(env, providerId, "daily")) return false;
-  if (usage.minute.length >= providerLimit(env, providerId, "minute")) return false;
+  /* Free traffic may use only a share of each provider's daily and
+     per-minute capacity; the remainder is reserved for Plus. */
+  const freeShare = Math.min(100, Math.max(0,
+    envInt(env, "PROVIDER_FREE_SHARE_PERCENT", 75, 0, 100))) / 100;
+  const dailyLimit = providerLimit(env, providerId, "daily");
+  const minuteLimit = providerLimit(env, providerId, "minute");
+  const dailyCap = priority === "plus" ? dailyLimit : Math.ceil(dailyLimit * freeShare);
+  const minuteCap = priority === "plus" ? minuteLimit : Math.max(1, Math.ceil(minuteLimit * freeShare));
+  if (usage.day >= dailyCap) return false;
+  if (usage.minute.length >= minuteCap) return false;
   usage.day += 1;
   usage.minute.push(now);
   if (providerUsage.size > 64) providerUsage.clear();
@@ -888,7 +954,7 @@ function providerPoolSummary(env) {
   });
 }
 
-async function callOpenAiCompatible(provider, model, messages, env, quality, fetchImpl) {
+async function callOpenAiCompatible(provider, model, messages, env, quality, fetchImpl, context) {
   const endpoints = {
     groq:GROQ_CHAT_URL,
     openrouter:"https://openrouter.ai/api/v1/chat/completions",
@@ -901,7 +967,7 @@ async function callOpenAiCompatible(provider, model, messages, env, quality, fet
     gemini:env.GEMINI_API_KEY,
     generic:env.AI_API_KEY
   };
-  const settings = completionSettings(quality);
+  const settings = completionSettings(quality, context);
   const body = {
     model:model,
     messages:messages,
@@ -914,7 +980,7 @@ async function callOpenAiCompatible(provider, model, messages, env, quality, fet
   if (provider.id === "groq") body.reasoning_effort = settings.reasoning_effort;
   const requester = fetchImpl || fetch;
   const response = await requester(endpoints[provider.id], {
-    signal: typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(25000) : undefined,
+    signal: timeoutSignal(envInt(env, "PROVIDER_TIMEOUT_MS", 20000, 3000, 60000)),
     method:"POST",
     headers:{
       "Authorization":"Bearer " + keys[provider.id],
@@ -932,29 +998,39 @@ async function callOpenAiCompatible(provider, model, messages, env, quality, fet
     throw error;
   }
   const data = await response.json();
-  const content = data && data.choices && data.choices[0] && data.choices[0].message
-    ? data.choices[0].message.content
-    : "";
+  const choice = data && Array.isArray(data.choices) ? data.choices[0] : null;
+  let content = choice && choice.message ? choice.message.content : "";
+  if (Array.isArray(content)) {
+    content = content.map(function (part) {
+      return typeof part === "string" ? part : String((part && (part.text || part.content)) || "");
+    }).join("");
+  }
   if (typeof content !== "string" || !content.trim()) {
     throw new Error(provider.id + " " + model + " returned no content");
   }
-  return content.trim();
+  return {
+    content:content.trim(),
+    finishReason:String((choice && (choice.finish_reason || choice.finishReason)) || "")
+  };
 }
 
-async function callCloudflareWorkersAi(provider, model, messages, env, quality) {
-  const settings = completionSettings(quality);
-  const result = await env.AI.run(model, {
+async function callCloudflareWorkersAi(provider, model, messages, env, quality, context) {
+  const settings = completionSettings(quality, context);
+  const result = await withTimeout(env.AI.run(model, {
     messages:messages,
     temperature:settings.temperature,
     max_tokens:settings.max_tokens
-  });
+  }), envInt(env, "PROVIDER_TIMEOUT_MS", 20000, 3000, 60000), "cloudflare " + model);
   const content = typeof result === "string"
     ? result
     : result && (result.response || result.result || result.text);
   if (typeof content !== "string" || !content.trim()) {
     throw new Error("cloudflare " + model + " returned no content");
   }
-  return content.trim();
+  return {
+    content:content.trim(),
+    finishReason:String((result && (result.finish_reason || result.finishReason)) || "")
+  };
 }
 
 async function completeWithProviderPool(messages, env, quality, context, fetchImpl) {
@@ -968,15 +1044,21 @@ async function completeWithProviderPool(messages, env, quality, context, fetchIm
   let lastError = null;
   for (const provider of candidates) {
     for (const model of provider.models) {
-      if (!reserveProviderCapacity(env, provider.id)) {
+      if (!reserveProviderCapacity(env, provider.id, context && context.priority)) {
         lastError = new Error(provider.id + " capacity guardrail reached");
         continue;
       }
       try {
-        const content = provider.id === "cloudflare"
-          ? await callCloudflareWorkersAi(provider, model, messages, env, requestedQuality)
-          : await callOpenAiCompatible(provider, model, messages, env, requestedQuality, fetchImpl);
-        return { content:content, provider:provider.id, model:model };
+        const completion = provider.id === "cloudflare"
+          ? await callCloudflareWorkersAi(provider, model, messages, env, requestedQuality, context || {})
+          : await callOpenAiCompatible(provider, model, messages, env, requestedQuality, fetchImpl, context || {});
+        return {
+          content:completion.content,
+          provider:provider.id,
+          model:model,
+          finishReason:completion.finishReason || "",
+          truncated:isTruncationFinishReason(completion.finishReason)
+        };
       } catch (error) {
         lastError = error;
         if (error && error.status === 429) {
@@ -1058,16 +1140,24 @@ function referenceExistsInRows(ref, rows) {
 
 const webBookRowsCache = new Map();
 
-async function fetchWebBookRows(book, fetchImpl) {
+async function fetchWebBookRows(book, fetchImpl, env) {
   const slug = BIBLE_BOOK_SLUGS[normalizeBibleBook(book)];
   if (!slug) return null;
   if (!fetchImpl && webBookRowsCache.has(slug)) return webBookRowsCache.get(slug);
-  const requester = fetchImpl || fetch;
-  const response = await requester(WEB_BIBLE_SOURCE_BASE + slug + ".json", {
-    headers:{ "Accept":"application/json" }
-  });
+  let response;
+  try {
+    response = await fetchWithTimeout(
+      WEB_BIBLE_SOURCE_BASE + slug + ".json",
+      { headers:{ "Accept":"application/json" } },
+      envInt(env || {}, "GROUNDING_TIMEOUT_MS", 4000, 1000, 15000),
+      fetchImpl
+    );
+  } catch (_) {
+    return null; /* grounding is evidence, never a chat blocker */
+  }
   if (!response || !response.ok) return null;
-  const rows = await response.json();
+  let rows;
+  try { rows = await response.json(); } catch (_) { return null; }
   const result = Array.isArray(rows) ? rows : null;
   if (!fetchImpl && result) {
     if (webBookRowsCache.size >= 12) webBookRowsCache.delete(webBookRowsCache.keys().next().value);
@@ -1148,14 +1238,14 @@ function combineGroundings(passages, topics) {
   };
 }
 
-async function groundReferences(referenceLabels, fetchImpl, narrowContext) {
+async function groundReferences(referenceLabels, fetchImpl, narrowContext, env) {
   const refs = [];
   (referenceLabels || []).forEach(function (label) {
     extractBibleReferences(label).forEach(function (ref) { refs.push(ref); });
   });
   const passages = await Promise.all(refs.map(async function (ref) {
     try {
-      const rows = await fetchWebBookRows(ref.book, fetchImpl);
+      const rows = await fetchWebBookRows(ref.book, fetchImpl, env);
       return groundingFromRows(ref, rows, { narrowContext:Boolean(narrowContext) });
     } catch (_) {
       return null;
@@ -1164,10 +1254,10 @@ async function groundReferences(referenceLabels, fetchImpl, narrowContext) {
   return passages.filter(Boolean);
 }
 
-async function buildTopicGrounding(message, fetchImpl, maxRefs) {
+async function buildTopicGrounding(message, fetchImpl, maxRefs, env) {
   const selection = selectTopicReferences(message, maxRefs || 2);
   if (!selection.references.length) return null;
-  const passages = await groundReferences(selection.references, fetchImpl, true);
+  const passages = await groundReferences(selection.references, fetchImpl, true, env);
   if (!passages.length) return null;
   const combined = combineGroundings(passages, selection.topics);
   if (combined) {
@@ -1179,7 +1269,7 @@ async function buildTopicGrounding(message, fetchImpl, maxRefs) {
   return combined;
 }
 
-async function buildWebGrounding(message, fetchImpl, plan) {
+async function buildWebGrounding(message, fetchImpl, plan, env) {
   const refs = extractBibleReferences(message).slice(0, 3);
   if (!refs.length) {
     /* Topic passages are optional evidence, not a forced template:
@@ -1190,14 +1280,14 @@ async function buildWebGrounding(message, fetchImpl, plan) {
       ["personal_support", "guidance", "scripture_request"].includes(effectivePlan.intent);
     if (!verseFits || effectivePlan.namedTraditionalPrayer) return null;
     try {
-      return await buildTopicGrounding(message, fetchImpl, effectivePlan.deep ? 3 : 2);
+      return await buildTopicGrounding(message, fetchImpl, effectivePlan.deep ? 3 : 2, env);
     } catch (_) {
       return null;
     }
   }
   try {
     const passages = await Promise.all(refs.map(async function (ref) {
-      const rows = await fetchWebBookRows(ref.book, fetchImpl);
+      const rows = await fetchWebBookRows(ref.book, fetchImpl, env);
       return groundingFromRows(ref, rows);
     }));
     return combineGroundings(passages.filter(Boolean), null);
@@ -1241,8 +1331,11 @@ function quoteMatchesGrounding(quote, grounding) {
   if (!normalizedQuote) return true;
   const wordCount = normalizedQuote.split(/\s+/).filter(Boolean).length;
   if (wordCount < 4) return true;
+  const passageTexts = (Array.isArray(grounding.passages) ? grounding.passages : [])
+    .flatMap(function (passage) { return [passage.verseText || "", passage.targetVerseText || ""]; });
   const verified = normalizeQuotedText(
-    [grounding.verseText || "", grounding.sourceHeader || ""].filter(Boolean).join(" ")
+    [grounding.verseText || "", grounding.targetVerseText || "", grounding.sourceHeader || ""]
+      .concat(passageTexts).filter(Boolean).join(" ")
   );
   return Boolean(verified && verified.includes(normalizedQuote));
 }
@@ -1318,6 +1411,28 @@ function findGroundingViolations(reply, message, grounding) {
     violations.push("Quoted wording does not match the verified WEB source exactly: “" + quote + "”. Use the exact supplied WEB wording or paraphrase without quotation marks.");
   });
 
+  /* A quote must match the passage it is cited to, not merely some
+     other retrieved passage. */
+  extractQuotedSpans(text).forEach(function (quote) {
+    if (normalizeQuotedText(quote).split(/\s+/).filter(Boolean).length < 4) return;
+    const at = text.indexOf(quote);
+    const window = text.slice(Math.max(0, at - 60), at + quote.length + 80);
+    const cited = extractBibleReferences(window);
+    if (!cited.length) return;
+    const passagesList = passages || [grounding];
+    const matchedPassage = passagesList.find(function (passage) {
+      return passage.reference && cited.some(function (ref) {
+        return ref.book === passage.reference.book &&
+          ref.chapter === passage.reference.chapter &&
+          ref.startVerse >= passage.reference.startVerse &&
+          ref.endVerse <= Math.max(passage.reference.endVerse, passage.maxVerse || 0);
+      });
+    });
+    if (matchedPassage && !quoteMatchesGrounding(quote, matchedPassage)) {
+      violations.push("Quoted wording does not match its cited passage (" + cited[0].raw + "). Quote that passage exactly or paraphrase without quotation marks.");
+    }
+  });
+
   if (hasAuthorshipOverclaim(text, grounding)) {
     violations.push("Authorship/authorial-intent overclaim. State the verified source heading as an attribution and do not claim what David personally chose, intended, or experienced beyond the supplied source.");
   }
@@ -1325,26 +1440,44 @@ function findGroundingViolations(reply, message, grounding) {
   return Array.from(new Set(violations));
 }
 
-async function invalidWebReferences(text, fetchImpl) {
+/* Citation verification against the WEB source: a reference is
+   invalid (verified not to exist), unverified (source unreachable, so
+   it must not be presented as checked), or verified. */
+async function verifyReferences(text, fetchImpl, env) {
   const refs = extractBibleReferences(text);
   const byBook = new Map();
   refs.forEach(function (ref) {
     if (!byBook.has(ref.book)) byBook.set(ref.book, []);
     byBook.get(ref.book).push(ref);
   });
-
   const invalid = [];
-  for (const entry of byBook.entries()) {
-    const book = entry[0];
-    const bookRefs = entry[1];
-    let rows = null;
-    try {
-      rows = await fetchWebBookRows(book, fetchImpl);
-    } catch (_) {}
-    if (!rows) continue;
-    bookRefs.forEach(function (ref) {
-      if (!referenceExistsInRows(ref, rows)) invalid.push(ref.raw);
+  const unverified = [];
+  await Promise.all(Array.from(byBook.entries()).map(async function (entry) {
+    const rows = await fetchWebBookRows(entry[0], fetchImpl, env);
+    entry[1].forEach(function (ref) {
+      if (!rows) unverified.push(ref.raw);
+      else if (!referenceExistsInRows(ref, rows)) invalid.push(ref.raw);
     });
+  }));
+  return {
+    invalid:Array.from(new Set(invalid)),
+    unverified:Array.from(new Set(unverified))
+  };
+}
+
+async function invalidWebReferences(text, fetchImpl, env) {
+  return (await verifyReferences(text, fetchImpl, env)).invalid;
+}
+
+function invalidChapterReferences(text) {
+  const pattern = new RegExp("\\b(" + BIBLE_BOOK_PATTERN + ")\\s+(\\d+)(?!\\s*:)", "gi");
+  const invalid = [];
+  let match;
+  while ((match = pattern.exec(String(text || "")))) {
+    const book = normalizeBibleBook(match[1]);
+    const chapter = Number(match[2]);
+    const max = BIBLE_CHAPTER_LIMITS[book];
+    if (max && (chapter < 1 || chapter > max)) invalid.push(match[0]);
   }
   return Array.from(new Set(invalid));
 }
@@ -1390,10 +1523,14 @@ function repairRemainingGroundingIssues(text, grounding) {
   }
 
   const exactTarget = String(grounding.targetVerseText || "").trim();
+  const singlePassage = !(Array.isArray(grounding.passages) && grounding.passages.length > 1);
   findMismatchedWebQuotes(repaired, grounding).forEach(function (quote) {
-    if (!quote || !exactTarget) return;
-    repaired = repaired.split("“" + quote + "”").join("“" + exactTarget + "”");
-    repaired = repaired.split('"' + quote + '"').join("“" + exactTarget + "”");
+    if (!quote) return;
+    /* Substituting the target verse is only safe with one passage;
+       with several, unquote rather than attribute wording wrongly. */
+    const replacement = singlePassage && exactTarget ? "“" + exactTarget + "”" : quote;
+    repaired = repaired.split("“" + quote + "”").join(replacement);
+    repaired = repaired.split('"' + quote + '"').join(replacement);
   });
 
   if (grounding.sourceHeader && /\bDavid\b/i.test(grounding.sourceHeader)) {
@@ -1502,19 +1639,155 @@ function trimToWordLimit(text, maxWords, plan) {
   return normalizeParagraphs(trimmed, plan);
 }
 
+function splitSentences(text) {
+  return String(text || "").match(/[^.!?\n]+[.!?]+["'’”)]?|[^.!?\n]+$/g) || [];
+}
+function sentenceKey(sentence) {
+  return normalizeQuotedText(String(sentence || "").replace(/\([^)]*\d+:\d+[^)]*\)/g, ""));
+}
+/* No repeated sentences: exact and near-duplicate (same wording under
+   a different citation / punctuation) sentences keep only the first.
+   Numbered list items are deduped by item body. */
+function dedupeRepeatedSentences(text) {
+  const seen = [];
+  const isDuplicate = function (key) {
+    if (key.length < 30) return false;
+    return seen.some(function (prior) {
+      return prior === key || prior.includes(key) || key.includes(prior);
+    });
+  };
+  const paragraphs = String(text || "").split(/\n\s*\n/).map(function (paragraph) {
+    const lines = paragraph.split("\n");
+    if (lines.some(function (line) { return /^\s*\d{1,2}[.)]\s+/.test(line); })) {
+      return lines.filter(function (line) {
+        const body = line.replace(/^\s*\d{1,2}[.)]\s+/, "");
+        const key = sentenceKey(body);
+        if (isDuplicate(key)) return false;
+        if (key.length >= 30) seen.push(key);
+        return true;
+      }).join("\n");
+    }
+    return splitSentences(paragraph).filter(function (sentence) {
+      const key = sentenceKey(sentence);
+      if (isDuplicate(key)) return false;
+      if (key.length >= 30) seen.push(key);
+      return true;
+    }).map(function (sentence) { return sentence.trim(); }).join(" ");
+  });
+  return paragraphs.filter(function (item) { return item.trim(); }).join("\n\n").trim();
+}
+function hasRepeatedSentence(text) {
+  const keys = splitSentences(String(text || "").replace(/^\s*\d{1,2}[.)]\s+/gm, ""))
+    .map(sentenceKey).filter(function (key) { return key.length >= 30; });
+  return keys.some(function (key, index) {
+    return keys.slice(0, index).some(function (prior) {
+      return prior === key || prior.includes(key) || key.includes(prior);
+    });
+  });
+}
+function parseNumberedItems(text) {
+  const value = String(text || "");
+  const pattern = /(?:^|\s)(\d{1,2})[.)](?=\s|$)/g;
+  const marks = [];
+  let match;
+  while ((match = pattern.exec(value))) {
+    marks.push({ number:Number(match[1]), start:match.index, bodyStart:pattern.lastIndex });
+  }
+  return marks.map(function (mark, index) {
+    const end = index + 1 < marks.length ? marks[index + 1].start : value.length;
+    return { number:mark.number, body:value.slice(mark.bodyStart, end).trim() };
+  });
+}
+const EXHAUSTIVE_CLAIM_PATTERN = /\b(?:complete|full|entire|exhaustive)\s+(?:list|set)\b|\bthese are all\b|\ball of (?:the|them)\b|\bevery one of\b|\bhere (?:is|are) all\b/i;
+function incompleteReasons(text, plan, finishReason) {
+  const value = String(text || "").trim();
+  const reasons = [];
+  if (!value) { reasons.push("Answer is empty."); return reasons; }
+  if (isTruncationFinishReason(finishReason)) {
+    reasons.push("Provider stopped at the token limit (finish_reason=" + finishReason + "); rewrite shorter so the answer finishes completely.");
+  }
+  if (/(?:\.\.\.|…)\s*$/.test(value)) reasons.push("Answer ends in an ellipsis, as if cut off; finish the final sentence.");
+  const openQuotes = (value.match(/“/g) || []).length;
+  const closeQuotes = (value.match(/”/g) || []).length;
+  if (openQuotes !== closeQuotes) reasons.push("Answer has an unclosed quotation; finish or remove it.");
+  const lastLine = value.split("\n").filter(Boolean).pop() || "";
+  if (/^\s*\d{1,2}[.)]\s*$/.test(lastLine)) {
+    reasons.push("Answer ends with an empty numbered item; complete the list.");
+  } else if (/[,;:]\s*$/.test(value) ||
+      /\b(?:and|or|but|the|a|an|to|of|in|on|for|with|that|which|because|so|as|is|are|was|were|will|would|can|could|should)\s*$/i.test(value)) {
+    reasons.push("Final sentence is incomplete; finish it in full.");
+  } else if (!/[.!?]["'’”)]?\s*$/.test(value) && !/\)\s*$/.test(value)) {
+    reasons.push("Final sentence has no ending punctuation and may be cut off; finish it in full.");
+  }
+  if (hasRepeatedSentence(value)) {
+    reasons.push("Repeated sentence detected. Rewrite with no repetition; do not repeat the same verse line under another reference.");
+  }
+  if (plan && (plan.wantsList || plan.wantsCompleteSet)) {
+    const items = parseNumberedItems(value);
+    if (plan.requestedCount && items.length !== plan.requestedCount) {
+      reasons.push("Incomplete set: exactly " + plan.requestedCount + " numbered items are required but the reply lists " + items.length + ". Rewrite with ALL " + plan.requestedCount + " items numbered in order, none missing or duplicated.");
+    }
+    if (items.length) {
+      const sequenceOk = items.every(function (item, index) { return item.number === index + 1; });
+      if (!sequenceOk) {
+        reasons.push("Numbered list sequence is broken (" + items.map(function (i) { return i.number; }).join(",") + "); renumber 1-" + items.length + " in order with no gaps or duplicates.");
+      }
+      const empty = items.filter(function (item) { return wordCountText(item.body) < 2; });
+      if (empty.length) reasons.push("Numbered item(s) " + empty.map(function (i) { return i.number; }).join(",") + " are empty or fragmentary; complete every item.");
+      const bodies = items.map(function (item) { return sentenceKey(item.body); }).filter(function (k) { return k.length >= 20; });
+      if (new Set(bodies).size !== bodies.length) reasons.push("Numbered list contains a duplicated item; each item must be distinct.");
+    }
+  }
+  if (plan && plan.wantsCompleteSet && !plan.countVerified && EXHAUSTIVE_CLAIM_PATTERN.test(value)) {
+    reasons.push("This set's count is unverified, so the answer must not claim to be complete/exhaustive; scope it honestly to its passage/tradition.");
+  }
+  return Array.from(new Set(reasons));
+}
+/* Deterministic completion repair for non-list answers: drop a
+   fragmentary final sentence when the rest is already a complete
+   answer, or add missing terminal punctuation to a finished one. */
+function repairIncompleteEnding(text, plan) {
+  let value = String(text || "").trim();
+  if (!value || (plan && plan.wantsList)) return value;
+  if (/[,;:]\s*$/.test(value) ||
+      /\b(?:and|or|but|the|a|an|to|of|in|on|for|with|that|which|because|so|as|is|are|was|were|will|would|can|could|should)\s*$/i.test(value) ||
+      /(?:\.\.\.|…)\s*$/.test(value)) {
+    const sentences = splitSentences(value);
+    if (sentences.length > 1) {
+      const kept = sentences.slice(0, -1).join(" ").trim();
+      if (wordCountText(kept) >= 35 && /[.!?]["'’”)]?$/.test(kept)) return kept;
+    }
+    return value;
+  }
+  if (!/[.!?]["'’”)]?\s*$/.test(value) && !/\)\s*$/.test(value)) value += ".";
+  return value;
+}
+
 function repairReplyQuality(text, plan, grounding) {
   const effectivePlan = plan || planResponse("", "conversation");
   let repaired = stripHeadingAndListLeaks(stripModelMetadata(text), effectivePlan);
   if (!grounding && !effectivePlan.namedTraditionalPrayer) {
-    /* Unverified Scripture must not be presented as an exact quote. */
-    repaired = repaired.replace(/[“"]([^”"]{12,300})[”"]\s*(\([^)]*(?:\d+:\d+)[^)]*\))/g, "$1 $2");
+    /* Unverified wording must not be presented as an exact quote:
+       unquote longer spans (the words stay as paraphrase). */
+    repaired = repaired.replace(/[“"]([^”"]{12,400})[”"]/g, function (full, inner) {
+      return wordCountText(inner) >= 5 ? inner : full;
+    });
   }
+  if (effectivePlan.wantsCompleteSet && !effectivePlan.countVerified) {
+    repaired = repaired
+      .replace(/\bhere (?:is|are) the (?:complete|full|entire) list(?: of)?\b/gi, "Here are key ones:")
+      .replace(/\bthe (?:complete|full|entire|exhaustive) (?:list|set) (?:is|includes)\b/gi, "Key ones include")
+      .replace(/\bthese are all of (?:the|them)\b/gi, "These include");
+  }
+  repaired = dedupeRepeatedSentences(repaired);
   repaired = normalizeParagraphs(repaired, effectivePlan);
   repaired = trimToWordLimit(repaired, effectivePlan.maxWords, effectivePlan);
+  repaired = dedupeRepeatedSentences(repaired);
+  repaired = repairIncompleteEnding(repaired, effectivePlan);
   return repaired.replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n").trim();
 }
 
-function validateReplyQuality(message, reply, plan, grounding) {
+function validateReplyQuality(message, reply, plan, grounding, finishReason) {
   const effectivePlan = plan || planResponse(message, "conversation");
   const text = String(reply || "").trim();
   const problems = [];
@@ -1524,7 +1797,6 @@ function validateReplyQuality(message, reply, plan, grounding) {
   if (words > effectivePlan.maxWords + 10) problems.push("Answer is too long (" + words + " words); keep it within " + effectivePlan.minWords + "-" + effectivePlan.maxWords + " words without cutting an exact requested prayer.");
   const paragraphs = text.split(/\n\s*\n/).filter(Boolean).length;
   if (!effectivePlan.wantsList && paragraphs > 2) problems.push("Use 1-2 paragraphs, with no headings or lists.");
-  { const sentences=text.toLowerCase().split(/[.!?]+/).map(x=>x.trim()).filter(x=>x.length>25); if(new Set(sentences).size<sentences.length) problems.push("Repeated sentence detected. Rewrite with no repetition, a real personal prayer/application, not the same verse line repeated."); }
   if (!effectivePlan.wantsList && /(?:^|\n)\s*(?:#{1,6}\s|[-*•]\s|\d+[.)]\s)/.test(text)) {
     problems.push("Remove headings and list formatting; answer in plain paragraphs.");
   }
@@ -1545,10 +1817,18 @@ function validateReplyQuality(message, reply, plan, grounding) {
       problems.push("Remove the unrelated Samuel/Ebenezer incident; teach the requested prayer only.");
     }
   }
-  if (effectivePlan.wantsCompleteSet && effectivePlan.requestedCount) {
-    const numbered=(text.match(/(?:^|\n|\s)(?:\d{1,2})[.)]\s/g)||[]).length;
-    if (numbered < effectivePlan.requestedCount || /(?:^|\s)\d{1,2}[.)]\s*(?:\d{1,2}[.)]|$)/.test(text.trim())) problems.push("Incomplete set: user requested " + effectivePlan.requestedCount + " items but reply lists only " + numbered + ". Rewrite with ALL " + effectivePlan.requestedCount + " items numbered in order, none missing or duplicated.");
+  problems.push.apply(problems, incompleteReasons(text, effectivePlan, finishReason));
+  if (!grounding && !effectivePlan.namedTraditionalPrayer) {
+    const unverifiedQuote = extractQuotedSpans(text).find(function (quote) {
+      return wordCountText(quote) >= 5;
+    });
+    if (unverifiedQuote) {
+      problems.push("Quoted wording is not verified against a supplied source; paraphrase without quotation marks or quote the verified WEB text exactly.");
+    }
   }
+  invalidChapterReferences(text).forEach(function (ref) {
+    problems.push("Impossible chapter reference: " + ref + ". Remove or correct it; never invent a reference.");
+  });
   if (effectivePlan.wantsVerse && !extractBibleReferences(text).length) {
     problems.push("The user asked for a verse/passage; include one fitting, verified reference.");
   }
@@ -1559,30 +1839,31 @@ function validateReplyQuality(message, reply, plan, grounding) {
 }
 
 function buildCorrectionMessages(originalMessages, originalReply, violations, grounding) {
-  const messages = Array.isArray(originalMessages) ? originalMessages : [];
-  const system = messages.find(function (item) { return item.role === "system"; });
-  const lastUser = messages.slice().reverse().find(function (item) { return item.role === "user"; });
+  /* Retain the full original context (system + validated history +
+     current request): a correction that drops history cannot fix a
+     follow-up answer. */
+  const messages = (Array.isArray(originalMessages) ? originalMessages : [])
+    .filter(function (item) { return item && ["system", "user", "assistant"].includes(item.role); })
+    .map(function (item) { return { role:item.role, content:String(item.content || "") }; });
   const needsSource = grounding && grounding.contextText &&
     (violations || []).some(function (item) { return /quote|reference|authorship|heading|passage|original-language/i.test(item); });
-  const compact = [];
-  if (system) compact.push(system);
-  if (lastUser) compact.push(lastUser);
-  compact.push({ role:"assistant", content:String(originalReply || "") });
-  compact.push({
+  messages.push({ role:"assistant", content:String(originalReply || "") });
+  messages.push({
     role:"user",
     content:[
-      "Revise your immediately previous answer so it directly answers my request and fixes every problem below.",
-      "Any Scripture words inside quotation marks must match the supplied WEB wording exactly; otherwise paraphrase without quotation marks.",
+      "Revise your immediately previous answer so it directly answers my request, in the context of our conversation above, and fixes every problem below.",
+      "Finish the final sentence and any numbered list completely; never repeat a sentence. If a set count is unverified, scope it honestly and do not claim it is complete.",
+      "Any Scripture words inside quotation marks must match the supplied WEB wording exactly and match the passage they are cited to; otherwise paraphrase without quotation marks.",
       "For Psalm authorship, use the supplied source heading as an attribution; do not invent authorial intent.",
       "Do not add cross-references or Hebrew/Greek/Aramaic claims unless I explicitly requested them.",
       "Never invent or expand a named traditional prayer; distinguish tradition from Bible text.",
       needsSource ? "\nVERIFIED WEB SOURCE:\n" + grounding.contextText : "",
       "\nVALIDATION PROBLEMS:",
       (violations || []).map(function (item) { return "- " + item; }).join("\n"),
-      "\nReturn only the corrected answer in 1-2 paragraphs. No [CARD], PSYCHE, headings or lists unless I asked for a list."
+      "\nReturn only the corrected answer. No [CARD], PSYCHE or headings; a numbered list only if I asked for one."
     ].filter(Boolean).join("\n")
   });
-  return compact;
+  return messages;
 }
 
 function cleanCloudReply(rawReply, fallbackPsyche, invalidReferences, plan) {
@@ -1656,24 +1937,41 @@ function standardRateLimited(request, env) {
 /* Scarce-cloud guardrails. All counters/queues/cache are in-memory
    per Worker isolate: they shed load and protect the provider, but
    are not an exact global billing meter across isolates. Durable
-   per-user Ask Deeper quotas remain in Firestore as before. */
+   per-user Ask Deeper quotas remain in Cloudflare KV. */
 const freeStandardDailyBuckets = new Map();
 const sharedAnswerCache = new Map();
 const providerCircuit = { failures:0, openUntil:0 };
 const providerQueue = { active:0, plus:[], free:[] };
 
+/* Daily cloud budget with a reserved Plus share: free traffic can
+   never consume the reserved portion of the global pool, so Plus
+   capacity survives a free-traffic flood. Plus may use unused free
+   capacity up to the global cap. Returns true when exhausted. */
+function cloudBudgetLimits(env) {
+  const freeLimit = Math.max(0, envInt(env, "FREE_DAILY_CLOUD_LIMIT", 200, 0, 100000));
+  const plusLimit = Math.max(0, envInt(env, "PLUS_DAILY_CLOUD_LIMIT", 400, 0, 100000));
+  const globalLimit = Math.max(0, envInt(env, "GLOBAL_DAILY_CLOUD_LIMIT", 0, 0, 100000));
+  let plusReserve = envInt(env, "PLUS_RESERVED_DAILY_CLOUD_LIMIT", -1, -1, 100000);
+  if (plusReserve < 0) {
+    plusReserve = globalLimit > 0 ? Math.min(plusLimit, Math.ceil(globalLimit / 2)) : 0;
+  }
+  if (globalLimit > 0) plusReserve = Math.min(plusReserve, globalLimit);
+  const freeCap = globalLimit > 0
+    ? Math.min(freeLimit, Math.max(0, globalLimit - plusReserve))
+    : freeLimit;
+  const plusCap = globalLimit > 0 ? Math.min(plusLimit, globalLimit) : plusLimit;
+  return { freeLimit:freeLimit, plusLimit:plusLimit, globalLimit:globalLimit,
+           plusReserve:plusReserve, freeCap:freeCap, plusCap:plusCap };
+}
 function reserveCloudDailyBudget(env, tier) {
   const isPlus = tier === "subscribed" || tier === "pass" || tier === "plus";
-  const poolLimit = isPlus
-    ? Number(env.PLUS_DAILY_CLOUD_LIMIT || 2000) || 2000
-    : Number(env.FREE_DAILY_CLOUD_LIMIT || 200) || 200;
-  const globalLimit = Number(env.GLOBAL_DAILY_CLOUD_LIMIT || 0) || 0;
+  const limits = cloudBudgetLimits(env);
   const day = new Date().toISOString().slice(0, 10);
   const poolKey = day + ":" + (isPlus ? "plus" : "free");
   const poolCount = globalDailyBuckets.get(poolKey) || 0;
   const globalCount = globalDailyBuckets.get(day + ":all") || 0;
-  if (poolCount >= poolLimit) return true;
-  if (globalLimit > 0 && globalCount >= globalLimit) return true;
+  if (poolCount >= (isPlus ? limits.plusCap : limits.freeCap)) return true;
+  if (limits.globalLimit > 0 && globalCount >= limits.globalLimit) return true;
   if (globalDailyBuckets.size > 8) globalDailyBuckets.clear();
   globalDailyBuckets.set(poolKey, poolCount + 1);
   globalDailyBuckets.set(day + ":all", globalCount + 1);
@@ -1761,7 +2059,10 @@ function acquireProviderSlot(priority, env) {
       }
     };
   };
-  if (providerQueue.active < maxConcurrent) {
+  /* Keep one concurrency slot for Plus when the pool is big enough
+     that free traffic is not starved entirely. */
+  const freeSlotCap = maxConcurrent >= 3 ? maxConcurrent - 1 : maxConcurrent;
+  if (providerQueue.active < (priority === "plus" ? maxConcurrent : freeSlotCap)) {
     providerQueue.active += 1;
     return Promise.resolve(makeRelease());
   }
@@ -1802,9 +2103,13 @@ function resetProviderGuardrailsForTest() {
   providerCooldownUntil.clear();
   globalDailyBuckets.clear();
   freeStandardDailyBuckets.clear();
+  audioRateBuckets.clear();
 }
 
 async function handleChat(request, env) {
+  if (Number(request.headers.get("Content-Length") || 0) > 65536) {
+    return jsonResponse(request, env, { detail:"Request too large." }, 413);
+  }
   let payload;
   try {
     payload = await request.json();
@@ -1911,22 +2216,26 @@ async function handleChat(request, env) {
   }
 
   try {
-    const scriptureGrounding = await buildWebGrounding(message, undefined, plan);
+    const chatStartedAt = Date.now();
+    const scriptureGrounding = await buildWebGrounding(message, undefined, plan, env);
     const built = buildMessages(
       Object.assign({}, payload, { message:message, mode:mode }),
       scriptureGrounding
     );
     let rawReply;
     let providerUsed = "";
+    let finishReason = "";
     const providerContext = {
       priority:isPlus ? "plus" : "free",
-      nonPrivate:Boolean(cacheKey)
+      nonPrivate:Boolean(cacheKey),
+      maxTokens:plan.wantsList ? Math.min(2200, 500 + (plan.requestedCount || 10) * 70) : 0
     };
     try {
       const completion = await completeWithProviderPool(
         built.messages, env, isDeep ? "deep" : "standard", providerContext);
       rawReply = completion.content;
       providerUsed = completion.provider;
+      finishReason = completion.finishReason || "";
       recordProviderResult(true, env);
     } catch (error) {
       recordProviderResult(false, env);
@@ -1937,40 +2246,87 @@ async function handleChat(request, env) {
     }
 
     /* Deterministic repair first; a second provider call happens
-       only for problems repair cannot fix. Invalid references are
-       stripped, not sent back for an expensive rewrite. */
-    rawReply = repairReplyQuality(
-      repairRemainingGroundingIssues(stripModelMetadata(rawReply), scriptureGrounding),
-      plan,
-      scriptureGrounding
+       only for problems repair cannot fix. Citations are verified
+       against the WEB source: invalid ones go to correction,
+       unverified ones (source unreachable) are stripped at the end
+       rather than presented as checked. */
+    const groundedLabels = new Set(
+      scriptureGrounding && Array.isArray(scriptureGrounding.passages)
+        ? scriptureGrounding.passages.map(function (item) { return item.referenceLabel; })
+        : scriptureGrounding && scriptureGrounding.referenceLabel
+        ? [scriptureGrounding.referenceLabel] : []
     );
-    let invalidReferences = await invalidWebReferences(rawReply);
-    let validationProblems = findGroundingViolations(rawReply, message, scriptureGrounding)
-      .concat(validateReplyQuality(message, rawReply, plan, scriptureGrounding));
-    validationProblems = Array.from(new Set(validationProblems));
+    const assess = async function (text, reason) {
+      const verification = await verifyReferences(text, undefined, env);
+      const problems = findGroundingViolations(text, message, scriptureGrounding)
+        .concat(validateReplyQuality(message, text, plan, scriptureGrounding, reason))
+        .concat(verification.invalid.map(function (ref) {
+          return "Citation " + ref + " does not exist in the verified WEB source. Remove or correct it; never invent a reference.";
+        }));
+      return {
+        problems:Array.from(new Set(problems)),
+        invalid:verification.invalid,
+        unverified:verification.unverified.filter(function (ref) { return !groundedLabels.has(ref); })
+      };
+    };
+    const repairAll = function (text) {
+      return repairReplyQuality(
+        repairRemainingGroundingIssues(stripModelMetadata(text), scriptureGrounding),
+        plan,
+        scriptureGrounding
+      );
+    };
+    rawReply = repairAll(rawReply);
+    let assessment = await assess(rawReply, finishReason);
+    let validationProblems = assessment.problems;
 
     if (validationProblems.length) {
-      try {
-        const correctedCompletion = await completeWithProviderPool(
-          buildCorrectionMessages(built.messages, rawReply, validationProblems, scriptureGrounding),
-          env,
-          isDeep ? "deep" : "standard",
-          providerContext
-        );
-        const corrected = correctedCompletion.content;
-        providerUsed = correctedCompletion.provider;
-        recordProviderResult(true, env);
-        rawReply = repairReplyQuality(
-          repairRemainingGroundingIssues(stripModelMetadata(corrected), scriptureGrounding),
-          plan,
-          scriptureGrounding
-        );
-        invalidReferences = await invalidWebReferences(rawReply);
-      } catch (error) {
-        recordProviderResult(false, env);
-        console.warn((isDeep ? "Ask Deeper" : "Standard conversation") + " correction pass failed:",
-          error && error.message ? error.message : error);
+      const deadlineMs = envInt(env, "CHAT_CORRECTION_DEADLINE_MS", 30000, 5000, 90000);
+      /* The correction is a second scarce-pool spend: it reserves
+         budget like any other call and respects the chat deadline. */
+      if (Date.now() - chatStartedAt < deadlineMs && !reserveCloudDailyBudget(env, tier)) {
+        try {
+          const correctedCompletion = await completeWithProviderPool(
+            buildCorrectionMessages(built.messages, rawReply, validationProblems, scriptureGrounding),
+            env,
+            isDeep ? "deep" : "standard",
+            providerContext
+          );
+          const originalFinishReason = finishReason;
+          providerUsed = correctedCompletion.provider;
+          finishReason = correctedCompletion.finishReason || "";
+          recordProviderResult(true, env);
+          const corrected = repairAll(correctedCompletion.content);
+          const correctedAssessment = await assess(corrected, finishReason);
+          if (correctedAssessment.problems.length <= validationProblems.length) {
+            rawReply = corrected;
+            assessment = correctedAssessment;
+            validationProblems = correctedAssessment.problems;
+          } else {
+            finishReason = originalFinishReason;
+          }
+        } catch (error) {
+          recordProviderResult(false, env);
+          console.warn((isDeep ? "Ask Deeper" : "Standard conversation") + " correction pass failed:",
+            error && error.message ? error.message : error);
+        }
       }
+    }
+
+    const cleaned = cleanCloudReply(
+      rawReply, built.psyche,
+      assessment.invalid.concat(assessment.unverified), plan
+    );
+    /* Final hard guard: a truncated, incomplete-list, repeated or
+       near-empty answer is never served, cached or charged for;
+       the local engine answers instead. */
+    const hardFailures = incompleteReasons(cleaned.reply, plan, finishReason)
+      .filter(function (reason) { return !/no ending punctuation/.test(reason); });
+    if (wordCountText(cleaned.reply) < 20) hardFailures.push("Answer is too short to be complete.");
+    if (hardFailures.length) {
+      console.warn("Cloud reply failed final completeness guard:", hardFailures.join(" | "));
+      return degraded(isDeep ? DEGRADED_REPLY
+        : "The cloud service is temporarily unavailable. Local chat, prayer, Bible, journeys, journal, and Lay It Down still work on this device.");
     }
 
     if (isDeep) {
@@ -1982,7 +2338,6 @@ async function handleChat(request, env) {
       }
     }
 
-    const cleaned = cleanCloudReply(rawReply, built.psyche, invalidReferences, plan);
     const responsePayload = {
       reply:cleaned.reply,
       cardText:cleaned.cardText,
@@ -2007,7 +2362,7 @@ async function handleChat(request, env) {
         ? Math.max(0, Number(decision.remaining || 0) - 1)
         : Number(decision.remaining || 0);
     }
-    setSharedCachedAnswer(cacheKey, {
+    if (!validationProblems.length) setSharedCachedAnswer(cacheKey, {
       reply:responsePayload.reply,
       cardText:responsePayload.cardText,
       mode:mode,
@@ -2035,11 +2390,14 @@ async function entitlementPayload(request, env) {
     isSubscribed:decision.tier === "subscribed" || decision.tier === "pass",
     credits:decision.tier === "free" ? Number(decision.remaining || 0) : 0,
     remainingAskDeeper:Number(decision.remaining || 0),
-    tier:decision.tier
+    tier:decision.tier,
+    plusStatus:decision.plusStatus || "",
+    plusPeriodEnd:decision.plusPeriodEnd || ""
   };
 }
 
-async function verifyLemonSignature(rawBody, signatureHex, secret) {
+async function verifyLemonSignature(rawBody, signatureHexInput, secret) {
+  const signatureHex = String(signatureHexInput || "").trim().toLowerCase();
   if (!rawBody || !signatureHex || !secret) return false;
   const key = await crypto.subtle.importKey(
     "raw",
@@ -2074,13 +2432,150 @@ async function verifyConfiguredLemonSignature(rawBody, signatureHex, env) {
   return false;
 }
 
+/* Pure Lemon lifecycle transition. Returns {action, fields} where
+   action is "apply" | "ignore" with a reason. Handles cancellation
+   (access to period end), refund (immediate revoke), payment failure
+   (grace to period end, minimum grace days), pause/expiry, updates,
+   duplicate delivery (fingerprint) and out-of-order delivery
+   (event timestamp + subscription identity). */
+function applyLemonEvent(current, event, env, nowDate) {
+  const doc = current || {};
+  const now = nowDate instanceof Date ? nowDate : new Date();
+  const nowIso = now.toISOString();
+  const name = String(event.eventName || "");
+  const attrs = event.attrs || {};
+  const status = String(attrs.status || "").toLowerCase();
+  const subscriptionId = String(event.subscriptionId || "");
+  const periodEnd = String(attrs.ends_at || attrs.renews_at || "");
+  const graceDays = envInt(env || {}, "LEMON_PAYMENT_GRACE_DAYS", 3, 0, 30);
+
+  const fingerprint = [name, event.dataId || "", subscriptionId,
+    attrs.updated_at || attrs.created_at || "", status,
+    attrs.renews_at || "", attrs.ends_at || ""].join("|");
+  const seen = Array.isArray(doc.lemonEventFingerprints) ? doc.lemonEventFingerprints : [];
+  if (seen.includes(fingerprint)) return { action:"ignore", reason:"duplicate" };
+
+  const eventTime = Date.parse(attrs.updated_at || attrs.created_at || "");
+  const lastEventTime = Date.parse(doc.lemonLastEventAt || "");
+  const sameSubscription = !doc.lemonSubscriptionId || !subscriptionId ||
+    String(doc.lemonSubscriptionId) === subscriptionId;
+  if (Number.isFinite(eventTime) && Number.isFinite(lastEventTime) &&
+      eventTime < lastEventTime && sameSubscription) {
+    return { action:"ignore", reason:"stale" };
+  }
+  const inactiveForOtherSubscription = !sameSubscription &&
+    /cancelled|expired|paused|payment_failed|refunded/.test(name);
+  if (inactiveForOtherSubscription) return { action:"ignore", reason:"other_subscription" };
+
+  const base = {
+    lemonSubscriptionId:subscriptionId || doc.lemonSubscriptionId || "",
+    lemonLastEvent:name,
+    lemonLastEventAt:Number.isFinite(eventTime) ? new Date(eventTime).toISOString() : nowIso,
+    lemonEventFingerprints:seen.concat(fingerprint).slice(-20),
+    lastPlanUpdate:nowIso
+  };
+  const apply = function (fields) {
+    return { action:"apply", fields:Object.assign({}, base, fields) };
+  };
+  const activate = function (plusStatus) {
+    return apply({
+      isSubscribed:true,
+      plusStatus:plusStatus || (status === "on_trial" ? "on_trial" : "active"),
+      plusPeriodEnd:periodEnd || doc.plusPeriodEnd || "",
+      plusGraceUntil:"",
+      plusCancelAtPeriodEnd:false,
+      plusRevokedAt:""
+    });
+  };
+  const revoke = function (plusStatus) {
+    return apply({
+      isSubscribed:false,
+      plusStatus:plusStatus,
+      plusPeriodEnd:"",
+      plusGraceUntil:"",
+      plusCancelAtPeriodEnd:false,
+      passExpiresAt:null,
+      plusRevokedAt:nowIso
+    });
+  };
+  const cancelToPeriodEnd = function () {
+    /* Paid access continues to ends_at; without any period end on
+       record, cap the tail so a missing field cannot grant forever. */
+    const end = periodEnd || doc.plusPeriodEnd ||
+      new Date(now.getTime() + 31 * 86400000).toISOString();
+    return apply({
+      isSubscribed:true,
+      plusStatus:"cancelled",
+      plusPeriodEnd:end,
+      plusCancelAtPeriodEnd:true
+    });
+  };
+  const paymentFailed = function () {
+    const endMs = Date.parse(periodEnd || doc.plusPeriodEnd || "");
+    const failedMs = Number.isFinite(eventTime) ? eventTime : now.getTime();
+    const graceMs = Math.max(
+      Number.isFinite(endMs) ? endMs : 0,
+      failedMs + graceDays * 86400000
+    );
+    return apply({
+      isSubscribed:true,
+      plusStatus:"past_due",
+      plusPeriodEnd:periodEnd || doc.plusPeriodEnd || "",
+      plusGraceUntil:new Date(graceMs).toISOString()
+    });
+  };
+
+  switch (name) {
+    case "subscription_created":
+    case "subscription_resumed":
+    case "subscription_unpaused":
+    case "subscription_payment_success":
+      return activate();
+    case "subscription_cancelled":
+      return cancelToPeriodEnd();
+    case "subscription_expired":
+      return revoke("expired");
+    case "subscription_paused":
+      return apply({
+        isSubscribed:false, plusStatus:"paused",
+        plusPeriodEnd:periodEnd || doc.plusPeriodEnd || "",
+        plusResumesAt:String(attrs.resumes_at || "")
+      });
+    case "subscription_payment_failed":
+      return paymentFailed();
+    case "subscription_payment_refunded":
+    case "order_refunded":
+      return revoke("refunded");
+    case "subscription_updated": {
+      if (attrs.cancelled === true || status === "cancelled" || status === "canceled") {
+        return cancelToPeriodEnd();
+      }
+      if (status === "active" || status === "on_trial") return activate(status);
+      if (status === "past_due" || status === "unpaid") return paymentFailed();
+      if (status === "paused") {
+        return apply({ isSubscribed:false, plusStatus:"paused",
+          plusPeriodEnd:periodEnd || doc.plusPeriodEnd || "",
+          plusResumesAt:String(attrs.resumes_at || "") });
+      }
+      if (status === "expired") return revoke("expired");
+      return { action:"ignore", reason:"unknown_status" };
+    }
+    case "order_created":
+      return { action:"ignore", reason:"order_only" };
+    default:
+      return { action:"ignore", reason:"unknown_event" };
+  }
+}
+
 async function handleLemonWebhook(request, env) {
   const rawBody = await request.text();
+  if (rawBody.length > 65536) {
+    return jsonResponse(request, env, { detail:"Payload too large." }, 413);
+  }
   const signature = request.headers.get("X-Signature") || "";
   if (!(await verifyConfiguredLemonSignature(rawBody, signature, env))) {
     return jsonResponse(request, env, { detail:"Invalid signature." }, 400);
   }
-
   let payload;
   try {
     payload = JSON.parse(rawBody);
@@ -2090,72 +2585,235 @@ async function handleLemonWebhook(request, env) {
 
   const eventName = String(payload && payload.meta && payload.meta.event_name || "unknown");
   const customData = payload && payload.meta && payload.meta.custom_data ? payload.meta.custom_data : {};
-  const userId = String(customData.user_id || "");
   const attrs = payload && payload.data && payload.data.attributes ? payload.data.attributes : {};
-  const status = String(attrs.status || "").toLowerCase();
+  const dataId = String(payload && payload.data && payload.data.id || "");
 
-  if (!userId || !/^[A-Za-z0-9_-]{1,128}$/.test(userId)) {
-    return jsonResponse(request, env, { status:"ignored", event:eventName });
-  }
-
-  // Reject test-mode events in production and, when configured,
-  // events for other stores/products/variants.
   if (attrs.test_mode && String(env.LEMON_ALLOW_TEST_WEBHOOK || "") !== "true") {
     return jsonResponse(request, env, { status:"ignored", event:eventName, reason:"test_mode" });
   }
-  const allowedVariants = String(env.LEMON_PLUS_VARIANT_IDS || "").split(",").map(function(v){return v.trim();}).filter(Boolean);
-  const variantId = String(attrs.variant_id || (attrs.first_order_item && attrs.first_order_item.variant_id) || "");
-  if (!attrs.test_mode && allowedVariants.length && variantId && !allowedVariants.includes(variantId)) {
+  /* Store and variant are required, not optional: an event that
+     cannot prove it belongs to this store's Plus variants never
+     grants or revokes. Missing operator config fails closed with
+     503 so Lemon retries after configuration is fixed. */
+  const allowedVariants = String(env.LEMON_PLUS_VARIANT_IDS || "")
+    .split(",").map(function (v) { return v.trim(); }).filter(Boolean);
+  if (!env.LEMON_STORE_ID || !allowedVariants.length || !env.ENTITLEMENTS) {
+    return jsonResponse(request, env, { detail:"Webhook not configured." }, 503);
+  }
+  const variantId = String(attrs.variant_id ||
+    (attrs.first_order_item && attrs.first_order_item.variant_id) || "");
+  if (!variantId || !allowedVariants.includes(variantId)) {
     return jsonResponse(request, env, { status:"ignored", event:eventName, reason:"variant" });
   }
-  if (env.LEMON_STORE_ID && attrs.store_id && String(attrs.store_id) !== String(env.LEMON_STORE_ID)) {
+  if (!attrs.store_id || String(attrs.store_id) !== String(env.LEMON_STORE_ID)) {
     return jsonResponse(request, env, { status:"ignored", event:eventName, reason:"store" });
   }
-  const now = new Date();
+
+  const isOrderEvent = eventName.startsWith("order_");
+  const subscriptionId = isOrderEvent ? "" : dataId;
+  let userId = String(customData.user_id || "");
+  if (!userId && subscriptionId) {
+    userId = String(await env.ENTITLEMENTS.get("lemon-sub:" + subscriptionId) || "");
+  }
+  if (!userId && isOrderEvent && dataId) {
+    userId = String(await env.ENTITLEMENTS.get("lemon-order:" + dataId) || "");
+  }
+  if (!userId || !/^[A-Za-z0-9_-]{1,128}$/.test(userId)) {
+    return jsonResponse(request, env, { status:"ignored", event:eventName, reason:"unknown_user" });
+  }
+  /* Remember subscription/order -> user so renewal, cancellation and
+     refund events resolve even without custom_data. */
+  if (subscriptionId) {
+    await env.ENTITLEMENTS.put("lemon-sub:" + subscriptionId, userId);
+  }
+  if (isOrderEvent && dataId) {
+    await env.ENTITLEMENTS.put("lemon-order:" + dataId, userId);
+  }
   if (eventName === "order_created") {
-    // A one-off order alone never grants Plus; subscription events do.
     return jsonResponse(request, env, { status:"ignored", event:eventName, reason:"order_only" });
   }
 
-  if (eventName === "order_refunded") {
-    await patchFirestoreDoc(env, "users/" + userId, {
-      passExpiresAt:null,
-      isSubscribed:false,
-      lastPlanUpdate:now.toISOString()
-    });
-    return jsonResponse(request, env, { status:"success", event:eventName });
+  const current = (await readEntitlementDoc(env, userId)) || {};
+  const result = applyLemonEvent(current, {
+    eventName:eventName, attrs:attrs, dataId:dataId, subscriptionId:subscriptionId
+  }, env, new Date());
+  if (result.action !== "apply") {
+    return jsonResponse(request, env, { status:"ignored", event:eventName, reason:result.reason });
   }
-
-  const activeEvents = new Set([
-    "subscription_created",
-    "subscription_payment_success",
-    "subscription_resumed",
-    "subscription_unpaused"
-  ]);
-  const inactiveEvents = new Set([
-    "subscription_expired",
-    "subscription_paused",
-    "subscription_payment_failed",
-    "subscription_payment_refunded"
-  ]);
-
-  let shouldActivate = null;
-  if (eventName === "subscription_updated") {
-    shouldActivate = status === "active" || status === "on_trial";
-  } else if (activeEvents.has(eventName)) {
-    shouldActivate = true;
-  } else if (inactiveEvents.has(eventName)) {
-    shouldActivate = false;
-  }
-
-  if (shouldActivate !== null) {
-    await saveEntitlement(env, userId, {
-      isSubscribed:shouldActivate,
-      lastPlanUpdate:now.toISOString()
-    });
-  }
-
+  await saveEntitlement(env, userId, result.fields);
   return jsonResponse(request, env, { status:"success", event:eventName });
+}
+
+/* ---- Voice endpoints ---------------------------------------------
+   Natural voice is the Google Translate TTS proxy (the live voice);
+   text is chunked under the upstream limit and MP3 parts joined.
+   Mic transcription stays on Groq Whisper. Both endpoints are
+   abuse-prone, so: allowlisted Origin required (never "*"), per-IP
+   minute + daily caps, global daily cap, size caps and timeouts.
+   Counters are per-isolate load shedding, like the chat guardrails. */
+const audioRateBuckets = new Map();
+function audioRateLimited(kind, request, env) {
+  const prefix = kind.toUpperCase();
+  const minuteLimit = envInt(env, prefix + "_RATE_LIMIT_PER_MINUTE", kind === "tts" ? 60 : 6, 1, 10000);
+  const dailyPerIp = envInt(env, prefix + "_DAILY_LIMIT_PER_IP", kind === "tts" ? 300 : 60, 1, 100000);
+  const dailyGlobal = envInt(env, prefix + "_DAILY_GLOBAL_LIMIT", kind === "tts" ? 5000 : 500, 1, 1000000);
+  const now = Date.now();
+  const day = new Date(now).toISOString().slice(0, 10);
+  const ip = requestIp(request);
+  const minuteKey = kind + ":m:" + ip;
+  const dailyKey = kind + ":d:" + day + ":" + ip;
+  const globalKey = kind + ":g:" + day;
+  const minute = (audioRateBuckets.get(minuteKey) || []).filter(function (at) { return at > now - 60000; });
+  if (minute.length >= minuteLimit) return true;
+  if ((audioRateBuckets.get(dailyKey) || 0) >= dailyPerIp) return true;
+  if ((audioRateBuckets.get(globalKey) || 0) >= dailyGlobal) return true;
+  minute.push(now);
+  if (audioRateBuckets.size > 5000) audioRateBuckets.clear();
+  audioRateBuckets.set(minuteKey, minute);
+  audioRateBuckets.set(dailyKey, (audioRateBuckets.get(dailyKey) || 0) + 1);
+  audioRateBuckets.set(globalKey, (audioRateBuckets.get(globalKey) || 0) + 1);
+  return false;
+}
+function audioOriginAllowed(request, env) {
+  const origin = request.headers.get("Origin") || "";
+  return Boolean(origin) && allowedOrigins(env).has(origin);
+}
+function chunkTtsText(text, maxChars) {
+  const limit = maxChars || 180;
+  const parts = String(text || "").match(/[^.!?]+[.!?]+\s*|[^.!?]+$/g) || [];
+  const chunks = [];
+  let current = "";
+  const pushLong = function (value) {
+    let rest = value.trim();
+    while (rest.length > limit) {
+      let cut = rest.lastIndexOf(" ", limit);
+      if (cut < 40) cut = limit;
+      chunks.push(rest.slice(0, cut).trim());
+      rest = rest.slice(cut).trim();
+    }
+    if (rest) chunks.push(rest);
+  };
+  parts.forEach(function (part) {
+    const piece = part.trim();
+    if (!piece) return;
+    if ((current + " " + piece).trim().length <= limit) {
+      current = (current + " " + piece).trim();
+    } else {
+      if (current) chunks.push(current);
+      current = "";
+      if (piece.length > limit) pushLong(piece);
+      else current = piece;
+    }
+  });
+  if (current) chunks.push(current);
+  return chunks.filter(Boolean);
+}
+async function handleTts(request, env, fetchImpl) {
+  if (!audioOriginAllowed(request, env)) {
+    return jsonResponse(request, env, { detail:"Origin not allowed." }, 403);
+  }
+  if (audioRateLimited("tts", request, env)) {
+    return jsonResponse(request, env, { detail:"Voice rate limit reached. Please pause and try again." }, 429);
+  }
+  let body;
+  try { body = await request.json(); } catch (_) { body = {}; }
+  const maxChars = envInt(env, "TTS_MAX_CHARS", 900, 50, 5000);
+  const text = sanitizeInput(body && body.text, maxChars + 1);
+  if (!text) return jsonResponse(request, env, { detail:"Voice unavailable" }, 503);
+  if (text.length > maxChars) {
+    return jsonResponse(request, env, { detail:"Text too long for voice." }, 413);
+  }
+  const lang = /^[a-z]{2}(?:-[A-Z]{2})?$/.test(String(body && body.lang || ""))
+    ? String(body.lang) : "en";
+  const chunks = chunkTtsText(text, 180);
+  const audioParts = [];
+  let totalBytes = 0;
+  for (const chunk of chunks) {
+    const url = "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=" +
+      encodeURIComponent(lang) + "&q=" + encodeURIComponent(chunk);
+    let response;
+    try {
+      response = await fetchWithTimeout(url, {
+        headers:{ "User-Agent":"Mozilla/5.0", "Accept":"audio/mpeg" }
+      }, envInt(env, "TTS_TIMEOUT_MS", 8000, 1000, 30000), fetchImpl);
+    } catch (_) {
+      return jsonResponse(request, env, { detail:"Voice unavailable" }, 503);
+    }
+    if (!response || !response.ok) {
+      return jsonResponse(request, env, { detail:"Voice unavailable" }, 503);
+    }
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (!bytes.length) return jsonResponse(request, env, { detail:"Voice unavailable" }, 503);
+    totalBytes += bytes.length;
+    if (totalBytes > 4 * 1024 * 1024) {
+      return jsonResponse(request, env, { detail:"Voice response too large." }, 502);
+    }
+    audioParts.push(bytes);
+  }
+  const audio = new Uint8Array(totalBytes);
+  let offset = 0;
+  audioParts.forEach(function (part) { audio.set(part, offset); offset += part.length; });
+  const headers = corsHeaders(request, env);
+  headers.set("Content-Type", "audio/mpeg");
+  headers.set("Cache-Control", "no-store");
+  return new Response(audio, { status:200, headers:headers });
+}
+const TRANSCRIBE_AUDIO_TYPES = /^(?:audio\/(?:webm|mp4|mpeg|mp3|wav|x-wav|ogg|m4a|x-m4a|aac|flac)|video\/mp4)(?:;.*)?$/i;
+async function handleTranscribe(request, env, fetchImpl) {
+  if (!audioOriginAllowed(request, env)) {
+    return jsonResponse(request, env, { detail:"Origin not allowed." }, 403);
+  }
+  if (audioRateLimited("transcribe", request, env)) {
+    return jsonResponse(request, env, { detail:"Mic rate limit reached. Please pause and try again." }, 429);
+  }
+  if (!env.GROQ_API_KEY) {
+    return jsonResponse(request, env, { detail:"Transcription unavailable" }, 503);
+  }
+  const maxBytes = envInt(env, "TRANSCRIBE_MAX_BYTES", 2097152, 1024, 26214400);
+  const declared = Number(request.headers.get("Content-Length") || 0);
+  if (declared > maxBytes + 65536) {
+    return jsonResponse(request, env, { detail:"Recording too large. Please keep it short." }, 413);
+  }
+  let form;
+  try { form = await request.formData(); } catch (_) {
+    return jsonResponse(request, env, { detail:"Transcription unavailable" }, 400);
+  }
+  const file = form.get("file");
+  if (!file || typeof file.size !== "number") {
+    return jsonResponse(request, env, { detail:"Transcription unavailable" }, 400);
+  }
+  /* Size cap is the duration proxy (browser Opus/MP4 voice is
+     low-bitrate); the returned duration is also checked below. */
+  if (file.size > maxBytes) {
+    return jsonResponse(request, env, { detail:"Recording too large. Please keep it short." }, 413);
+  }
+  if (file.type && !TRANSCRIBE_AUDIO_TYPES.test(file.type)) {
+    return jsonResponse(request, env, { detail:"Unsupported audio type." }, 415);
+  }
+  const out = new FormData();
+  out.append("file", file, file.name || "voice.webm");
+  out.append("model", "whisper-large-v3-turbo");
+  out.append("response_format", "verbose_json");
+  let response;
+  try {
+    response = await fetchWithTimeout(
+      "https://api.groq.com/openai/v1/audio/transcriptions",
+      { method:"POST", headers:{ Authorization:"Bearer " + env.GROQ_API_KEY }, body:out },
+      envInt(env, "TRANSCRIBE_TIMEOUT_MS", 30000, 3000, 90000),
+      fetchImpl
+    );
+  } catch (_) {
+    return jsonResponse(request, env, { detail:"Transcription unavailable" }, 503);
+  }
+  const data = await response.json().catch(function () { return {}; });
+  if (!response.ok) {
+    return jsonResponse(request, env, { detail:"Transcription unavailable" }, 503);
+  }
+  const maxSeconds = envInt(env, "TRANSCRIBE_MAX_SECONDS", 180, 10, 1800);
+  if (Number(data.duration) > maxSeconds) {
+    return jsonResponse(request, env, { detail:"Recording too long. Please keep it under " + maxSeconds + " seconds." }, 413);
+  }
+  return jsonResponse(request, env, { text:String(data.text || "").slice(0, 2000) }, 200);
 }
 
 function health(env) {
@@ -2166,13 +2824,13 @@ function health(env) {
     cloud_provider:"scarce-provider-pool",
     cloud_configured:providerPoolSummary(env).some(function (item) { return item.configured; }),
     providers:providerPoolSummary(env),
-    db_connected:Boolean(env.ENTITLEMENTS || env.FIREBASE_SERVICE_ACCOUNT), db_verified:Boolean(env.ENTITLEMENTS), entitlement_store:env.ENTITLEMENTS ? "cloudflare-kv" : "firestore"
+    db_connected:Boolean(env.ENTITLEMENTS), db_verified:Boolean(env.ENTITLEMENTS), entitlement_store:"cloudflare-kv"
   };
 }
 
 function readiness(env) {
   const checks = {
-    database:Boolean(env.FIREBASE_SERVICE_ACCOUNT && env.FIREBASE_PROJECT_ID),
+    database:Boolean(env.ENTITLEMENTS),
     cloud_ai:providerPoolSummary(env).some(function (item) { return item.configured; }),
     lemon_webhook_secret:Boolean(env.LEMON_WEBHOOK_SECRET),
     guest_hash_salt:Boolean(env.GUEST_HASH_SALT),
@@ -2247,6 +2905,24 @@ export const __test = {
   verifyLemonSignature:verifyLemonSignature,
   verifyConfiguredLemonSignature:verifyConfiguredLemonSignature,
   resolveEntitlement:resolveEntitlement,
+  sanitizeHistory:sanitizeHistory,
+  dedupeRepeatedSentences:dedupeRepeatedSentences,
+  hasRepeatedSentence:hasRepeatedSentence,
+  parseNumberedItems:parseNumberedItems,
+  incompleteReasons:incompleteReasons,
+  isTruncationFinishReason:isTruncationFinishReason,
+  verifyReferences:verifyReferences,
+  invalidChapterReferences:invalidChapterReferences,
+  cloudBudgetLimits:cloudBudgetLimits,
+  plusAccess:plusAccess,
+  applyLemonEvent:applyLemonEvent,
+  handleLemonWebhook:handleLemonWebhook,
+  saveEntitlement:saveEntitlement,
+  readEntitlementDoc:readEntitlementDoc,
+  chunkTtsText:chunkTtsText,
+  audioRateLimited:audioRateLimited,
+  handleTts:handleTts,
+  handleTranscribe:handleTranscribe,
   consumeEntitlement:consumeEntitlement,
   parseFsDocument:parseFsDocument,
   fsValue:fsValue
@@ -2269,17 +2945,10 @@ export default {
       }
 
       if (request.method === "POST" && path === "/tts") {
-        const body=await request.json().catch(()=>({})); const text=String(body.text||"").slice(0,1800);
-        if(!text) return jsonResponse(request,env,{detail:"Voice unavailable"},503);
-        const spoken=text.slice(0,180).replace(/\s+\S*$/,"")||text.slice(0,180);const r=await fetch("https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&q="+encodeURIComponent(spoken),{headers:{"User-Agent":"Mozilla/5.0"}});if(!r.ok)return jsonResponse(request,env,{detail:"Voice unavailable"},503);const audio=await r.arrayBuffer();
-        return new Response(audio,{headers:{"Content-Type":"audio/mpeg","Access-Control-Allow-Origin":"*","Cache-Control":"public, max-age=86400"}});
+        return await handleTts(request, env);
       }
       if (request.method === "POST" && path === "/transcribe") {
-        const form = await request.formData(); const file = form.get("file");
-        if (!file || !env.GROQ_API_KEY) return jsonResponse(request, env, {detail:"Transcription unavailable"}, 503);
-        const out = new FormData(); out.append("file", file, file.name||"voice.webm"); out.append("model", "whisper-large-v3-turbo");
-        const r = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {method:"POST", headers:{Authorization:"Bearer "+env.GROQ_API_KEY}, body:out});
-        const d = await r.json().catch(()=>({})); return jsonResponse(request, env, {text:d.text||""}, r.ok?200:503);
+        return await handleTranscribe(request, env);
       }
       if (request.method === "POST" && ["/chat", "/api/chat"].includes(path)) {
         return await handleChat(request, env);
