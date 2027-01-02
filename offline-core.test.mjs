@@ -435,5 +435,25 @@ console.log("grammar: plural detail subjects OK");
   console.log("complete book/set routing OK");
 }
 
+
+// Cloud-required routing: multi-person prayer, list extras, playful, grief
+{
+  const cases = [
+    ["Please pray for my father recovering after heart surgery, frightened of being a burden, for my mother who is exhausted, and for me far away feeling distant.", "prayer"],
+    ["List all nine fruit of the Spirit in order, explain each in one sentence, then a closing sentence.", "comfort"],
+    ["What is your favourite sandwich filling? Defend it like a parable.", "comfort"],
+    ["My sister died at nineteen despite our prayers. Where were You, God?", "comfort"]
+  ];
+  for (const [q, mode] of cases) {
+    const r = engine.decideRoute(q, mode, true, { isSubscribed:false });
+    assert.strictEqual(r.route, "cloud-standard", q+" must go cloud, got "+r.route+"/"+r.reason);
+    assert.strictEqual(r.requiresCloud, true, q+" requiresCloud");
+  }
+  // Exact named prayer and plain complete set still local
+  assert.strictEqual(engine.decideRoute("Teach me St Michael prayer", "comfort", true, {}).route, "local");
+  assert.strictEqual(engine.decideRoute("What is the fruit of the Spirit?", "comfort", true, {}).route, "local");
+  console.log("cloud-required routing OK");
+}
+
 console.log("\nSample reply (" + wordCount(texts[1]) + " words):\n---\n" + texts[1] + "\n---");
 console.log("ALL TESTS PASSED");

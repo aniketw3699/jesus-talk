@@ -3738,6 +3738,14 @@
            fallback below is unreachable. Cloud errors are never journaled. */
         if (res.status === 429 || data.error === "RATE_LIMITED" ||
             data.error === "SERVICE_DEGRADED" || data.localFallback === true) {
+          /* Multi-person prayer / list+explain / playful / grief need
+             cloud: a local template would omit people, concerns,
+             explanations or lament, so be honest and ask to retry. */
+          if (routeDecision && (routeDecision.requiresCloud ||
+              (routeDecision.plan && routeDecision.plan.requiresCloud))) {
+            appendBotBubble("I could not reach the deeper answer service just now, and I do not want to give you a generic reply that misses the people and details you named. Please tap send again in a moment; your words above are kept here.", turnRecipient);
+            return;
+          }
           const handled = await answerWithDeviceKnowledge(text, turnRecipient);
           if (!handled) await answerWithPrivateLocalMode(text, turnRecipient, 'network-fallback', turnMode);
           return;

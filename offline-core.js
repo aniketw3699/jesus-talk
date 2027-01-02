@@ -1677,7 +1677,7 @@
     const wantsPrayer = !noPrayer && /\b(pray|prayer|blessing|bless me|intercede)\b/.test(clean);
     const wantsVerse = /\b(verse|passage|scripture quote|quote from the bible)\b/.test(clean);
     const wantsIncident = /\b(incident|story|example)\b.*\b(bible|scripture)\b|\b(bible|scripture)\b.*\b(incident|story|example)\b/.test(clean);
-    const wantsList = /\b(list|bullet|numbered|steps|points)\b/.test(clean);
+    const wantsList = /\b(list|bullet|numbered|steps|points|fruit of the spirit|commandments|apostles|books of)\b/.test(clean);
     const explicitCloud = /\b(ask deeper|use ai|cloud ai|deeper answer|go deeper)\b/.test(clean);
     const complex = typeof isComplexDeepQuestion === "function" &&
       isComplexDeepQuestion(text, selectedMode);
@@ -1715,6 +1715,18 @@
       localConfidence = qaTop ? Math.min(0.85, 0.3 + qaTop.score / 20) : 0.3;
     }
 
+    const explainEach = /\b(?:explain|describe|meaning of)\b[^?.]{0,40}\b(?:each|every|one)\b|\beach\b[^?.]{0,30}\b(?:explain\w*|one sentence|meaning|described?)\b|\bone sentence (?:for|on) each\b/.test(clean);
+    const closingSentence = /\b(?:closing|final|concluding|last) sentence\b|\bend with (?:a|one) (?:sentence|line|blessing|prayer)\b/.test(clean);
+    const listExtras = wantsList || explainEach || closingSentence ? (explainEach || closingSentence) : false;
+    const playful = !wantsPrayer && !namedTraditionalPrayer &&
+      /\b(?:favou?rite|sandwich|pizza|penguin|disco|joke|funny|silly|playful|whimsical)\b/.test(clean) &&
+      !/\b(?:died|death|surgery|hospital|suicide|abuse|divorce)\b/.test(clean);
+    const griefDepth = /\b(?:died|death|passed away|grief|grieving|bereav\w*|funeral|lost (?:my|our) (?:sister|brother|mother|father|son|daughter|wife|husband|child|baby|friend))\b/.test(clean);
+    const relationMentions = (clean.match(/\b(?:father|dad|mother|mom|mum|sister|brother|wife|husband|son|daughter|grandfather|grandmother|child|baby|friend|neighbou?r)\b/g) || []).length;
+    const concernMentions = (clean.match(/\b(?:burden|exhaust\w*|worn out|distant|far away|recover\w*|surgery|hospital|pain|afraid|frightened|anxious|guilt\w*|sleep|rent|debt|lonely|angry|grief|died)\b/g) || []).length;
+    const prayerComplex = wantsPrayer && !namedTraditionalPrayer &&
+      (relationMentions >= 2 || concernMentions >= 2 || clean.split(" ").length >= 28);
+    const requiresCloud = prayerComplex || listExtras || playful || griefDepth;
     const includePrayer = !noPrayer && !verseOnly && (wantsPrayer || selectedMode === "prayer" ||
       effectiveAnalysis.primary.id === "gratitude");
     const includeVerse = wantsVerse ||
@@ -1738,6 +1750,13 @@
       includeStep:intent === "guidance" || intent === "follow_up" ||
         (intent === "personal_prayer_comfort" && effectiveAnalysis.confidence >= 0.4),
       complex:complex,
+      explainEach:explainEach,
+      closingSentence:closingSentence,
+      listExtras:listExtras,
+      playful:playful,
+      griefDepth:griefDepth,
+      prayerComplex:prayerComplex,
+      requiresCloud:requiresCloud,
       explicitCloud:explicitCloud,
       localConfidence:localConfidence,
       cloudEligible:explicitCloud || selectedMode === "study" ||
@@ -2046,7 +2065,7 @@
         privacy:"local"
       };
     }
-    const setHit=LOCAL_SETS.find(function(e){return e[0].test(normalize(text));});
+    const setHit=plan.listExtras ? null : LOCAL_SETS.find(function(e){return e[0].test(normalize(text));});
     if (setHit) return {route:"local-complete-set",reply:setHit[1],analysis:{topic:"general",intent:"knowledge_question",confidence:1,needs:[],includeIncident:false,includeVerse:true,includePrayer:false},scriptureRefs:[],journey:"",privacy:"local"};
     const offTopicAction = explicitOffTopic(text);
     const genericOutsideBible = offTopicAction &&
@@ -2250,12 +2269,27 @@
     if (plan.intent === "casual_identity_greeting") {
       return Object.assign({ route:"local", reason:"casual-conversation" }, base);
     }
-    if (plan.intent === "off_topic") {
-      return Object.assign({ route:"local", reason:"off-topic-redirect" }, base);
-    }
     if (!isOnline) return Object.assign({ route:"local", reason:"offline" }, base);
     if (plan.intent === "named_traditional_prayer" && plan.namedPrayerId) {
       return Object.assign({ route:"local", reason:"exact-named-prayer" }, base);
+    }
+    /* Multi-person prayer, list+explain/closing, playful and grief
+       depth must go cloud: local templates omit people/concerns,
+       explanations and lament. Never substitute them online. */
+    if (plan.requiresCloud) {
+      return Object.assign({
+        route:"cloud-standard",
+        cloudMode:selectedMode === "prayer" || plan.prayerComplex ? "prayer" : "comfort",
+        reason:plan.prayerComplex ? "multi-person-prayer-cloud"
+          : plan.listExtras ? "list-extras-cloud"
+          : plan.playful ? "playful-cloud" : "grief-depth-cloud",
+        priority:opts.isSubscribed ? "plus" : "free",
+        requiresConfirmation:false,
+        requiresCloud:true
+      }, base);
+    }
+    if (plan.intent === "off_topic") {
+      return Object.assign({ route:"local", reason:"off-topic-redirect" }, base);
     }
     if (plan.verseOnly) return Object.assign({ route:"local", reason:"verse-only" }, base);
     if (LOCAL_SETS.some(function(e){return e[0].test(normalize(text));})) return Object.assign({ route:"local", reason:"complete-set" }, base);
