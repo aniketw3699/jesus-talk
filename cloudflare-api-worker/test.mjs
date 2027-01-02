@@ -567,6 +567,46 @@ assert.equal(notFound.status, 404);
   assert.match(denial.signInBenefit, /5 free/); assert.equal(denial.localFallback, true);
 }
 
+
+// --- Bible book sets + multi-concern personal guidance ---
+{
+  for (const [q,count] of [["List all 27 New Testament books",27],
+      ["Name the books of the Old Testament",39],
+      ["List all 66 books of the Bible",66],
+      ["List the twenty-seven books of the New Testament",27]]) {
+    const plan = __test.planResponse(q, "conversation");
+    assert.equal(plan.knownCount, count, q);
+    assert.equal(plan.requestedCount, count, q);
+    assert.equal(plan.countVerified, true, q);
+    assert.equal(plan.wantsCompleteSet, true, q);
+  }
+  const ntPlan = __test.planResponse("List all 27 New Testament books", "conversation");
+  const ntList = "The 27 books of the New Testament, in order:\n" +
+    Array.from({length:27},(_,i)=>`${i+1}. Book${i+1}`).join("\n") + ".";
+  assert.deepEqual(__test.incompleteReasons(ntList, ntPlan, ""), [],
+    "one-word book names are complete list items, not fragments");
+  assert(__test.incompleteReasons("God made us in His image (Genesis 1:27) and loves us dearly today.", ntPlan, "")
+    .some((r)=>/exactly 27/.test(r)), "generic no-list answer must fail list validation");
+  const kings = __test.planResponse("List every king of Israel and Judah, complete list", "conversation");
+  assert.equal(kings.wantsCompleteSet, true);
+  assert.equal(kings.countVerified, false, "kings count unverified: scope honestly, never claim exhaustive");
+
+  const msg = "My bakery sales fell because of roadworks, rent is due, I cannot sleep, and I feel guilty praying about money. What should I do this week?";
+  const plan = __test.planResponse(msg, "comfort");
+  const labels = plan.concerns.map((c)=>c.label).join(",");
+  for (const need of ["guilt","money","work","sleep"]) assert.match(labels, new RegExp(need));
+  assert.equal(plan.needsConcreteStep, true);
+  const missing = __test.validateReplyQuality(msg,
+    "God is near to you in this hard season and He hears every prayer you bring to Him with a sincere and trusting heart today. Rest in His peace and remember that He has not forgotten you or your family in this difficult time of waiting and uncertainty.",
+    plan, null);
+  assert(missing.some((r)=>/guilt/.test(r)), "missing guilt concern must be flagged: "+missing.join(" | "));
+  assert(missing.some((r)=>/concrete next step/.test(r)), "missing concrete step must be flagged");
+  const good = __test.validateReplyQuality(msg,
+    "Praying about money is not selfish, so let that guilt go: God invites honest prayer about daily needs. Your bakery sales and the roadworks are a real pressure, and rent due adds fear, so this week write down every expense, call your landlord before the due date to ask for a short extension, and put a simple sign where customers can still reach you. For sleep, read Psalm 4 slowly tonight and leave the list with God instead of rehearsing it in bed.",
+    plan, null);
+  assert.deepEqual(good, [], "multi-concern answer addressing all + steps must pass: "+good.join(" | "));
+}
+
 console.log("PASS: Cloudflare API Worker unit/contract tests.");
 
 // Guest Ask Deeper must survive a misconfigured Firestore service account.
@@ -1434,6 +1474,135 @@ function mockKv() {
   const cacheKey = __test.sharedCacheKey({}, "Make a village cricket team from the disciples, first pick and wicket-keeper?", "conversation", playfulPlan);
   assert(cacheKey, "non-private playful answer cacheable");
   console.log("sub-request/medical/serious-followup OK");
+}
+
+
+// --- Bible book sets + multi-concern personal guidance ---
+{
+  for (const [q,count] of [["List all 27 New Testament books",27],
+      ["Name the books of the Old Testament",39],
+      ["List all 66 books of the Bible",66],
+      ["List the twenty-seven books of the New Testament",27]]) {
+    const plan = __test.planResponse(q, "conversation");
+    assert.equal(plan.knownCount, count, q);
+    assert.equal(plan.requestedCount, count, q);
+    assert.equal(plan.countVerified, true, q);
+    assert.equal(plan.wantsCompleteSet, true, q);
+  }
+  const ntPlan = __test.planResponse("List all 27 New Testament books", "conversation");
+  const ntList = "The 27 books of the New Testament, in order:\n" +
+    Array.from({length:27},(_,i)=>`${i+1}. Book${i+1}`).join("\n") + ".";
+  assert.deepEqual(__test.incompleteReasons(ntList, ntPlan, ""), [],
+    "one-word book names are complete list items, not fragments");
+  assert(__test.incompleteReasons("God made us in His image (Genesis 1:27) and loves us dearly today.", ntPlan, "")
+    .some((r)=>/exactly 27/.test(r)), "generic no-list answer must fail list validation");
+  const kings = __test.planResponse("List every king of Israel and Judah, complete list", "conversation");
+  assert.equal(kings.wantsCompleteSet, true);
+  assert.equal(kings.countVerified, false, "kings count unverified: scope honestly, never claim exhaustive");
+
+  const msg = "My bakery sales fell because of roadworks, rent is due, I cannot sleep, and I feel guilty praying about money. What should I do this week?";
+  const plan = __test.planResponse(msg, "comfort");
+  const labels = plan.concerns.map((c)=>c.label).join(",");
+  for (const need of ["guilt","money","work","sleep"]) assert.match(labels, new RegExp(need));
+  assert.equal(plan.needsConcreteStep, true);
+  const missing = __test.validateReplyQuality(msg,
+    "God is near to you in this hard season and He hears every prayer you bring to Him with a sincere and trusting heart today. Rest in His peace and remember that He has not forgotten you or your family in this difficult time of waiting and uncertainty.",
+    plan, null);
+  assert(missing.some((r)=>/guilt/.test(r)), "missing guilt concern must be flagged: "+missing.join(" | "));
+  assert(missing.some((r)=>/concrete next step/.test(r)), "missing concrete step must be flagged");
+  const good = __test.validateReplyQuality(msg,
+    "Praying about money is not selfish, so let that guilt go: God invites honest prayer about daily needs. Your bakery sales and the roadworks are a real pressure, and rent due adds fear, so this week write down every expense, call your landlord before the due date to ask for a short extension, and put a simple sign where customers can still reach you. For sleep, read Psalm 4 slowly tonight and leave the list with God instead of rehearsing it in bed.",
+    plan, null);
+  assert.deepEqual(good, [], "multi-concern answer addressing all + steps must pass: "+good.join(" | "));
+}
+
+
+// Playful format / shame / time-boxed / decision / blank citation / blending
+{
+  const sceneMsg = "Imagine the disciples' group chat at the feeding of the five thousand. Give me exactly four messages, keep it playful.";
+  const sp = __test.planResponse(sceneMsg, "conversation");
+  assert.equal(sp.playful, true); assert.equal(sp.playfulScene, true);
+  assert.equal(sp.playfulFormatCount, 4, JSON.stringify(sp));
+  const badScene = __test.validateReplyQuality(sceneMsg,
+    "Ha, imagine the disciples with phones. The Bible does not claim that preference, so I will not pretend it does, but warm humour and gratitude for God's good creation are fitting. Enjoy the joke, and let it turn into thanksgiving today.",
+    sp, null);
+  assert(badScene.some((r)=>/playful exact format/i.test(r)), "missing 4 messages flagged: "+badScene.join(" | "));
+  const goodScene = __test.validateReplyQuality(sceneMsg,
+    "Ha — the disciples' group chat at the feeding of the five thousand:\n" +
+    "1. Philip: \"Five loaves and two fish is the whole catering budget.\"\n" +
+    "2. Andrew: \"A boy offered his lunch. I counted twice.\"\n" +
+    "3. Peter: \"Everyone is sitting in groups. Something is happening.\"\n" +
+    "4. Thomas: \"Twelve baskets of leftovers. I need to see this.\"\n" +
+    "The miracle point is real: Jesus fed the crowd from a small offered lunch, with abundance to spare (John 6).",
+    sp, null);
+  assert(!goodScene.some((r)=>/playful exact format/i.test(r)), "exact scene passes: "+goodScene.join(" | "));
+
+  const shameMsg = "I feel so much shame about job applications. Give me a realistic two-hour plan for tonight.";
+  const shp = __test.planResponse(shameMsg, "comfort");
+  assert.equal(shp.shameNotGuilt, true); assert.equal(shp.timeBoxedMinutes, 120, JSON.stringify(shp));
+  assert(shp.concerns.some((c)=>c.label==="shame"), "shame concern separate");
+  const badShame = __test.validateReplyQuality(shameMsg,
+    "Confess your shame and receive forgiveness, then rest in His peace tonight. God hears you and He has not forgotten you in this hard season of waiting. Keep trusting Him and do not give up hope, because He is near to you always.",
+    shp, null);
+  assert(badShame.some((r)=>/shame/i.test(r)), "shame confession framing flagged: "+badShame.join(" | "));
+  assert(badShame.some((r)=>/time-boxed/i.test(r)), "missing timeline/script flagged");
+  const goodShame = __test.validateReplyQuality(shameMsg,
+    "Shame is not guilt: guilt says I did wrong, shame says I am wrong and unworthy, and Christ answers shame with no condemnation and beloved identity (Romans 8:1). " +
+    "1. Minutes 0-10: settle, silence the phone, choose three roles. 2. Minutes 10-50: tailor and send application one. " +
+    "3. Minutes 50-60: stand, stretch and breathe. 4. Minutes 60-100: tailor and send application two. " +
+    "5. Minutes 100-120: log what you sent, write tomorrow's first step, close the laptop and rest. " +
+    "Say this to yourself: \"A silent inbox is not my identity; I am beloved before I am employed, and tonight I work faithfully then rest.\"",
+    shp, null);
+  assert(!goodShame.some((r)=>/shame|time-boxed/i.test(r)), "good shame plan passes: "+goodShame.join(" | "));
+
+  const hist = [{role:"user",content:"My grandfather died last month; his empty chair is at Sunday lunch."},
+                {role:"assistant",content:"Grief lives in ordinary places like that chair."}];
+  const decMsg = "Should I write the note or leave the chair? Don't say move on.";
+  const dp = __test.planResponse(decMsg, "comfort", hist);
+  assert.equal(dp.decisionFollowup, true);
+  const badDec = __test.validateReplyQuality(decMsg,
+    "Both options are understandable. Writing a note can help some people, and leaving the chair can help others. " +
+    "Take your time, talk with family, and remember God is near to the brokenhearted in every season of grief and remembering (Psalm 34:18).",
+    dp, null);
+  assert(badDec.some((r)=>/decision criterion/i.test(r)), "no criterion flagged: "+badDec.join(" | "));
+  assert(badDec.some((r)=>/decision recommendation/i.test(r)), "no recommendation flagged");
+  const goodDec = __test.validateReplyQuality(decMsg,
+    "Use this criterion: which option helps you remember with love without freezing the room or wounding family at the table? " +
+    "My gentle recommendation is to write the note first and leave the chair for now, then review in a few weeks. " +
+    "I will not tell you to move on; love learns to carry him differently, and Jesus wept at a grave (John 11:35).",
+    dp, null);
+  assert(!goodDec.some((r)=>/decision (criterion|recommendation)/i.test(r)), "good decision passes: "+goodDec.join(" | "));
+
+  for (const broken of ["God is near (cf. ). Rest in Him tonight and trust His peace.",
+                        "God is near (Psalm ). Rest in Him tonight and trust His peace.",
+                        "Hold this verse: ) and rest in His peace tonight with trust.",
+                        "God is near — \nRest in Him tonight and trust His peace."]) {
+    assert(__test.incompleteReasons(broken, __test.planResponse("Comfort me", "comfort"), "")
+      .some((r)=>/blank verse citation/i.test(r)), "blank citation flagged: "+JSON.stringify(broken));
+  }
+
+  const listMsg = "List exactly five Psalms for sleepless nights, each with a distinct reason.";
+  const lp = __test.planResponse(listMsg, "comfort");
+  const blended = __test.validateReplyQuality(listMsg,
+    "Here are five Psalms for sleepless nights:\n" +
+    "1. Psalm 4 — lie down and sleep in peace, cast all your anxiety on Him because He cares for you.\n" +
+    "2. Psalm 23 — the LORD is my shepherd, I lack nothing.\n" +
+    "3. Psalm 91 — shelter in the shadow of the Almighty.\n" +
+    "4. Psalm 121 — help comes from the LORD, maker of heaven and earth.\n" +
+    "5. Psalm 127 — He grants sleep to those He loves.",
+    lp, null);
+  assert(blended.some((r)=>/list verse blending/i.test(r) && /1 Peter 5:7/.test(r)),
+    "blended phrase flagged: "+blended.join(" | "));
+  const cleanList = __test.validateReplyQuality(listMsg,
+    "Here are five Psalms for sleepless nights:\n" +
+    "1. Psalm 4 — in peace I will lie down and sleep, for the LORD keeps me safe.\n" +
+    "2. Psalm 23 — the LORD is my shepherd, I lack nothing.\n" +
+    "3. Psalm 91 — shelter in the shadow of the Almighty.\n" +
+    "4. Psalm 121 — help comes from the LORD, maker of heaven and earth.\n" +
+    "5. Psalm 127 — He grants sleep to those He loves.",
+    lp, null);
+  assert(!cleanList.some((r)=>/list verse blending/i.test(r)), "clean list passes blending: "+cleanList.join(" | "));
+  console.log("playful-format/shame/timebox/decision/citation/blending OK");
 }
 
 console.log("PASS: completeness, entitlement lifecycle, voice caps and chat guard tests.");
