@@ -141,7 +141,8 @@ function peopleInstruction(people) {
   }).filter(Boolean).join("; ");
 }
 const CONCERN_DEFS = [
-    ["guilt/shame", /\b(guilt\w*|ashamed|shame|feel bad|selfish)\b/, /\b(guilt\w*|ashamed|shame|selfish|condemn\w*)\b/i],
+    ["shame", /\b(shame|ashamed|embarrassed|humiliated|feel like a failure)\b/, /\b(shame|ashamed|embarrassed|humiliated|no condemnation|beloved|seen|worthy|identity)\b/i],
+    ["guilt", /\b(guilt\w*|feel bad|selfish)\b/, /\b(guilt\w*|selfish|condemn\w*|confess\w*|forgiv\w*)\b/i],
     ["money/rent/debt", /\b(money|rent|debt|bills?|loan|salary|income|afford|provision)\b/, /\b(money|rent|debt|bills?|loan|salary|income|afford|provision|expenses?)\b/i],
     ["work/business", /\b(work|job|business|bakery|shop|customers?|roadworks|sales)\b/, /\b(work|job|business|bakery|shop|customers?|roadworks|sales)\b/i],
     ["sleep", /\b(sleep|insomnia|awake at night|restless)\b/, /\b(sleep|rest|night)\b/i],
@@ -176,7 +177,7 @@ function extractConcerns(clean) {
 function extractClauseConcerns(text) {
   const clean = String(text || "").toLowerCase().replace(/[’]/g, "'");
   const priority = ["family conflict/argument","interview","scrolling/phone habit","money/rent/debt",
-    "health/recovery","sleep","caregiving","exhaustion","burden fear","grief/loss","guilt/shame",
+    "health/recovery","sleep","caregiving","exhaustion","burden fear","grief/loss","shame","guilt",
     "invisible/unseen","night shift/work exhaustion","loneliness","distance/absence","anger/lament",
     "fear/anxiety","work/business","family/relationship","decision"];
   const clauses = clean.split(/[,;]|\band\b|\bbut\b/).map(function(c){return c.trim();}).filter(Boolean);
@@ -232,7 +233,7 @@ function planResponse(message, mode, history) {
   const countToken="(twenty-seven|thirty-nine|sixty-six|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\\d{1,3})";
   const explicitMatch =
     clean.match(new RegExp("\\b(?:list|name|give|teach|show|state|tell me|what are|which are)\\b[^?.:]{0,40}?\\b" + countToken + "\\b")) ||
-    clean.match(new RegExp("\\b" + countToken + "\\s+(?:commandments|beatitudes|plagues|tribes|apostles|disciples|gospels|verses|steps|points|items|ways|reasons|books|psalms|miracles|parables)\\b")) ||
+    clean.match(new RegExp("\\b" + countToken + "\\s+(?:commandments|beatitudes|plagues|tribes|apostles|disciples|gospels|verses|steps|points|items|ways|reasons|books|psalms|miracles|parables|messages|texts|tweets|lines|captions|posts|comments)\\b")) ||
     clean.match(new RegExp("\\ball\\s+" + countToken + "\\b"));
   const explicitCount = explicitMatch
     ? (countWords[explicitMatch[1]] || Number(explicitMatch[1])) : 0;
@@ -250,6 +251,7 @@ function planResponse(message, mode, history) {
   let requestedCount = explicitCount || (wantsCompleteSet ? knownCount : 0);
   const countVerified = Boolean(knownCount) && (!explicitCount || explicitCount === knownCount);
   let wantsList = wantsCompleteSet || explicitCount > 0 || stepForEach ||
+    /\b(?:\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s+(?:messages?|texts?|tweets?|lines?|captions?)\b/.test(clean) ||
     /\b(?:list|bullet|numbered|steps|points)\b/.test(clean);
   let intent = "conversation";
   if (namedTraditionalPrayer) intent = "named_traditional_prayer";
@@ -312,7 +314,7 @@ function planResponse(message, mode, history) {
   const explainEach = /\b(?:explain|describe|meaning of|what (?:each|it) means?)\b[^?.]{0,40}\b(?:each|every|one)\b|\beach\b[^?.]{0,30}\b(?:explain\w*|one sentence|meaning|described?)\b|\bone sentence (?:for|on) each\b/.test(clean);
   const closingSentence = /\b(?:closing|final|concluding|last) sentence\b|\bend with (?:a|one) (?:sentence|line|blessing|prayer)\b|\bthen (?:a|one) closing\b/.test(clean);
   const listExtras = wantsList && (explainEach || closingSentence);
-  const playfulCues = ["favourite","favorite","sandwich","pizza","penguin","disco","joke","funny","silly","playful","whimsical","cat","dog","pet","asdf","keyboard","lol","haha","tongues","cricket","wicket-keeper","wicket keeper","socks"]
+  const playfulCues = ["favourite","favorite","sandwich","pizza","penguin","disco","joke","funny","silly","playful","whimsical","cat","dog","pet","asdf","keyboard","lol","haha","tongues","cricket","wicket-keeper","wicket keeper","socks","group chat","disciples","messages","texts"]
     .filter(function(c){return new RegExp("\\b"+c+"\\b").test(clean);});
   const playful = !wantsPrayer && !namedTraditionalPrayer &&
     !/\b(?:died|death|grief|biopsy|cancer|surgery|hospital|funeral|bereav\w*)\b/.test(clean) &&
@@ -335,11 +337,27 @@ function planResponse(message, mode, history) {
     (people.length >= 2 || relations.length >= 2 || concerns.length >= 2 || clean.split(" ").length >= 28);
   const theologyPassage = namedRefs.length > 0 && namedTerms.length > 0;
   const theologyDepth = theologyPassage || (namedTerms.length >= 2 && /\b(?:explain|meaning|what does|what is)\b/.test(clean));
+  const playfulFormatMatch = clean.match(/\b(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s+(messages?|texts?|tweets?|lines?|captions?|posts?|comments?)\b/);
+  const playfulFormatCount = playfulFormatMatch
+    ? (countWords[playfulFormatMatch[1]] || Number(playfulFormatMatch[1])) : 0;
+  const playfulFormatUnit = playfulFormatMatch ? playfulFormatMatch[2] : "";
+  const playfulScene = playful && (/group chat|text messages?|whatsapp|chat between|dialogue|conversation between|imagine (?:the )?(?:disciples|apostles)|scene\b/.test(clean) || playfulFormatCount > 0);
+  const durationMatch = clean.match(/\b(\d+(?:\.\d+)?|one|two|three|four|five|six|half an?|an?)\s*-?\s*(hours?|hrs?|minutes?|mins?)\b/);
+  const timeBoxedMinutes = durationMatch && /\b(plan|schedule|routine|structure|organise|organize|what (?:should|can) i do)\b/.test(clean)
+    ? Math.max(15, Math.min(480, Math.round((/half/.test(durationMatch[1]) ? 0.5 : /^(a|an)$/.test(durationMatch[1]) ? 1 : /^\d/.test(durationMatch[1]) ? parseFloat(durationMatch[1]) : (countWords[durationMatch[1]] || 1)) * (/hour|hr/.test(durationMatch[2]) ? 60 : 1))))
+    : 0;
+  const shameNotGuilt = /\b(shame|ashamed|embarrassed|humiliated|feel like a failure)\b/.test(clean);
+  const decisionFollowup = !stepForEach && !/\bwhich (?:one )?first\b|\bwhat first\b/.test(clean) &&
+    (/\bshould i\b[^?.]{0,90}\bor\b/.test(clean) ||
+    /\bwhich (?:one|should i|is better)\b/.test(clean) ||
+    /\bdecide between\b|\bhelp me decide\b/.test(clean));
   const maxWords = listExtras ? Math.max(220, (requestedCount || 9) * 20 + 70)
     : wantsList ? Math.max(deep ? 200 : 130, listWords)
     : prayerComplex || griefWhy ? 230
     : griefDepth ? 200
     : theologyDepth ? 230
+    : playfulScene || timeBoxedMinutes ? 260
+    : decisionFollowup ? 200
     : playful ? 100
     : complex ? (deep ? 240 : 210)
     : (deep ? 190 : (concerns.length >= 2 ? 170 : (clean.split(" ").length <= 6 ? 70 : 120)));
@@ -398,6 +416,12 @@ function planResponse(message, mode, history) {
     closingSentence:closingSentence,
     listExtras:listExtras,
     playful:playful,
+    playfulScene:playfulScene,
+    playfulFormatCount:playfulFormatCount,
+    playfulFormatUnit:playfulFormatUnit,
+    timeBoxedMinutes:timeBoxedMinutes,
+    shameNotGuilt:shameNotGuilt,
+    decisionFollowup:decisionFollowup,
     griefDepth:griefDepth,
     bannedPlatitudes:bannedPlatitudes,
     prayerComplex:prayerComplex,
@@ -406,7 +430,7 @@ function planResponse(message, mode, history) {
     medicalProcedure:medicalProcedure,
     exactNamedPrayerRequest:namedTraditionalPrayer,
     theologyPassage:theologyPassage,
-    requiresCloud:prayerComplex || listExtras || playful || griefDepth || stepForEach,
+    requiresCloud:prayerComplex || listExtras || playful || griefDepth || stepForEach || timeBoxedMinutes > 0 || decisionFollowup,
     needsConcreteStep:needsConcreteStep
   };
 }
@@ -479,6 +503,22 @@ function responsePlanInstruction(plan) {
   }
   if (plan.playful) {
     lines.push("PLAYFUL: Do not refuse and do not lecture first. FIRST sentence must join the joke: echo the exact silly subject (" + (plan.playfulCues||[]).join(", ") + ") with warm humour. Only after that, at most one gentle sentence clarifying the Bible does not claim this, then a light tie to gratitude/joy/creation. No false Scripture claim, no corrective opening.");
+  }
+  if (plan.playfulScene) {
+    lines.push("PLAYFUL SCENE EXACT FORMAT: Generate the playful scene itself (e.g. disciples' group chat with named speakers), do not describe it or refuse it." +
+      (plan.playfulFormatCount ? " Give EXACTLY " + plan.playfulFormatCount + " numbered " + plan.playfulFormatUnit + ", each a distinct speaker/message, none missing or extra, then at most two closing sentences naming the real Bible point underneath." : " Give a short scene with distinct speakers, then name the real Bible point underneath."));
+  }
+  if (plan.shameNotGuilt) {
+    lines.push("SHAME IS NOT GUILT: Distinguish them explicitly. Guilt says 'I did wrong' and may need confession/repair; shame says 'I am wrong/unworthy/exposed' and is answered by being seen, named and loved in Christ (no condemnation, Romans 8:1), not by confessing harder. Never frame shame, embarrassment or rejection as a sin to confess unless the user named actual wrongdoing.");
+  }
+  if (plan.timeBoxedMinutes) {
+    lines.push("TIME-BOXED PLAN: Give a structured timeline for exactly " + plan.timeBoxedMinutes + " minutes: numbered time blocks (e.g. Minutes 0-10, 10-40...) whose durations sum to " + plan.timeBoxedMinutes + ", realistic and specific to their task, with a break, a clear stopping point, and an exact self-talk script in quotation marks they can say when pressure/shame rises.");
+  }
+  if (plan.decisionFollowup) {
+    lines.push("DECISION: Do not only list both options. State one clear decision criterion (e.g. which is more loving/honest/reversible, or helps remember without freezing/wounding), then give a gentle recommendation applying that criterion, with a review point. Honour any banned phrase (e.g. do not say 'move on' if they asked you not to).");
+  }
+  if (plan.wantsList) {
+    lines.push("LIST VERSE INTEGRITY: Each numbered item may use ONLY its own cited reference. Never blend phrases from another passage into an item (e.g. do not put 1 Peter 5:7 or Philippians 4:7 wording inside a Psalm 4 item). If unsure of exact wording, paraphrase that item's own passage only, or give the reference without a gloss.");
   }
   if (plan.griefDepth) {
     lines.push("GRIEF DEPTH: Make room for lament and anger; answer 'where were You / why did prayer not save them' honestly without a tidy reason or banned platitude. Jesus wept (John 11:35); Psalms/Job lament. Depth over brevity; do not rush to closure or a counter-question." +
@@ -2090,8 +2130,14 @@ function incompleteReasons(text, plan, finishReason) {
     reasons.push("Answer ends with a stray citation fragment; finish the sentence that citation belongs to or remove it.");
   }
   if (/\(\s*(?:cf\.?|see|e\.g\.?|i\.e\.?)?\s*\)/.test(value) ||
-      /\(\s*(?:cf\.?|see)\s*[,;:]?\s*\)/.test(value)) {
-    reasons.push("Broken citation: empty citation placeholder like '(cf. )' must be completed with a real verified reference or removed.");
+      /\(\s*(?:cf\.?|see)\s*[,;:]?\s*\)/.test(value) ||
+      /\(\s*(?:[1-3]\s+)?[A-Z][a-z]+\s*:?\s*\)/.test(value) ||
+      /\(\s*:\s*\d*\s*\)/.test(value) ||
+      /\b(?:verse|reference|ref|cf\.?|see)\s*:\s*(?:\)|\.|,|;|$)/im.test(value) ||
+      /\[\s*\]/.test(value) ||
+      /[\u2014]\s*(?:\n|$)/.test(value) ||
+      /[\u2014\-]\s*\)/.test(value)) {
+    reasons.push("Broken citation: blank verse citation placeholder: an empty/blank citation placeholder (like '(cf. )', '(Psalm )', 'verse: )' or a dangling dash) must be completed with a real verified reference or removed entirely.");
   }
   const allItems = parseNumberedItems(value);
   if (allItems.length >= 2 || (allItems.length === 1 && allItems[0].number !== 1)) {
@@ -2178,6 +2224,10 @@ function repairReplyQuality(text, plan, grounding) {
       .replace(/\bthe (?:complete|full|entire|exhaustive) (?:list|set) (?:is|includes)\b/gi, "Key ones include")
       .replace(/\bthese are all of (?:the|them)\b/gi, "These include");
   }
+  repaired = repaired
+    .replace(/\(\s*(?:cf\.?|see|e\.g\.?|i\.e\.?)\s*[,;:]?\s*\)/gi, "")
+    .replace(/\(\s*(?:[1-3]\s+)?[A-Z][a-z]+\s*:?\s*\)/g, "")
+    .replace(/\[\s*\]/g, "");
   repaired = dedupeRepeatedSentences(repaired);
   repaired = normalizeParagraphs(repaired, effectivePlan);
   repaired = trimToWordLimit(repaired, effectivePlan.maxWords, effectivePlan);
@@ -2445,6 +2495,59 @@ function validateReplyQuality(message, reply, plan, grounding, finishReason) {
       }
     }
   }
+  if (effectivePlan.playfulScene && effectivePlan.playfulFormatCount) {
+    const items = parseNumberedItems(text);
+    if (items.length !== effectivePlan.playfulFormatCount) {
+      problems.push("Playful exact format not addressed: exactly " + effectivePlan.playfulFormatCount + " numbered " + (effectivePlan.playfulFormatUnit || "messages") + " are required but the reply lists " + items.length + ". Generate the scene itself with exactly that many distinct messages.");
+    }
+  }
+  if (effectivePlan.shameNotGuilt) {
+    if (!/\bshame\b/i.test(text) || !/\b(?:not (?:the same as )?guilt|different from guilt|guilt says|shame says|no condemnation)\b/i.test(text)) {
+      problems.push("Shame not addressed rightly: distinguish shame from guilt explicitly (guilt = I did wrong; shame = I am wrong/unworthy) and answer shame with being seen/loved in Christ, no condemnation.");
+    }
+    if (/\b(?:confess (?:your|this) shame|confession (?:for|of) (?:your )?shame|repent of (?:your )?shame|your shame is (?:a )?sin)\b/i.test(text)) {
+      problems.push("Shame misframed as guilt/confession: never tell the user to confess or repent of shame itself; shame is healed by love and truth, not confession of being unworthy.");
+    }
+  }
+  if (effectivePlan.timeBoxedMinutes) {
+    const blocks = parseNumberedItems(text);
+    const hasTimeline = /\bminutes?\s+\d+\s*[-–]\s*\d+\b/i.test(text) || /\b\d+\s*(?:min|minutes?)\b/i.test(text);
+    if (!hasTimeline || blocks.length < 3) {
+      problems.push("Time-boxed plan not addressed: give a structured timeline of numbered time blocks summing to " + effectivePlan.timeBoxedMinutes + " minutes, realistic for tonight/their task, with a break and stopping point.");
+    }
+    if (!/["“][^"”]{20,}["”]/.test(text) || !/\b(?:say (?:this|to yourself)|self-talk|tell yourself)\b/i.test(text)) {
+      problems.push("Time-boxed plan missing self-talk script: include exact words in quotation marks they can say to themselves when pressure/shame rises.");
+    }
+  }
+  if (effectivePlan.decisionFollowup) {
+    if (!/\bcriterion\b|\b(?:more loving|more honest|more reversible|helps you remember|without freezing|peace of conscience)\b/i.test(text)) {
+      problems.push("Decision criterion not addressed: state one clear criterion for choosing, not only both options.");
+    }
+    if (!/\b(?:my (?:gentle )?recommendation|i (?:would|recommend|lean|suggest)|gently recommend|start with|choose .{0,40} first)\b/i.test(text)) {
+      problems.push("Decision recommendation not addressed: give a gentle recommendation applying the criterion, with a review point; do not only present both options.");
+    }
+  }
+  if (effectivePlan.wantsList) {
+    const phraseRefs = [
+      [/cast (?:all )?your (?:anxiety|care)|he cares for you/i, "1 Peter 5:7", /1 Peter 5/],
+      [/peace of god[^.!?]{0,60}guard your hearts/i, "Philippians 4:7", /Philippians 4/],
+      [/be anxious for nothing|do not be anxious about anything/i, "Philippians 4:6", /Philippians 4/],
+      [/lie down in green pastures|still waters/i, "Psalm 23", /Psalm 23/],
+      [/neither slumbers? nor sleeps/i, "Psalm 121", /Psalm 121/],
+      [/in peace i will lie down|lie down and sleep/i, "Psalm 4:8", /Psalm 4/],
+      [/new every morning|great is your faithfulness/i, "Lamentations 3", /Lamentations 3/],
+      [/come to me[^.!?]{0,40}weary|i will give you rest/i, "Matthew 11:28", /Matthew 11/],
+      [/no condemnation/i, "Romans 8:1", /Romans 8/],
+      [/quick to listen[^.!?]{0,40}slow to speak/i, "James 1:19", /James 1/]
+    ];
+    parseNumberedItems(text).forEach(function (item) {
+      phraseRefs.forEach(function (pr) {
+        if (pr[0].test(item.body) && !pr[2].test(item.body)) {
+          problems.push("List verse blending: item " + item.number + " uses wording from " + pr[1] + " inside an item citing a different reference. Each list item must use only its own cited passage; remove the blended phrase or cite it separately.");
+        }
+      });
+    });
+  }
   /* A concrete step needs an action, not just a time word: "He hears
      you today. Rest in His peace" is comfort only, so today/tomorrow/
      this week (and bare "next step", noun "list", "ask God") must not
@@ -2470,7 +2573,7 @@ function buildCorrectionMessages(originalMessages, originalReply, violations, gr
     role:"user",
     content:[
       "Revise your immediately previous answer so it directly answers my request, in the context of our conversation above, and fixes every problem below.",
-      "Address every named person with correct relation ownership (never convert his/their/Name's wife/son/mother into 'your' wife/son/mother), every concern, one complete numbered step per prior concern when asked, list explanation/closing, playful subject joined with humour in the first sentence, grief why/where lament, theology term meaning/background with a complete closing synthesis, and passage-support limit named in the problems; never substitute a generic template. Serious grief/medical/prayer (including follow-ups to serious context): sober tender tone, no playful metaphors or sitcom/comedy images. Every sub-request including what-not-to-do/who-to-contact/what-to-say must be answered. Medical procedure: never suggest food/drink/snack before biopsy/surgery/procedure; follow clinic fasting instructions. Exact step count equals concerns, one consistent timing. No empty citation placeholders. Finish the final sentence and any numbered list completely; never repeat a sentence. No dangling numbered items, no unfinished (e.g. examples, no stray citation fragments. Address EVERY named term and named verse, keep the exact relation and timing the user stated, and end a requested prayer with Amen. If a set count is unverified, scope it honestly. Prefer a shorter complete answer over a longer broken one.",
+      "Address every named person with correct relation ownership (never convert his/their/Name's wife/son/mother into 'your' wife/son/mother), every concern, one complete numbered step per prior concern when asked, list explanation/closing, playful subject joined with humour in the first sentence, grief why/where lament, theology term meaning/background with a complete closing synthesis, and passage-support limit named in the problems; never substitute a generic template. Serious grief/medical/prayer (including follow-ups to serious context): sober tender tone, no playful metaphors or sitcom/comedy images. Every sub-request including what-not-to-do/who-to-contact/what-to-say must be answered. Medical procedure: never suggest food/drink/snack before biopsy/surgery/procedure; follow clinic fasting instructions. Exact step count equals concerns, one consistent timing. Playful scenes: exact requested message/line count with distinct speakers. Shame is not guilt/confession. Time-boxed plans: timeline blocks summing to the duration plus a quoted self-talk script. Decisions: criterion plus gentle recommendation. List items use only their own cited passage, no blended phrases. No empty or blank citation placeholders. Finish the final sentence and any numbered list completely; never repeat a sentence. No dangling numbered items, no unfinished (e.g. examples, no stray citation fragments. Address EVERY named term and named verse, keep the exact relation and timing the user stated, and end a requested prayer with Amen. If a set count is unverified, scope it honestly. Prefer a shorter complete answer over a longer broken one.",
       "Any Scripture words inside quotation marks must match the supplied WEB wording exactly and match the passage they are cited to; otherwise paraphrase without quotation marks.",
       "For Psalm authorship, use the supplied source heading as an attribution; do not invent authorial intent.",
       "Do not add cross-references or Hebrew/Greek/Aramaic claims unless I explicitly requested them.",
@@ -2888,7 +2991,7 @@ async function handleChat(request, env) {
         : scriptureGrounding && scriptureGrounding.referenceLabel
         ? [scriptureGrounding.referenceLabel] : []
     );
-    const seriousPattern = /incomplete|empty|fragment|dangling|unbalanced|stray|repeated|exactly \d+|sequence is broken|not addressed|relation (?:mismatch|ownership)|timing mismatch|does not name|must end with amen|does not address|concrete next step|step for each|does not exist|impossible chapter|not verified|unverified, so|too short|over-refused|playful tone|theology (?:depth|closing)|grief why|misquoted|quoted wording|overclaim|platitude|serious tone|broken citation|timing consistency|sub-request|medical safety/i;
+    const seriousPattern = /incomplete|empty|fragment|dangling|unbalanced|stray|repeated|exactly \d+|sequence is broken|not addressed|relation (?:mismatch|ownership)|timing mismatch|does not name|must end with amen|does not address|concrete next step|step for each|does not exist|impossible chapter|not verified|unverified, so|too short|over-refused|playful tone|theology (?:depth|closing)|grief why|misquoted|quoted wording|overclaim|platitude|serious tone|broken citation|timing consistency|sub-request|medical safety|playful exact format|shame|time-boxed|decision (?:criterion|recommendation)|blank verse citation|list verse blending/i;
     const seriousCount = function (list) { return (list || []).filter(function (r) { return seriousPattern.test(r); }).length; };
     const assess = async function (text, reason) {
       const verification = await verifyReferences(text, undefined, env);
