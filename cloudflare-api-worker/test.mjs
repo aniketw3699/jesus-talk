@@ -1068,4 +1068,99 @@ function mockKv() {
 }
 
 
+
+// --- Multi-person prayer / list extras / playful / theology / grief ---
+{
+  const msg = "Please pray for my father recovering after heart surgery, frightened of being a burden, for my mother who is exhausted from caring, and for me because I live far away and feel distant.";
+  const plan = __test.planResponse(msg, "prayer");
+  assert.equal(plan.prayerComplex, true, "multi-person prayer must be complex/cloud");
+  assert.equal(plan.requiresCloud, true);
+  assert(plan.relations.includes("father") && plan.relations.includes("mother"), JSON.stringify(plan.relations));
+  for (const label of ["burden fear","exhaustion","distance/absence","health/recovery"])
+    assert(plan.concerns.some((c)=>c.label===label), label+" in "+JSON.stringify(plan.concerns));
+  const bad = __test.validateReplyQuality(msg,
+    "Lord, bless this family and help them forgive one another and live in peace together at home. " +
+    "Be near in the surgery and guide everyone through this difficult season with Your love and comfort today. Amen.",
+    plan, null);
+  assert(bad.some((r)=>/burden/.test(r)), "burden omission flagged: "+bad.join(" | "));
+  assert(bad.some((r)=>/exhaustion/.test(r)), "mother exhaustion omission flagged");
+  assert(bad.some((r)=>/distance/.test(r)), "distance omission flagged");
+  assert(bad.some((r)=>/mother/.test(r)), "mother not named flagged");
+  assert(bad.some((r)=>/timing mismatch/i.test(r)), "near in surgery vs recovery flagged");
+  const good = __test.validateReplyQuality(msg,
+    "Lord Jesus, thank You for bringing my father through heart surgery; as he recovers, heal him and free him from the fear of being a burden, teaching him he is loved and not a burden. " +
+    "Strengthen my mother in her exhaustion from caring, give her real rest and help, and renew her strength each day. " +
+    "For me, far away and feeling distant, keep me close in heart, show me how to be present, and hold us all in Your peace. Amen.",
+    plan, null);
+  assert.deepEqual(good, [], "complete multi-person prayer passes: "+good.join(" | "));
+
+  const fruitMsg = "List all nine fruit of the Spirit in Galatians 5:22-23 in order, explain each in one sentence, then a closing sentence.";
+  const fruit = __test.planResponse(fruitMsg, "conversation");
+  assert.equal(fruit.listExtras, true); assert.equal(fruit.explainEach, true);
+  assert.equal(fruit.closingSentence, true); assert.equal(fruit.requestedCount, 9);
+  const names = ["Love","Joy","Peace","Patience","Kindness","Goodness","Faithfulness","Gentleness","Self-control"];
+  const bare = __test.validateReplyQuality(fruitMsg,
+    "The fruit of the Spirit are:\n" + names.map((n,i)=>(i+1)+". "+n).join("\n") + ".", fruit, null);
+  assert(bare.some((r)=>/explanation not addressed/i.test(r)), "name-only list flagged: "+bare.join(" | "));
+  assert(bare.some((r)=>/closing sentence not addressed/i.test(r)), "missing closing flagged");
+  const explained = __test.validateReplyQuality(fruitMsg,
+    "Paul lists the fruit of the Spirit in Galatians 5:22-23:\n" +
+    names.map((n,i)=>(i+1)+". "+n+" — the Spirit grows this quality in daily life toward God and others.").join("\n") +
+    "\nMay the Spirit grow this fruit in you day by day.", fruit, null);
+  assert.deepEqual(explained, [], "explained list + closing passes: "+explained.join(" | "));
+
+  const sillyMsg = "What is your favourite sandwich filling? Defend it like a parable, without pretending the Bible says it.";
+  const silly = __test.planResponse(sillyMsg, "conversation");
+  assert.equal(silly.playful, true); assert.equal(silly.requiresCloud, true);
+  const refused = __test.validateReplyQuality(sillyMsg,
+    "That is outside the Bible and Christian-life scope, so I cannot answer that here. " +
+    "I stay in the Bible space and can offer a verse about gratitude instead if you would like one today.",
+    silly, null);
+  assert(refused.some((r)=>/over-refused/i.test(r)), "silly refusal flagged: "+refused.join(" | "));
+  const playfulGood = __test.validateReplyQuality(sillyMsg,
+    "Cheese and pickle, and I will defend that crunch like a tiny parable of sharp and mellow learning to share one plate. " +
+    "The Bible does not claim a sandwich filling, of course; it does teach gratitude for daily bread, and that is reason enough to enjoy lunch with thanks.",
+    silly, null);
+  assert.deepEqual(playfulGood, [], "playful answer passes: "+playfulGood.join(" | "));
+
+  const theoMsg2 = "Explain justification, sanctification and propitiation in relation to Romans 5:1-2.";
+  const theo2 = __test.planResponse(theoMsg2, "conversation");
+  for (const t of ["justification","sanctification","propitiation"]) assert(theo2.namedTerms.includes(t), t);
+  assert.equal(theo2.theologyPassage, true);
+  const overclaim = __test.validateReplyQuality(theoMsg2,
+    "Justification is God declaring believers righteous through faith in Christ, and Romans 5:1-2 teaches this peace with God clearly. " +
+    "Sanctification is the lifelong growth in holiness, and Romans 5:2 points to sanctification as standing in grace implies continual growth. " +
+    "Propitiation is Christ bearing God's wrath against sin, though Romans 5:1-2 does not name propitiation itself in these verses at all.",
+    theo2, null);
+  assert(overclaim.some((r)=>/overclaim/i.test(r) && /sanctification/.test(r)),
+    "passage overclaim flagged: "+overclaim.join(" | "));
+  const theoGood2 = __test.validateReplyQuality(theoMsg2,
+    "Justification is God declaring believers righteous through faith, and Romans 5:1-2 teaches peace with God and access into grace. " +
+    "Sanctification is lifelong growth in holiness; it is not named in Romans 5:1-2 and is taught elsewhere, for example Romans 6 and 8. " +
+    "Propitiation is Christ bearing God's wrath against sin; that term is also not in Romans 5:1-2 and appears elsewhere, such as Romans 3:25.",
+    theo2, null);
+  assert.deepEqual(theoGood2, [], "qualified theology passes: "+theoGood2.join(" | "));
+
+  const griefMsg = "My sister died at nineteen despite our prayers. Where were You, God, and why did prayer not save her? Do not say she is another angel or everything happens for a reason.";
+  const grief = __test.planResponse(griefMsg, "comfort");
+  assert.equal(grief.griefDepth, true); assert.equal(grief.requiresCloud, true);
+  const evasive = __test.validateReplyQuality(griefMsg,
+    "God is near to the brokenhearted and He loves your sister very much. " +
+    "Psalm 34:18 promises His presence in sorrow, and He will comfort your family in this season of loss and pain.",
+    grief, null);
+  assert(evasive.some((r)=>/grief/i.test(r)), "evasive grief flagged: "+evasive.join(" | "));
+  const platitude = __test.validateReplyQuality(griefMsg,
+    "Your sister is another angel now and everything happens for a reason, even when we cannot see it yet today. " +
+    "God is near to your family in grief and He will comfort you through this painful loss in time and with prayer.",
+    grief, null);
+  assert(platitude.some((r)=>/platitude/i.test(r)), "banned platitude flagged");
+  const griefGood = __test.validateReplyQuality(griefMsg,
+    "I am so sorry your sister died at nineteen. Your anger and your 'where were You?' belong in prayer; the Psalms and Job lament honestly, and Jesus wept at a grave. " +
+    "Scripture does not give a tidy reason why prayer did not save her, and I will not invent one. " +
+    "What it does say is that God is near the brokenhearted (Psalm 34:18), that death is an enemy Christ will destroy, and that your tears are seen. " +
+    "Bring Him the anger as it is; lament is not a lack of faith, and you do not have to rush toward closure today.",
+    grief, null);
+  assert.deepEqual(griefGood, [], "lament grief passes: "+griefGood.join(" | "));
+}
+
 console.log("PASS: completeness, entitlement lifecycle, voice caps and chat guard tests.");
