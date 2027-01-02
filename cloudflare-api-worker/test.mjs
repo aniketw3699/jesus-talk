@@ -895,6 +895,84 @@ function mockKv() {
   __test.resetProviderGuardrailsForTest();
 }
 
+
+// --- Broken-fragment / named-part / relation / timing guards ---
+{
+  // Dangling inline steps + unfinished (e.g. must be caught for any plan
+  const personal = __test.planResponse(
+    "My bakery sales fell because of roadworks, rent is due, I cannot sleep, and I feel guilty praying about money. What should I do this week?",
+    "comfort");
+  const brokenSteps = "Praying about money is not selfish and that guilt can rest in God's care for your bakery and rent. " +
+    "This week write down your three most urgent tasks (e.g. 2. 3. May you feel His peace in sleep tonight.";
+  const brokenReasons = __test.incompleteReasons(brokenSteps, personal, "");
+  assert(brokenReasons.some((r)=>/dangling|empty or fragmentary|unfinished|unbalanced/i.test(r)),
+    "dangling numbered steps must be flagged: "+brokenReasons.join(" | "));
+  assert(personal.tokenBudget >= 1600, "multi-concern token budget must scale up: "+personal.tokenBudget);
+  assert(personal.maxWords >= 170);
+  assert(__test.completionSettings("standard", {maxTokens:personal.tokenBudget}).max_tokens >= 1600);
+  assert(__test.completionSettings("standard", {}).max_tokens >= 1200,
+    "standard base budget must leave room after reasoning tokens");
+  // Repair must never drop middle sentences to fit word limit
+  const longMulti = ("Praying about money is not selfish, so let that guilt go today. " +
+    "Your bakery and roadworks pressure is real and rent is due this week. " +
+    "Write every expense down, call your landlord, and ask for a short extension in writing. " +
+    "Put a clear sign where customers can reach you despite the roadworks outside. " +
+    "For sleep, read Psalm 4 slowly tonight and leave the list with God. " +
+    "God hears honest prayer about daily bread and He has not forgotten your family. " +
+    "Take one step today and trust Him with what you cannot control at all.");
+  const repairedLong = __test.repairReplyQuality(longMulti, personal, null);
+  assert.match(repairedLong, /call your landlord/, "middle concrete step must not be dropped");
+  assert.match(repairedLong, /Psalm 4/, "later concern must not be dropped");
+
+  // Theology: every named term + named verse is a required part
+  const theoMsg = "Explain the Trinity. How is it not modalism or tritheism? Why did Jesus pray in Gethsemane, and what does John 14:28 mean?";
+  const theo = __test.planResponse(theoMsg, "conversation");
+  for (const term of ["trinity","modalism","tritheism"]) assert(theo.namedTerms.includes(term), term);
+  assert(theo.namedRefs.includes("john 14:28"), JSON.stringify(theo.namedRefs));
+  assert.equal(theo.complex, true);
+  assert(theo.maxWords >= 200 && theo.tokenBudget >= 1800, "theology budget scales");
+  const theoMissing = __test.validateReplyQuality(theoMsg,
+    "God is one in nature and three in persons, as Deuteronomy 6:4 and Matthew 28:19 show together. " +
+    "Jesus prayed to the Father in Gethsemane in His true human nature, submitting His will in obedience and trust. " +
+    "This is the historic Christian confession of one God in three persons, Father, Son and Holy Spirit, without division or confusion in the Godhead at all.",
+    theo, null);
+  assert(theoMissing.some((r)=>/modalism/.test(r)), "missing modalism flagged");
+  assert(theoMissing.some((r)=>/tritheism/.test(r)), "missing tritheism flagged");
+  assert(theoMissing.some((r)=>/john 14:28/i.test(r)), "missing John 14:28 flagged: "+theoMissing.join(" | "));
+  const theoGood = __test.validateReplyQuality(theoMsg,
+    "The Trinity means one God in three persons: Father, Son and Holy Spirit, one nature, not three gods. " +
+    "Modalism wrongly makes Father, Son and Spirit only masks or modes of one person, while tritheism wrongly makes three separate gods. " +
+    "In Gethsemane Jesus prayed to the Father in His true human nature, submitting in obedience. " +
+    "John 14:28, where Jesus says the Father is greater, speaks of His incarnate mission and submission, not a lesser divine nature; He shares the Father's glory. " +
+    "So Christians confess unity without confusion and distinction without division, holding Deuteronomy 6:4 and Matthew 28:19 together in worship and prayer.",
+    theo, null);
+  assert.deepEqual(theoGood, [], "complete theology answer must pass: "+theoGood.join(" | "));
+  assert(__test.incompleteReasons(theoGood.length ? "" :
+    "He shares the Father's glory and honour forever with the Spirit in heaven above. 1 Cor 15:28).", theo, "")
+    .some((r)=>/stray citation|unbalanced|fragment/i.test(r)), "stray citation fragment flagged");
+
+  // Prayer: relation + timing + Amen
+  const prayerMsg = "Please pray for my father who is recovering from surgery, and for calm for our family.";
+  const prayer = __test.planResponse(prayerMsg, "prayer");
+  assert(prayer.relations.includes("father"));
+  assert.equal(prayer.temporalStage, "recovery");
+  const prayerBad = __test.validateReplyQuality(prayerMsg,
+    "Lord Jesus, please be with your son in the operating room and guide every hand around him today. " +
+    "Give our family calm and peace while we wait, and hold us in Your love through this long and anxious day together.",
+    prayer, null);
+  assert(prayerBad.some((r)=>/relation mismatch/i.test(r)), "father called son flagged: "+prayerBad.join(" | "));
+  assert(prayerBad.some((r)=>/timing mismatch/i.test(r)), "recovery vs operating room flagged");
+  assert(prayerBad.some((r)=>/amen/i.test(r)), "missing Amen flagged");
+  const prayerRepaired = __test.repairReplyQuality(
+    "Lord, thank You for bringing my father through surgery; heal him as he recovers and give our family calm.", prayer, null);
+  assert.match(prayerRepaired, /Amen\.$/, "repair appends Amen to requested prayer");
+  const prayerGood = __test.validateReplyQuality(prayerMsg,
+    "Lord Jesus, thank You for bringing my father through surgery. As he recovers, strengthen his body, ease his pain, and give him patient rest each day. " +
+    "Calm our family when worry rises, help us care for him gently, and remind us You are near in every slow step of healing. Amen.",
+    prayer, null);
+  assert.deepEqual(prayerGood, [], "correct recovery prayer must pass: "+prayerGood.join(" | "));
+}
+
 // --- End-to-end chat guard: correction completes list; truncation degrades ---
 {
   const originalFetch = globalThis.fetch;
@@ -943,6 +1021,46 @@ function mockKv() {
     assert.equal(body.error, "SERVICE_DEGRADED",
       "still-truncated answer after correction must degrade, not serve");
     assert.equal(body.localFallback, true);
+    // Correction must repair relation/timing/Amen; still-broken degrades
+    __test.resetProviderGuardrailsForTest();
+    let prayerCalls = 0;
+    globalThis.fetch = async (url, init) => {
+      if (String(url).includes("groq.com")) {
+        prayerCalls += 1;
+        const isCorrection = String(init.body).includes("VALIDATION PROBLEMS");
+        const content = isCorrection
+          ? "Lord Jesus, thank You for bringing my father through surgery. As he recovers, strengthen his body, ease his pain, and give him patient rest each day. Calm our family when worry rises, help us care for him gently, and remind us You are near in every slow step of healing. Amen."
+          : "Lord Jesus, please be with your son in the operating room and guide every hand around him today. Give our family calm and peace while we wait, and hold us in Your love through this long and anxious day together.";
+        return { ok:true, json:async () => ({ choices:[{ message:{ content }, finish_reason:"stop" }] }) };
+      }
+      return { ok:false, status:404, json:async () => ({}) };
+    };
+    response = await worker.fetch(new Request("https://worker.test/chat", {
+      method:"POST", headers:{ "Content-Type":"application/json", "CF-Connecting-IP":"203.0.113.52" },
+      body:JSON.stringify({ message:"Please pray for my father who is recovering from surgery, and for calm for our family.", mode:"prayer" })
+    }), { GROQ_API_KEY:"test-key" });
+    body = await response.json();
+    assert.equal(prayerCalls, 2, "relation/timing/Amen problems must trigger correction");
+    assert.match(body.reply, /my father/);
+    assert.doesNotMatch(body.reply, /your son|operating room/);
+    assert.match(body.reply, /Amen\.$/);
+
+    __test.resetProviderGuardrailsForTest();
+    globalThis.fetch = async (url) => {
+      if (String(url).includes("groq.com")) {
+        return { ok:true, json:async () => ({ choices:[{ message:{
+          content:"Lord Jesus, please be with your son in the operating room and guide every hand around him today. Give our family calm and peace while we wait, and hold us in Your love through this long and anxious day together." },
+          finish_reason:"stop" }] }) };
+      }
+      return { ok:false, status:404, json:async () => ({}) };
+    };
+    response = await worker.fetch(new Request("https://worker.test/chat", {
+      method:"POST", headers:{ "Content-Type":"application/json", "CF-Connecting-IP":"203.0.113.53" },
+      body:JSON.stringify({ message:"Please pray for my father who is recovering from surgery, and for calm for our family.", mode:"prayer" })
+    }), { GROQ_API_KEY:"test-key" });
+    body = await response.json();
+    assert.equal(body.error, "SERVICE_DEGRADED",
+      "still relation-broken answer after correction must degrade, not serve");
   } finally {
     globalThis.fetch = originalFetch;
     __test.resetProviderGuardrailsForTest();
