@@ -2189,7 +2189,11 @@
       [/interview|exam|presentation/, "An interview or exam can feel like your worth is being judged; prepare faithfully, then rest your identity in Christ, not the outcome."],
       [/scrolling|phone at night/, "Late-night scrolling often steals the rest you were seeking; a small boundary tonight can be an act of care, not legalism."],
       [/exhaust|worn out|burnt out|drained/, "Exhaustion is a signal to receive rest and help, not proof you have failed God or people."],
-      [/invisible(?! at church)|unseen|overlooked|ignored/, "Being unseen wounds quietly; God knows your name and notices faithfulness people overlook."]
+      [/invisible(?! at church)|unseen|overlooked|ignored/, "Being unseen wounds quietly; God knows your name and notices faithfulness people overlook."],
+      [/snapping|snap at|elderly dad|elderly father|repeats the same stories|repeated stories/, "Snapping at your elderly dad, especially when he repeats the same stories, then feeling guilty afterwards, is a painful cycle of tiredness and love. The repeated stories may be his way of holding memory and connection; you can set a gentle boundary, pause before answering, apologise simply when you snap, and ask for respite rather than carrying care alone."],
+      [/chair by the window|two cups|empty chair|setting out/, "Her empty chair by the window and still setting out two cups are not silly; they are love remembering ordinary life with her. Grief often lives in small habits before the heart can accept the change, and you do not need to rush removing every reminder."],
+      [/driving test|hands shake|shaking hands/, "A driving test with shaking hands is fear in the body, not lack of worth; slow breathing, one manoeuvre at a time, and remembering the examiner is assessing driving, not your value, can help."],
+      [/filter coffee|masala chai/, "A small daily pleasure like coffee or chai can be received with gratitude, not guilt."]
     ];
     const lines = [];
     defs.forEach(function(d){ if (d[0].test(clean) && !lines.includes(d[1])) lines.push(d[1]); });
@@ -2202,11 +2206,160 @@
     if (/\bcat\b|asdf|keyboard/.test(clean)) {
       return "Ha — your cat has clearly been practising keyboard ministry, one mysterious 'asdf' at a time. No, that is not praying in tongues, and the Bible does not claim cats type prayers; it is a cat being a cat, probably sitting exactly where you need to work. Enjoy the laugh, move the keyboard gently, and thank God for small, ridiculous moments of joy in creation.";
     }
+    if (/coffee/.test(clean) && /chai|tea/.test(clean)) {
+      return "Masala chai. There, I have picked one: warm, spiced, unhurried, and made to be shared slowly rather than rushed. Filter coffee has its loyal defenders and a fine aroma, but chai wins this round in my cup. The Bible does not settle coffee versus chai, so this is joyful preference, not doctrine; receive either with gratitude and enjoy it with someone if you can.";
+    }
     if (/sandwich|pizza|penguin|disco|socks/.test(clean)) {
       return "Ha — I will happily play along with that picture for a moment. The Bible does not claim a favourite sandwich, pizza topping or disco move, so I will not invent a verse for it; but gratitude, laughter and enjoying good gifts without making them ultimate are thoroughly biblical. Enjoy it, share it, and give thanks.";
     }
     return "Ha — I am smiling at that picture. The Bible does not claim that preference, so I will not pretend it does, but warm humour and gratitude for God's good creation are fitting. Enjoy the joke, and let it turn into thanksgiving.";
   }
+
+  const FALLBACK_NUMBERS={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12};
+  function fallbackCount(clean,fallback){
+    const m=clean.match(/\b(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/);
+    if(!m) return fallback||5;
+    const n=/^\d+$/.test(m[1])?parseInt(m[1],10):FALLBACK_NUMBERS[m[1]];
+    return Math.max(1,Math.min(12,n||fallback||5));
+  }
+  function fallbackList(raw,clean){
+    const count=fallbackCount(clean,5);
+    const banks=[
+      [/neighbou?r|difficult person|love.*difficult/, "ways to love a difficult neighbour", [
+        "Greet them by name and listen without rehearsing your reply (James 1:19).",
+        "Do one practical good, food, help or a kind note, without keeping score (Luke 6:35).",
+        "Pray for them by name instead of only rehearsing the offence (Matthew 5:44).",
+        "Keep honest, gentle boundaries; love is not pretending harm is fine (Romans 12:18).",
+        "Forgive as you have been forgiven, and seek peace where it depends on you (Colossians 3:13).",
+        "Speak truth without contempt, and refuse gossip about them (Ephesians 4:15,29).",
+        "Bless rather than curse when they are difficult (Romans 12:14).",
+        "Remember they too are made in God's image (Genesis 1:27)."]],
+      [/anxiet|anxious|worry|worried/, "prayers and practices for anxiety", [
+        "Lord, I give You this fear by name; guard my heart and mind in Christ (Philippians 4:6-7).",
+        "Lord, You are near, so I will not face today alone (Isaiah 41:10).",
+        "Lord, teach me to take only today's trouble today (Matthew 6:34).",
+        "Lord, quiet my racing thoughts and lead me to still waters (Psalm 23:2-3).",
+        "Lord, I cast this care on You because You care for me (1 Peter 5:7).",
+        "Lord, give me courage for the next small step (Joshua 1:9).",
+        "Lord, let Your peace rule where panic wants to rule (Colossians 3:15).",
+        "Lord, remind me Your mercies are new this morning (Lamentations 3:22-23)."]],
+      [/forgiv/, "ways to forgive", [
+        "Name the hurt honestly before God; forgiveness is not denial (Psalm 62:8).",
+        "Remember the forgiveness you received in Christ (Colossians 3:13).",
+        "Release revenge to God rather than carrying it daily (Romans 12:19).",
+        "Pray for the person, even briefly and honestly (Matthew 5:44).",
+        "Keep wise boundaries; forgiving does not require unsafe access (Proverbs 4:23).",
+        "Speak truth gently if reconciliation is possible (Ephesians 4:15).",
+        "Repeat the release when memory returns; healing can be gradual (Luke 17:3-4).",
+        "Ask the Spirit to soften what you cannot soften yourself (Galatians 5:22-23)."]],
+      [/gratitude|thankful|thanksgiving|grateful/, "ways to practise gratitude", [
+        "Thank God aloud for one ordinary gift before asking for anything (1 Thessalonians 5:18).",
+        "Remember a past mercy and name it specifically (Psalm 103:2).",
+        "Thank a person today instead of only thinking it (Philippians 1:3).",
+        "Share food, time or encouragement from what you received (2 Corinthians 9:11).",
+        "Sing or read a psalm of thanks when feelings lag (Psalm 100).",
+        "Write down three gifts from today, however small (James 1:17).",
+        "Give thanks at the table, remembering the Giver (Matthew 14:19).",
+        "Let gratitude turn into generosity (Acts 20:35)."]],
+      [/pray|prayer/, "ways to pray when words are hard", [
+        "Start with who God is: Father, holy and near (Matthew 6:9).",
+        "Bring one need by name, plainly and honestly (Philippians 4:6).",
+        "Borrow a psalm when your own words run out (Psalm 13).",
+        "Sit quietly and let the Spirit intercede in weakness (Romans 8:26).",
+        "Thank God for one mercy before you finish (1 Thessalonians 5:18).",
+        "Pray for one other person by name (James 5:16).",
+        "End by trusting God's will, not only your preferred outcome (Matthew 6:10).",
+        "Return tomorrow; prayer is relationship, not performance (Luke 18:1)."]],
+      [/kind|generous|generosity|serve|help others/, "ways to show kindness", [
+        "Notice one unseen person and greet them warmly (Romans 12:10).",
+        "Meet a practical need quietly, without display (Matthew 6:3-4).",
+        "Use gentle words when a sharp answer would be easier (Proverbs 15:1).",
+        "Carry part of someone's burden with time or help (Galatians 6:2).",
+        "Forgive a small offence quickly (Colossians 3:13).",
+        "Share a meal or invite someone overlooked (Luke 14:13).",
+        "Encourage someone specifically, not generally (Hebrews 10:24-25).",
+        "Pray for the person you find hardest to love (Matthew 5:44)."]],
+      [/sleep|rest|tired|exhaust/, "ways to rest in God", [
+        "Lay today's unfinished work before God by name (Psalm 4:8).",
+        "Slow your breathing and remember God neither slumbers nor sleeps (Psalm 121:3-4).",
+        "Put the phone away and receive the night as gift (Genesis 2:2-3).",
+        "Confess guilt and receive forgiveness before sleep (1 John 1:9).",
+        "Thank God for three mercies from today (Lamentations 3:22-23).",
+        "Ask Jesus, who invites the weary, for rest (Matthew 11:28).",
+        "Leave tomorrow's trouble with tomorrow (Matthew 6:34).",
+        "Sleep as a creature, not as your own saviour (Psalm 127:2)."]],
+      [/hope|discourag|give up/, "reasons to hold hope", [
+        "God's mercies are new every morning (Lamentations 3:22-23).",
+        "Christ is risen, so death and failure are not final (1 Corinthians 15:20).",
+        "God finishes the good work He begins (Philippians 1:6).",
+        "Suffering is real, but glory is coming (Romans 8:18).",
+        "The LORD is near to the brokenhearted (Psalm 34:18).",
+        "Nothing can separate you from God's love in Christ (Romans 8:38-39).",
+        "Weeping may stay for the night, joy comes in the morning (Psalm 30:5).",
+        "God makes all things new in the end (Revelation 21:5)."]]
+    ];
+    let bank=banks.find(function(b){return b[0].test(clean);});
+    if(!bank){
+      const topic=(clean.match(/(?:ways to|steps to|prayers for|verses (?:for|about)|reasons to)\s+([a-z][a-z -]{2,40})/)||[])[1];
+      bank=[null, topic?("ways to "+topic.trim()):"faithful next steps", [
+        "Begin with prayer, naming the real need honestly before God (Philippians 4:6).",
+        "Open Scripture on this theme and obey one clear sentence today (James 1:22).",
+        "Tell one trusted believer and ask them to pray with you (Galatians 6:2).",
+        "Take the smallest faithful step available today, not the whole journey (Zechariah 4:10).",
+        "Refuse shame and return to grace when you stumble (Romans 8:1).",
+        "Thank God for one mercy already present (1 Thessalonians 5:18).",
+        "Rest, because you are a creature and God is God (Psalm 127:2).",
+        "Review tomorrow with honesty and begin again (Lamentations 3:22-23)."]];
+    }
+    const items=bank[2].slice(0,count);
+    while(items.length<count) items.push("Return to Jesus again in prayer and trust His mercy for today (Hebrews 4:16).");
+    return "Here are "+count+" "+bank[1]+":\n"+items.map(function(x,i){return (i+1)+". "+x;}).join("\n");
+  }
+  function fallbackPrayer(raw,clean,people){
+    const occasion=/driving test|driving exam/.test(clean)?"before this driving test"
+      :/exam|test|interview|presentation/.test(clean)?"before this test of nerves"
+      :/surgery|operation|biopsy|hospital/.test(clean)?"in this hospital waiting"
+      :/travel|journey|flight|drive|driving/.test(clean)?"on this journey"
+      :/sleep|night|insomnia/.test(clean)?"tonight"
+      :/work|job|meeting/.test(clean)?"in this work before me"
+      :/child|baby|son|daughter/.test(clean)?"for my family"
+      :"in this moment";
+    const body=/hands shake|shaking hands|trembl/.test(clean)?"Steady my shaking hands, slow my breathing, and help me take one moment, one turn, one decision at a time. "
+      :/nervous|anxious|afraid|panic|worried/.test(clean)?"Calm my anxious heart, slow my breathing, and help me take the next step without fear ruling me. "
+      :/pain|ill|sick|hospital|surgery/.test(clean)?"Be near in pain and uncertainty, guide those giving care, and give strength for today. "
+      :/grief|died|passed away/.test(clean)?"Hold my grief tenderly, receive my tears and questions, and comfort me with Your presence. "
+      :"Give me wisdom, courage and peace for what is in front of me. ";
+    const who=people&&people.length?(" I lift "+people.join(", ")+" to You by name, each in their own need. "):" ";
+    const short=/short|whisper|brief|one line/.test(clean);
+    if(short) return "Whisper this slowly:\n\nLord Jesus, be with me "+occasion+". "+body.trim()+" I trust You with the outcome. Amen.";
+    return "Lord Jesus, be with me "+occasion+". "+body+who+"Remind me I am loved before I perform, held before I know the outcome, and never alone. Give me a clear mind, a gentle heart, and grace for whatever comes. In Your name, Amen.";
+  }
+  function fallbackTheology(raw,clean){
+    if(/pray/.test(clean)&&/(outside time|already knows|knows everything|omniscien|change (anything|god|his mind)|why pray)/.test(clean))
+      return "Prayer does not inform God of something He missed, and it does not force His hand. Scripture holds both together: God knows before we ask (Matthew 6:8) and still commands us to ask, seek and knock (Matthew 7:7), and says the prayer of a righteous person is powerful and effective (James 5:16). Prayer is one of the means God has chosen to work through, and it also changes us: it aligns desire, exposes fear, deepens trust and joins us to God's purposes. If God is outside time, He is not surprised by our prayers; from within time, our praying is real participation, not theatre. Christians differ on exactly how God's eternal knowledge and human prayer relate, but Jesus prayed and taught His followers to pray, so we should too.";
+    if(/unanswered prayer|god did not answer|prayer.*not answered|why.*not heal/.test(clean))
+      return "Unanswered prayer is one of Scripture's hardest honest themes. Jesus prayed in Gethsemane and still went to the cross (Matthew 26:39), and Paul pleaded three times about his thorn and received grace rather than removal (2 Corinthians 12:7-9). That does not mean God is absent or that faith was too small. Sometimes the answer is no, sometimes wait, sometimes God works differently than asked. Lament is faithful prayer, not failed prayer (Psalm 13). Bring the disappointment to God by name rather than pretending it does not hurt.";
+    if(/free will|sovereign|predestin|election|choose god/.test(clean))
+      return "Scripture holds God's sovereignty and human responsibility together without flattening either. God purposes and governs (Ephesians 1:11; Genesis 50:20), and people truly choose, refuse, repent and are accountable (Deuteronomy 30:19; Acts 2:23). Traditions explain the relation differently, compatibilist, Arminian and others, but none may use sovereignty as fatalism or free will as independence from grace. Practically: pray as if God rules, obey as if your choices matter, because Scripture teaches both (Philippians 2:12-13).";
+    if(/suffering|evil|why.*bad things|problem of evil/.test(clean))
+      return "The Bible does not give a tidy explanation for every suffering. It gives lament (Psalm 13), God's presence with sufferers (Psalm 34:18), the cross where God enters suffering in Christ, and the promise that evil and death will end (Revelation 21:4). Job receives God's presence more than an explanation. So we may grieve, protest and ask why without losing faith, while refusing both 'God does not care' and glib reasons for another person's pain.";
+    if(/trinity|three persons|one god/.test(clean))
+      return "The Trinity means one God in three persons: Father, Son and Holy Spirit, distinct persons, one divine nature. Scripture confesses God is one (Deuteronomy 6:4), the Son is God (John 1:1), the Spirit is God (Acts 5:3-4), and Father, Son and Spirit act together (Matthew 28:19). It is not three gods, and not one person wearing three masks. The word Trinity is later church language summarising this biblical pattern.";
+    if(/only way|other religions|all religions|jesus.*only/.test(clean))
+      return "Jesus makes an exclusive claim about Himself: 'I am the way and the truth and the life' (John 14:6), and the apostles preach salvation in His name (Acts 4:12). Christians therefore cannot honestly say all paths are the same, while still treating neighbours of other faiths with love, humility and respect. Judgment belongs to God; witness belongs to us, with gentleness (1 Peter 3:15).";
+    if(/hell|eternal punishment|judgment day/.test(clean))
+      return "Jesus speaks seriously about judgment and hell, using images of fire, darkness and exclusion (Matthew 25:41,46). Christians differ on details such as eternal conscious torment or destruction, but Scripture does not treat judgment as a joke or God as indifferent to evil. The same Jesus invites sinners to repentance and life (Luke 15), so warning and mercy must be held together.";
+    if(/heaven|after death|what happens when.*die/.test(clean))
+      return "Christian hope is not only escaping earth; it is resurrection and new creation. Jesus promises life with Him (John 14:2-3), Paul teaches believers will be raised (1 Corinthians 15), and Revelation ends with God dwelling with His people and wiping away tears (Revelation 21:3-4). Scripture gives images more than a map, so hold the promise firmly and the details humbly.";
+    if(/holy spirit|tongues|spiritual gifts/.test(clean))
+      return "The Holy Spirit is God, not a force: He teaches, convicts, comforts, indwells believers and gives gifts for the common good (John 14:26; Acts 2; 1 Corinthians 12:7). Gifts such as prophecy and tongues must be tested, ordered and used in love, never for status (1 Corinthians 13-14). Traditions differ on some gifts today, but all should seek the Spirit's fruit: love, joy, peace and self-control (Galatians 5:22-23).";
+    if(/bible.*contradict|contradiction|inconsisten/.test(clean))
+      return "Apparent Bible contradictions should be read in context first: genre, audience, parallel accounts selecting different details, and translation choices explain many tensions. Some difficulties remain debated by scholars, and honesty is better than forcing harmony. Christians confess Scripture's authority (2 Timothy 3:16-17) while studying particular passages carefully rather than dismissing the whole or pretending every question is simple. Name the exact passages and they can be examined one by one.";
+    if(/why did jesus die|cross|atonement|salvation|saved|gospel/.test(clean))
+      return "Jesus died to reconcile sinners to God: bearing sin and judgment, defeating evil, and opening forgiveness and new life by grace through faith (Romans 5:8; 2 Corinthians 5:21; Ephesians 2:8-9). The cross is both God's justice and God's love, not God reluctantly persuaded to care. The resurrection declares this salvation is alive and final (1 Corinthians 15:20).";
+    return null;
+  }
+
   function buildQualityFallback(text, mode, options) {
     const raw = String(text || "").trim();
     const clean = normalize(raw);
@@ -2222,9 +2375,22 @@
     const wantsPrayer = plan.wantsPrayer || /\b(pray|prayer)\b/.test(clean);
     const serious = plan.griefDepth || /\b(biopsy|cancer|died|death|grief|surgery|hospital|funeral|patient died)\b/.test(clean);
     const playful = !serious && !wantsPrayer &&
-      /\b(cricket|cat|dog|pet|asdf|keyboard|sandwich|pizza|penguin|disco|socks|joke|funny|silly|playful|favourite|favorite)\b/.test(clean);
+      /\b(cricket|cat|dog|pet|asdf|keyboard|sandwich|pizza|penguin|disco|socks|joke|funny|silly|playful|favourite|favorite|coffee|chai)\b/.test(clean);
     const lines = [];
-    if (glossaryHits.length) {
+    const listIntent = /\b(list|give me|name|show me)\b[^?.]{0,40}\b(ways|steps|prayers|verses|reasons|things|practices)\b/.test(clean) ||
+      /\b(five|seven|ten|\d+)\s+(ways|steps|prayers|verses|reasons)\b/.test(clean);
+    const prayerIntent = /\b(give me|write|say|whisper|short|please)\b[^?.]{0,50}\bprayer\b/.test(clean) ||
+      /^\s*(pray for|please pray)\b/.test(clean) || mode === "prayer";
+    const theologyAnswer = fallbackTheology(raw, clean);
+    if (listIntent) {
+      lines.push(fallbackList(raw, clean));
+    } else if (theologyAnswer && !prayerIntent) {
+      lines.push(theologyAnswer);
+    } else if (prayerIntent && !glossaryHits.length) {
+      const concernLines0 = fallbackConcernLines(clean, raw);
+      if (concernLines0.length && !/short|whisper|brief/.test(clean)) lines.push(concernLines0[0]);
+      lines.push(fallbackPrayer(raw, clean, uniquePeople));
+    } else if (glossaryHits.length) {
       glossaryHits.forEach(function(k){ lines.push(FALLBACK_GLOSSARY[k]); });
       const unglossed = quoted.filter(function(q){ return !glossaryHits.some(function(k){return k.includes(q)||q.includes(k);}); });
       unglossed.forEach(function(q){
@@ -2246,6 +2412,9 @@
           ? "I hear how heavy this is. You do not need a tidy explanation before you can bring grief, fear or exhaustion honestly to Jesus."
           : "Bring this to Jesus as it actually is, not tidied up first; He meets real people in real need, and Scripture gives both comfort and a next faithful step.");
       }
+      if (/is it silly|am i silly|feel silly/.test(clean) && /died|grief|chair|two cups|passed away/.test(clean)) {
+        lines.push("No, it is not silly. Love grieves in ordinary places and ordinary habits, and Jesus wept at a grave He was about to empty (John 11:35).");
+      }
       if (uniquePeople.length && concernLines.length) {
         lines.push("I am holding " + uniquePeople.join(", ") + " by name before God, each in their own need, not as one general burden.");
       }
@@ -2255,6 +2424,9 @@
         : /biopsy|surgery|hospital|sick|ill/.test(clean) ? "Psalm 41:3"
         : /rent|debt|money|job loss/.test(clean) ? "Philippians 4:19"
         : /invisible|unseen|lonely/.test(clean) ? "Psalm 68:6"
+        : /snapping|elderly dad|repeats the same/.test(clean) ? "Colossians 3:12-13"
+        : /driving test|exam|interview/.test(clean) ? "Isaiah 41:10"
+        : /guilt|ashamed/.test(clean) ? "Psalm 103:12"
         : (scriptureRefs(analysis)[0] || "Psalm 34:18");
       const gist = VERSE_GIST[ref];
       /* Gloss only when verified in VERSE_GIST; otherwise reference

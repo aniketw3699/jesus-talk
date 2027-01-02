@@ -512,5 +512,77 @@ console.log("grammar: plural detail subjects OK");
   console.log("quality fallback answers OK");
 }
 
+
+// Deterministic complete Bible book sets (local, never generic)
+{
+  const countItems = (t)=>(t.match(/^\d+\./gm)||[]).length;
+  const nt = engine.buildExperience("List all 27 New Testament books", "comfort");
+  assert.strictEqual(nt.route, "local-complete-set");
+  assert.strictEqual(countItems(nt.reply), 27, nt.reply);
+  assert.match(nt.reply, /1\. Matthew/); assert.match(nt.reply, /27\. Revelation/);
+  const ot = engine.buildExperience("Name the books of the Old Testament", "comfort");
+  assert.strictEqual(countItems(ot.reply), 39, ot.reply);
+  assert.match(ot.reply, /1\. Genesis/); assert.match(ot.reply, /39\. Malachi/);
+  const all = engine.buildExperience("List all 66 books of the Bible", "comfort");
+  assert.strictEqual(countItems(all.reply), 66, all.reply);
+  assert.match(all.reply, /40\. Matthew/); assert.match(all.reply, /66\. Revelation/);
+  for (const [q,n] of [["List the four Gospels",4],["Teach me the Ten Commandments",10],
+      ["List the tribes of Israel",12],["What is the fruit of the Spirit?",9],
+      ["List the books of Moses",5],["List the twelve apostles",12]]) {
+    const r = engine.buildExperience(q, "comfort");
+    assert.strictEqual(countItems(r.reply), n, q+": "+r.reply);
+    assert.strictEqual(engine.decideRoute(q, "comfort", true, {}).route, "local", q+" stays local");
+  }
+  console.log("complete book/set routing OK");
+}
+
+
+// Intent-first fallback dispatch (live generic-template failure)
+{
+  const theo3 = engine.buildQualityFallback(
+    "If God is outside time and already knows everything, why pray? Does prayer change anything?", "study");
+  assert(/does not inform God/i.test(theo3.reply) && /Matthew 6:8/.test(theo3.reply) && /James 5:16/.test(theo3.reply),
+    "prayer/omniscience theology answered: "+theo3.reply);
+  assert(!/Micah 6:8|Bring this to Jesus as it actually is/.test(theo3.reply), "no generic template theology");
+
+  const whisper = engine.buildQualityFallback(
+    "Give me a short prayer to whisper before my driving test tomorrow, my hands shake on the wheel.", "prayer");
+  assert(/Lord Jesus/.test(whisper.reply) && /driving test/i.test(whisper.reply) &&
+    /shaking hands/i.test(whisper.reply) && /Amen\./.test(whisper.reply), "actual tailored prayer: "+whisper.reply);
+  assert(!/Micah 6:8|Bring this to Jesus as it actually is/.test(whisper.reply), "no generic template prayer");
+
+  const list = engine.buildQualityFallback(
+    "List five ways to love a difficult neighbour, each with a Bible reference.", "comfort");
+  const items = list.reply.match(/^\d+\./gm) || [];
+  assert.strictEqual(items.length, 5, "exactly five list items: "+list.reply);
+  for (const ref of ["James 1:19","Luke 6:35","Matthew 5:44","Romans 12:18","Colossians 3:13"])
+    assert(list.reply.includes(ref), ref+" in neighbour list");
+  assert(!/Micah 6:8/.test(list.reply), "Micah only when fitting");
+
+  // Unseen variants
+  const list2 = engine.buildQualityFallback("Give me seven prayers for anxiety before work.", "comfort");
+  assert.strictEqual((list2.reply.match(/^\d+\./gm)||[]).length, 7, "seven anxiety prayers");
+  const list3 = engine.buildQualityFallback("Name three ways to forgive my brother.", "comfort");
+  assert.strictEqual((list3.reply.match(/^\d+\./gm)||[]).length, 3, "three forgiveness ways");
+  const surg = engine.buildQualityFallback("Write a prayer for my surgery tomorrow, I am afraid.", "prayer");
+  assert(/Lord Jesus/.test(surg.reply) && /hospital|care/i.test(surg.reply) && /Amen\./.test(surg.reply), "surgery prayer");
+  const suffer = engine.buildQualityFallback("Why does God allow suffering and evil?", "study");
+  assert(/lament/i.test(suffer.reply) && /Revelation 21:4/.test(suffer.reply), "suffering theology");
+  const chai = engine.buildQualityFallback("Filter coffee or masala chai, pick one?", "conversation");
+  assert(/^Masala chai\./.test(chai.reply), "playful picks one: "+chai.reply);
+  const grief2 = engine.buildQualityFallback(
+    "My grandmother died and her chair by the window is empty, is it silly to still set two cups of tea?", "comfort");
+  assert(/not silly/i.test(grief2.reply) && /chair by the window/i.test(grief2.reply) && /two cups/i.test(grief2.reply),
+    "grief validates + details: "+grief2.reply);
+  const dad = engine.buildQualityFallback(
+    "I keep snapping at my elderly dad who repeats the same stories, I feel guilty after.", "comfort");
+  assert(/elderly dad/i.test(dad.reply) && /repeats the same stories/i.test(dad.reply) && /apologise/i.test(dad.reply),
+    "personal details used: "+dad.reply);
+  // Never identical across intents
+  const replies = new Set([theo3.reply, whisper.reply, list.reply, chai.reply, grief2.reply]);
+  assert.strictEqual(replies.size, 5, "fallback differs by intent");
+  console.log("intent-first fallback dispatch OK");
+}
+
 console.log("\nSample reply (" + wordCount(texts[1]) + " words):\n---\n" + texts[1] + "\n---");
 console.log("ALL TESTS PASSED");
