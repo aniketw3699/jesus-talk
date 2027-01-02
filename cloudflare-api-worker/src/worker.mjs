@@ -72,7 +72,99 @@ const KNOWN_COMPLETE_SETS = Object.freeze([
 ]);
 const SET_NOUN_PATTERN = /\b(?:commandments|beatitudes|plagues|tribes|apostles|disciples|fruits? of the spirit|gifts? of the spirit|armou?r of god|books of moses|pentateuch|books of the new testament|new testament books|books of the old testament|old testament books|books of the bible|books in the bible|bible books|books|gospels|miracles|parables|prophets|kings|names of god|psalms)\b/;
 
-function planResponse(message, mode) {
+
+const RELATION_NOUNS = ["father","dad","mother","mom","mum","son","daughter","wife","husband","brother","sister","grandfather","grandpa","grandmother","grandma","child","baby","friend","neighbour","neighbor"];
+const RELATION_NORMALIZE = {dad:"father",mom:"mother",mum:"mother",grandpa:"grandfather",grandma:"grandmother",neighbor:"neighbour"};
+const NAME_STOPWORDS = new Set(["I","God","Jesus","Christ","Lord","Bible","Amen","Please","Pray","Holy","Spirit","Father","Mother","Son","Daughter","Wife","Husband","Brother","Sister","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday","January","February","March","April","May","June","July","August","September","October","November","December","New","Old","Testament","Psalm","Psalms","John","Matthew","Mark","Luke","Acts","Romans","Genesis","Exodus","Isaiah","James","Peter","Paul","Mary","Moses","David","Abraham","Israel","Judah","Revelation","Galatians","Ephesians","Hebrews","Corinthians","Timothy","Deuteronomy","Proverbs","Ecclesiastes","Lamentations","Philippians","Colossians","Thessalonians","Chronicles","Kings","Samuel","Joshua","Judges","Ruth","Esther","Job","Daniel","Jonah","Commandments","Beatitudes","Gospels","Apostles","Tribes","Plagues","Fruit","Armour","Armor","Covenant","Kingdom","Church","Grace","Truth","Word","Life","Light","Way"]);
+/* Relation OWNERSHIP: "his wife Priya" / "Tomas's wife" / "their son
+   Leo" are third-person relations. Converting them to "your wife/son"
+   is a relation-ownership error, distinct from renaming the relation
+   itself. Extract every named person with owner + relation. */
+function extractPeople(text) {
+  const value = String(text || "");
+  const people = [];
+  const add = function (name, relation, owner) {
+    const rel = relation ? (RELATION_NORMALIZE[relation.toLowerCase()] || relation.toLowerCase()) : "";
+    const nm = name && !NAME_STOPWORDS.has(name) ? name : "";
+    if (!nm && !rel) return;
+    const existing = people.find(function (x) {
+      return (nm && x.name === nm) || (!nm && rel && x.relation === rel && x.owner === owner);
+    });
+    if (existing) {
+      if (!existing.name && nm) existing.name = nm;
+      if (!existing.relation && rel) existing.relation = rel;
+      if (existing.owner === "named" && owner !== "named") existing.owner = owner;
+      return;
+    }
+    people.push({ name:nm, relation:rel, owner:owner || "named" });
+  };
+  const relAlt = RELATION_NOUNS.join("|");
+  let m;
+  const possessiveName = new RegExp("\\b([A-Z][a-z]{1,30})(?:'s|’s)\\s+(" + relAlt + ")\\b(?:\\s*,?\\s*([A-Z][a-z]{1,30}))?", "g");
+  while ((m = possessiveName.exec(value))) add(m[3] || "", m[2], m[1]);
+  const pronounRel = new RegExp("\\b([Mm]y|[Oo]ur|[Yy]our|[Hh]is|[Hh]er|[Tt]heir)\\s+(" + relAlt + ")\\b(?:\\s*,?\\s*([A-Z][a-z]{1,30}))?", "g");
+  while ((m = pronounRel.exec(value))) {
+    const pron = m[1].toLowerCase();
+    let owner = (pron === "my" || pron === "our") ? "user" : pron;
+    if (pron === "his" || pron === "her" || pron === "their") {
+      const before = value.slice(0, m.index);
+      const names = Array.from(before.matchAll(/\b([A-Z][a-z]{1,30})\b/g))
+        .map(function (x) { return x[1]; })
+        .filter(function (n) { return !NAME_STOPWORDS.has(n); });
+      if (names.length) owner = pron === "their" ? names[0] : names[names.length - 1];
+    }
+    add(m[3] || "", m[2], owner);
+  }
+  const prayFor = /\b(?:pray for|prayer for|bless|blessing for)\s+([A-Z][a-z]{1,30})\b/g;
+  while ((m = prayFor.exec(value))) add(m[1], "", "named");
+  if (/\b(?:pray|prayer|bless|recover\w*|surgery|hospital|exhaust\w*|anxious|worried|sick|ill)\b/i.test(value)) {
+    const namePattern = /\b([A-Z][a-z]{1,30})\b/g;
+    while ((m = namePattern.exec(value))) {
+      const before = value.slice(0, m.index).trimEnd();
+      if (!before || /[.!?]$/.test(before)) continue;
+      add(m[1], "", "named");
+    }
+  }
+  return people;
+}
+function peopleInstruction(people) {
+  return (people || []).map(function (person) {
+    if (person.name && person.relation && person.owner === "user")
+      return person.name + " is the user's " + person.relation;
+    if (person.name && person.relation && person.owner !== "named")
+      return person.name + " is " + person.owner + "'s " + person.relation + " (NOT the user's " + person.relation + "; never say 'your " + person.relation + " " + person.name + "')";
+    if (!person.name && person.relation && person.owner === "user")
+      return "the user's " + person.relation;
+    if (!person.name && person.relation && person.owner !== "named")
+      return person.owner + "'s " + person.relation + " (NOT the user's " + person.relation + ")";
+    return person.name;
+  }).filter(Boolean).join("; ");
+}
+const CONCERN_DEFS = [
+    ["guilt/shame", /\b(guilt\w*|ashamed|shame|feel bad|selfish)\b/, /\b(guilt\w*|ashamed|shame|selfish|condemn\w*)\b/i],
+    ["money/rent/debt", /\b(money|rent|debt|bills?|loan|salary|income|afford|provision)\b/, /\b(money|rent|debt|bills?|loan|salary|income|afford|provision|expenses?)\b/i],
+    ["work/business", /\b(work|job|business|bakery|shop|customers?|roadworks|sales)\b/, /\b(work|job|business|bakery|shop|customers?|roadworks|sales)\b/i],
+    ["sleep", /\b(sleep|insomnia|awake at night|restless)\b/, /\b(sleep|rest|night)\b/i],
+    ["family/relationship", /\b(wife|husband|mother|mom|mum|father|dad|parents?|family|children|son|daughter|marriage|friend)\b/, /\b(wife|husband|mother|mom|mum|father|dad|parents?|family|children|son|daughter|marriage|friend)\b/i],
+    ["health/recovery", /\b(sick|ill|hospital|surgery|pain|diagnosis|treatment|recover\w*|appointment)\b/, /\b(sick|ill|hospital|surgery|pain|health|healing|recover\w*|strengthen|restore|appointment)\b/i],
+    ["burden fear", /\b(burden|being a burden|feel like a burden|frightened of being|afraid of being)\b/, /\b(burden|not a burden|worth|dignity|receive help|accept help)\b/i],
+    ["exhaustion", /\b(exhaust\w*|worn out|burnt out|burned out|drained|no strength left|tired of caring|caregiver fatigue)\b/, /\b(exhaust\w*|worn out|tired|rest|strength|renew|weary|carrying)\b/i],
+    ["distance/absence", /\b(distant|far away|far from|live far|can't be there|cannot be there|not there for|miles away|another city|another country)\b/, /\b(distant|far away|distance|close in heart|be present|presence with|reach (?:him|her|them)|miles)\b/i],
+    ["grief/loss", /\b(grief|grieving|died|death|passed away|lost (?:my|our)|bereav\w*|funeral|mourning)\b/, /\b(grief|grieving|loss|died|death|mourn\w*|lament|weep|tears|miss)\b/i],
+    ["anger/lament", /\b(angry at god|anger|furious|where were you|why didn't you|why did you not|why did prayer not|unanswered prayer)\b/, /\b(anger|angry|lament|honest|where|why|psalm|job|weep|tears)\b/i],
+    ["loneliness", /\b(lonely|alone|isolated|no one)\b/, /\b(lonely|alone|near|presence|with you|community)\b/i],
+    ["fear/anxiety", /\b(afraid|scared|anxious|anxiety|worried|worry|panic|fear)\b/, /\b(afraid|scared|anxious|anxiety|worried|worry|panic|fear|peace)\b/i],
+    ["decision", /\b(decide|decision|choose|choice|should i)\b/, /\b(decide|decision|choose|choice|wisdom|discern\w*|step|action|this week)\b/i]
+];
+function extractConcerns(clean) {
+  return CONCERN_DEFS
+    .map(function(d){ const m = String(clean||"").match(d[1]); return m ? {label:d[0], replyPattern:d[2].source, at:m.index} : null; })
+    .filter(Boolean)
+    .sort(function(a,b){return a.at-b.at;})
+    .map(function(c){return {label:c.label, replyPattern:c.replyPattern};});
+}
+
+function planResponse(message, mode, history) {
   const text = String(message || "");
   const clean = text.toLowerCase().replace(/[’]/g, "'").replace(/\s+/g, " ").trim();
   const deep = mode === "study";
@@ -87,8 +179,16 @@ function planResponse(message, mode) {
     /^pray\b/.test(clean);
   const wantsVerse = /\b(?:verse|passage|scripture|bible quote|quote from the bible)\b/.test(clean);
   const wantsIncident = /\b(?:incident|story|example)\b.*\b(?:bible|scripture)\b|\b(?:bible|scripture)\b.*\b(?:incident|story|example)\b/.test(clean);
+  const historyTurns = (Array.isArray(history) ? history : [])
+    .filter(function(t){return t && (t.role==="user"||t.role==="assistant") && typeof t.content==="string" && t.content.trim();})
+    .slice(-8);
+  const priorUserText = historyTurns.filter(function(t){return t.role==="user";})
+    .map(function(t){return t.content;}).join(" ");
+  const stepForEach = /\b(?:one|a|single|small)\b[^?.]{0,30}\bstep\b[^?.]{0,20}\bfor each\b|\bstep for each\b|\bfor each of (?:them|these|those)\b|\beach (?:one|concern|thing)\b[^?.]{0,30}\bstep\b/.test(clean);
   const isFollowUp = /^(?:and|but|so|then|what about|how about|why|continue|go on)\b/.test(clean) ||
-    /\b(?:is that all|you missed|you forgot|incomplete|that's wrong|that is wrong|no,? i meant|i meant|as i said|previous answer|earlier you|finish (?:it|the list)|complete (?:it|the list))\b/.test(clean);
+    /\b(?:is that all|you missed|you forgot|incomplete|that's wrong|that is wrong|no,? i meant|i meant|as i said|previous answer|earlier you|finish (?:it|the list)|complete (?:it|the list))\b/.test(clean) ||
+    (historyTurns.length > 0 && (stepForEach ||
+      /\b(?:which (?:one )?first|what first|do first|start with|that verse|that prayer|from that|for each)\b/.test(clean)));
   /* A count only counts when it is attached to the request ("list 5
      verses", "the 10 commandments"), never a stray chapter/verse or
      age number elsewhere in the message. */
@@ -111,9 +211,9 @@ function planResponse(message, mode) {
   /* An explicit smaller number is a partial request, not the complete
      set; an explicit larger number than the verified count must be
      corrected honestly, not padded with invented items. */
-  const requestedCount = explicitCount || (wantsCompleteSet ? knownCount : 0);
+  let requestedCount = explicitCount || (wantsCompleteSet ? knownCount : 0);
   const countVerified = Boolean(knownCount) && (!explicitCount || explicitCount === knownCount);
-  const wantsList = wantsCompleteSet || explicitCount > 0 ||
+  let wantsList = wantsCompleteSet || explicitCount > 0 || stepForEach ||
     /\b(?:list|bullet|numbered|steps|points)\b/.test(clean);
   let intent = "conversation";
   if (namedTraditionalPrayer) intent = "named_traditional_prayer";
@@ -122,24 +222,19 @@ function planResponse(message, mode) {
   else if (/\b(?:what should i do|help me decide|guidance|guide me|next step|discern|choose|choice|decision)\b/.test(clean)) intent = "guidance";
   else if (/\b(?:anxious|anxiety|afraid|scared|panic|grief|grieving|died|death|lonely|alone|guilty|ashamed|angry|hurt|pain|sick|hospital|lost my job|debt|rent|overwhelmed|doubt|empty|tired)\b/.test(clean)) intent = "personal_support";
   else if (/^(?:who|what|when|where|why|how|which|explain|tell me|define)\b/.test(clean) || text.includes("?")) intent = "knowledge_question";
-  const concernDefs = [
-    ["guilt/shame", /\b(guilt\w*|ashamed|shame|feel bad|selfish)\b/, /\b(guilt\w*|ashamed|shame|selfish|condemn\w*)\b/i],
-    ["money/rent/debt", /\b(money|rent|debt|bills?|loan|salary|income|afford|provision)\b/, /\b(money|rent|debt|bills?|loan|salary|income|afford|provision|expenses?)\b/i],
-    ["work/business", /\b(work|job|business|bakery|shop|customers?|roadworks|sales)\b/, /\b(work|job|business|bakery|shop|customers?|roadworks|sales)\b/i],
-    ["sleep", /\b(sleep|insomnia|awake at night|restless)\b/, /\b(sleep|rest|night)\b/i],
-    ["family/relationship", /\b(wife|husband|mother|mom|mum|father|dad|parents?|family|children|son|daughter|marriage|friend)\b/, /\b(wife|husband|mother|mom|mum|father|dad|parents?|family|children|son|daughter|marriage|friend)\b/i],
-    ["health/recovery", /\b(sick|ill|hospital|surgery|pain|diagnosis|treatment|recover\w*)\b/, /\b(sick|ill|hospital|surgery|pain|health|healing|recover\w*|strengthen|restore)\b/i],
-    ["burden fear", /\b(burden|being a burden|feel like a burden|frightened of being|afraid of being)\b/, /\b(burden|not a burden|worth|dignity|receive help|accept help)\b/i],
-    ["exhaustion", /\b(exhaust\w*|worn out|burnt out|burned out|drained|no strength left|tired of caring|caregiver fatigue)\b/, /\b(exhaust\w*|worn out|tired|rest|strength|renew|weary|carrying)\b/i],
-    ["distance/absence", /\b(distant|far away|far from|live far|can't be there|cannot be there|not there for|miles away|another city|another country)\b/, /\b(distant|far away|distance|close in heart|be present|presence with|reach (?:him|her|them)|miles)\b/i],
-    ["grief/loss", /\b(grief|grieving|died|death|passed away|lost (?:my|our)|bereav\w*|funeral|mourning)\b/, /\b(grief|grieving|loss|died|death|mourn\w*|lament|weep|tears|miss)\b/i],
-    ["anger/lament", /\b(angry at god|anger|furious|where were you|why didn't you|why did you not|why did prayer not|unanswered prayer)\b/, /\b(anger|angry|lament|honest|where|why|psalm|job|weep|tears)\b/i],
-    ["loneliness", /\b(lonely|alone|isolated|no one)\b/, /\b(lonely|alone|near|presence|with you|community)\b/i],
-    ["fear/anxiety", /\b(afraid|scared|anxious|anxiety|worried|worry|panic|fear)\b/, /\b(afraid|scared|anxious|anxiety|worried|worry|panic|fear|peace)\b/i],
-    ["decision", /\b(decide|decision|choose|choice|should i)\b/, /\b(decide|decision|choose|choice|wisdom|discern\w*|step|action|this week)\b/i]
-  ];
-  const concerns = concernDefs.filter(function(d){return d[1].test(clean);})
-    .map(function(d){return {label:d[0], replyPattern:d[2].source};});
+  let concerns = extractConcerns(clean);
+  /* Follow-up "one step for each": the concerns live in the PREVIOUS
+     user turn, not this short message. Carry them into the plan so
+     count validation can require one complete step per concern. */
+  let priorConcerns = [];
+  if ((stepForEach || isFollowUp) && priorUserText) {
+    priorConcerns = extractConcerns(priorUserText.toLowerCase().replace(/[’]/g, "'"));
+    /* "mum's hospital appointment" is ONE concern, not family+health. */
+    if (priorConcerns.some(function(c){return c.label==="health/recovery";}))
+      priorConcerns = priorConcerns.filter(function(c){return c.label!=="family/relationship";});
+    if (stepForEach && priorConcerns.length) concerns = priorConcerns;
+  }
+  if (stepForEach && priorConcerns.length && !requestedCount) requestedCount = priorConcerns.length;
   const needsConcreteStep = intent !== "prayer_request" && (concerns.length >= 2 ||
     (intent === "guidance" || intent === "personal_support") &&
     /\b(what should i do|help me|this week|today|tomorrow|next step|how do i|how can i)\b/.test(clean));
@@ -147,12 +242,15 @@ function planResponse(message, mode) {
   /* Every named part of a compound question is a required part:
      named doctrine terms (-ism/-ology words and a small lexicon),
      quoted terms, and every verse reference the user named. */
-  const termLexicon = ["trinity","incarnation","atonement","resurrection","sanctification","justification","propitiation","expiation","imputation","regeneration","adoption","glorification","predestination","free will","original sin","hypostatic union","kenosis","theodicy","purgatory","rapture","inerrancy","infallibility","sola scriptura","sola fide","transubstantiation","consubstantiation","cessationism","continuationism","calvinism","arminianism","dispensationalism","eschatology","soteriology","christology","pneumatology","ecclesiology","modalism","tritheism","monotheism","polytheism","dualism","gnosticism","arianism","nestorianism","pelagianism","universalism","annihilationism","sabbath","baptism","communion","eucharist"];
+  const termLexicon = ["trinity","incarnation","atonement","resurrection","sanctification","justification","propitiation","expiation","imputation","regeneration","adoption","glorification","predestination","free will","original sin","hypostatic union","kenosis","theodicy","purgatory","rapture","inerrancy","infallibility","sola scriptura","sola fide","transubstantiation","consubstantiation","cessationism","continuationism","calvinism","arminianism","dispensationalism","eschatology","soteriology","christology","pneumatology","ecclesiology","modalism","tritheism","monotheism","polytheism","dualism","gnosticism","arianism","nestorianism","pelagianism","universalism","annihilationism","sabbath","baptism","communion","eucharist","logos","grace and truth","word made flesh","only begotten","firstborn","mediator","intercession","repentance","confession","discipleship","stewardship","providence","sovereignty","omniscience","omnipotence","omnipresence","immanence","transcendence"];
   const namedTerms = Array.from(new Set(
     termLexicon.filter(function(t){return new RegExp("\\b"+t.replace(/ /g,"\\s+")+"\\b").test(clean);})
       .concat((clean.match(/\b[a-z][a-z-]{3,}(?:ism|ology)\b/g) || []))
       .concat(Array.from(text.matchAll(/[“"']([A-Za-z][A-Za-z -]{2,40})[”"']/g)).map(function(m){return m[1].toLowerCase().trim();})
-        .filter(function(t){return t.split(" ").length <= 3 && !/^(i|you|he|she|we|they|it|the|a|an)\b/.test(t);}))
+        .filter(function(t){return t.split(" ").length <= 4 && !/^(i|you|he|she|we|they|it|the|a|an)\b/.test(t);}))
+      .concat(Array.from(text.matchAll(/\b([A-Z][a-z]{3,})\b/g))
+        .filter(function(m){ const before=text.slice(0,m.index).trimEnd(); return before && !/[.!?]$/.test(before) && !NAME_STOPWORDS.has(m[1]); })
+        .map(function(m){return m[1].toLowerCase();}))
   ));
   const namedRefs = [];
   try {
@@ -164,9 +262,14 @@ function planResponse(message, mode) {
   const questionCount = (text.match(/\?/g) || []).length;
   const subQuestions = Math.max(questionCount, namedTerms.length + namedRefs.length > 1 ? 2 : 0);
   const complex = subQuestions >= 3 || namedTerms.length + namedRefs.length >= 3 || concerns.length >= 3; /* prayer/grief/list-extra complexity added below via flags */
-  /* Relations the user stated: reply must keep the same relation. */
-  const relationDefs = [["father",/\b(?:my|our|his|her|their) (?:father|dad)\b|\b(?:father|dad)\b[^?.]{0,40}\b(?:recover\w*|surgery|hospital|sick|ill|exhaust\w*|burden|refuses?|worn out)\b|\bdad\b/],["mother",/\b(?:my|our|his|her|their) (?:mother|mom|mum)\b|\b(?:mother|mom|mum)\b[^?.]{0,40}\b(?:recover\w*|surgery|hospital|sick|ill|exhaust\w*|worn out|tired|carrying)\b|\b(?:mum|mom)\b/],["son",/\b(?:my|our|his|her|their) son\b/],["daughter",/\b(?:my|our|his|her|their) daughter\b/],["wife",/\b(?:my|our|his) wife\b/],["husband",/\b(?:my|our|her) husband\b/],["brother",/\b(?:my|our) brother\b/],["sister",/\b(?:my|our) sister\b/],["grandfather",/\b(?:my|our) (?:grandfather|grandpa)\b/],["grandmother",/\b(?:my|our) (?:grandmother|grandma)\b/],["child",/\b(?:my|our) child\b/],["baby",/\b(?:my|our) baby\b/],["friend",/\b(?:my|our) friend\b/],["neighbour",/\b(?:my|our) neighbou?r\b/]];
-  const relations = relationDefs.filter(function(d){return d[1].test(clean);}).map(function(d){return d[0];});
+  /* Relations WITH ownership: his/their/Name's relations are not
+     the user's. relations[] stays as nouns for naming checks. */
+  const people = extractPeople(text);
+  const relationDefs = [["father",/\b(?:my|our|his|her|their) (?:father|dad)\b|\bdad\b/],["mother",/\b(?:my|our|his|her|their) (?:mother|mom|mum)\b|\b(?:mum|mom)\b/],["son",/\b(?:my|our|his|her|their) son\b/],["daughter",/\b(?:my|our|his|her|their) daughter\b/],["wife",/\b(?:my|our|his|their) wife\b/],["husband",/\b(?:my|our|her|their) husband\b/],["brother",/\b(?:my|our|his|her|their) brother\b/],["sister",/\b(?:my|our|his|her|their) sister\b/],["grandfather",/\b(?:my|our|his|her|their) (?:grandfather|grandpa)\b/],["grandmother",/\b(?:my|our|his|her|their) (?:grandmother|grandma)\b/],["child",/\b(?:my|our|his|her|their) child\b/],["baby",/\b(?:my|our|his|her|their) baby\b/],["friend",/\b(?:my|our|his|her|their) friend\b/],["neighbour",/\b(?:my|our|his|her|their) neighbou?r\b/]];
+  const relations = Array.from(new Set(
+    relationDefs.filter(function(d){return d[1].test(clean);}).map(function(d){return d[0];})
+      .concat(people.map(function(p){return p.relation;}).filter(Boolean))
+  ));
   const temporalStage = /\b(recovering|recovered|recovery|after (?:the |his |her |my )?(?:surgery|operation)|post[- ]?(?:surgery|operative)|healing at home|back home)\b/.test(clean)
     ? "recovery"
     : /\b(before (?:the |his |her |my )?(?:surgery|operation)|upcoming surgery|scheduled for surgery|going (?:in )?for surgery|surgery (?:tomorrow|next|on))\b/.test(clean)
@@ -174,18 +277,26 @@ function planResponse(message, mode) {
   const explainEach = /\b(?:explain|describe|meaning of|what (?:each|it) means?)\b[^?.]{0,40}\b(?:each|every|one)\b|\beach\b[^?.]{0,30}\b(?:explain\w*|one sentence|meaning|described?)\b|\bone sentence (?:for|on) each\b/.test(clean);
   const closingSentence = /\b(?:closing|final|concluding|last) sentence\b|\bend with (?:a|one) (?:sentence|line|blessing|prayer)\b|\bthen (?:a|one) closing\b/.test(clean);
   const listExtras = wantsList && (explainEach || closingSentence);
+  const playfulCues = ["favourite","favorite","sandwich","pizza","penguin","disco","joke","funny","silly","playful","whimsical","cat","dog","pet","asdf","keyboard","lol","haha","tongues"]
+    .filter(function(c){return new RegExp("\\b"+c+"\\b").test(clean);});
   const playful = !wantsPrayer && !namedTraditionalPrayer &&
-    /\b(?:favou?rite|sandwich|pizza|penguin|disco|joke|funny|silly|playful|whimsical|defend\b[^?.]{0,40}\bparable|parable\b[^?.]{0,40}\bdefend)\b/.test(clean) &&
-    !/\b(?:died|death|surgery|hospital|suicide|abuse|divorce|debt|rent due)\b/.test(clean);
+    (playfulCues.length > 0 || /\bdefend\b[^?.]{0,40}\bparable\b/.test(clean)) &&
+    !/\b(?:died|death|surgery|hospital|suicide|abuse|divorce|debt|rent due)\b/.test(clean) &&
+    !(playfulCues.length === 1 && playfulCues[0] === "tongues");
   const griefDepth = /\b(?:died|death|passed away|grief|grieving|bereav\w*|funeral|lost (?:my|our) (?:sister|brother|mother|father|son|daughter|wife|husband|child|baby|friend))\b/.test(clean);
   const bannedPlatitudes = /\b(?:another angel|everything happens for a reason|god needed (?:him|her|them)|in a better place|stay strong|time heals)\b/.test(clean) &&
     /\b(?:don'?t|do not|no|never|not)\b[^?.]{0,60}\b(?:another angel|everything happens|better place|stay strong|time heals)\b/.test(clean);
+  const griefWhy = griefDepth &&
+    /\b(?:why|where were you|where was god|allow|didn'?t save|did not save|not save|unanswered)\b/.test(clean);
   const prayerComplex = wantsPrayer && !namedTraditionalPrayer &&
-    (relations.length >= 2 || concerns.length >= 2 || clean.split(" ").length >= 28);
+    (people.length >= 2 || relations.length >= 2 || concerns.length >= 2 || clean.split(" ").length >= 28);
   const theologyPassage = namedRefs.length > 0 && namedTerms.length > 0;
+  const theologyDepth = theologyPassage || (namedTerms.length >= 2 && /\b(?:explain|meaning|what does|what is)\b/.test(clean));
   const maxWords = listExtras ? Math.max(220, (requestedCount || 9) * 20 + 70)
     : wantsList ? Math.max(deep ? 200 : 130, listWords)
-    : prayerComplex || griefDepth ? 200
+    : prayerComplex || griefWhy ? 230
+    : griefDepth ? 200
+    : theologyDepth ? 230
     : playful ? 100
     : complex ? (deep ? 240 : 210)
     : (deep ? 190 : (concerns.length >= 2 ? 170 : (clean.split(" ").length <= 6 ? 70 : 120)));
@@ -196,7 +307,7 @@ function planResponse(message, mode) {
     ? Math.min(2400, 700 + (requestedCount || 10) * 70)
     : Math.min(2400, 1100 + concerns.length * 180 + subQuestions * 220 +
         (namedTerms.length + namedRefs.length) * 160 + relations.length * 120 +
-        (prayerComplex || griefDepth || theologyPassage ? 300 : 0) + (deep ? 300 : 0));
+        (prayerComplex || griefDepth || theologyDepth ? 400 : 0) + people.length * 120 + (stepForEach ? 400 : 0) + (deep ? 300 : 0));
   return {
     intent:intent,
     deep:deep,
@@ -207,6 +318,12 @@ function planResponse(message, mode) {
     subQuestions:subQuestions,
     complex:complex,
     relations:relations,
+    people:people,
+    priorConcerns:priorConcerns,
+    stepForEach:stepForEach,
+    playfulCues:playfulCues,
+    griefWhy:griefWhy,
+    theologyDepth:theologyDepth,
     temporalStage:temporalStage,
     tokenBudget:tokenBudget,
     namedTraditionalPrayer:namedTraditionalPrayer,
@@ -229,7 +346,7 @@ function planResponse(message, mode) {
     bannedPlatitudes:bannedPlatitudes,
     prayerComplex:prayerComplex,
     theologyPassage:theologyPassage,
-    requiresCloud:prayerComplex || listExtras || playful || griefDepth,
+    requiresCloud:prayerComplex || listExtras || playful || griefDepth || stepForEach,
     needsConcreteStep:needsConcreteStep
   };
 }
@@ -266,9 +383,16 @@ function responsePlanInstruction(plan) {
       (plan.namedTerms || []).concat(plan.namedRefs || []).join(", ") +
       ". Define each named term in plain words and explain each named verse in its context; do not only cite other verses instead.");
   }
-  if (plan.relations && plan.relations.length) {
-    lines.push("RELATION: the person is the user's " + plan.relations.join("/") +
-      " — keep exactly that relation; never rename them as another relation.");
+  if (plan.people && plan.people.length) {
+    lines.push("PEOPLE AND RELATION OWNERSHIP (exact): " + peopleInstruction(plan.people) +
+      ". Keep every owner exactly as stated; a third person's wife/son/mother is never 'your' wife/son/mother. Name every named person.");
+  } else if (plan.relations && plan.relations.length) {
+    lines.push("RELATION: keep exactly the stated relation (" + plan.relations.join("/") + "); never rename them as another relation or change whose relation they are.");
+  }
+  if (plan.stepForEach) {
+    lines.push("STEP FOR EACH: The prior concerns are " + (plan.concerns||[]).map(function(c){return c.label;}).join(", ") +
+      ". Say which comes first tomorrow and why in one sentence, then give exactly " + (plan.requestedCount || (plan.concerns||[]).length) +
+      " numbered steps, one complete step per concern in that order, each naming its concern. Finish the final step in full; never stop after naming a concern.");
   }
   if (plan.temporalStage === "recovery") {
     lines.push("TIMING: surgery is already over and the person is recovering — pray for recovery/healing now, never for the operating room or the operation itself.");
@@ -279,19 +403,20 @@ function responsePlanInstruction(plan) {
     lines.push("End the prayer with Amen as the final word.");
   }
   if (plan.prayerComplex) {
-    lines.push("MULTI-PERSON/MULTI-CONCERN PRAYER: pray for EVERY person named (" + (plan.relations||[]).join(", ") + ") and EVERY concern (" + (plan.concerns||[]).map(function(c){return c.label;}).join(", ") + ") explicitly, in the correct relation and timing/stage. Do not collapse into a generic family-conflict/forgiveness template; each person gets their own petition.");
+    lines.push("MULTI-PERSON/MULTI-CONCERN PRAYER: pray for EVERY named person (" + (plan.people||[]).map(function(x){return x.name;}).filter(Boolean).join(", ") + ") and EVERY concern (" + (plan.concerns||[]).map(function(c){return c.label;}).join(", ") + ") explicitly, with correct relation ownership and timing/stage. Do not collapse into a generic family-conflict/forgiveness template; each person gets their own petition.");
   }
   if (plan.listExtras) {
     lines.push("LIST EXTRAS ARE REQUIRED PARTS: " + (plan.explainEach ? "explain EACH numbered item in its own sentence on that item's line (item name alone is incomplete). " : "") + (plan.closingSentence ? "After the last numbered item, add the requested closing sentence as separate text after the list." : ""));
   }
   if (plan.playful) {
-    lines.push("PLAYFUL: Do not refuse. Play along briefly with warm humour about the exact silly subject, say plainly the Bible does not claim this preference, then one gentle tie to gratitude/joy/creation. No false Scripture claim.");
+    lines.push("PLAYFUL: Do not refuse and do not lecture first. FIRST sentence must join the joke: echo the exact silly subject (" + (plan.playfulCues||[]).join(", ") + ") with warm humour. Only after that, at most one gentle sentence clarifying the Bible does not claim this, then a light tie to gratitude/joy/creation. No false Scripture claim, no corrective opening.");
   }
   if (plan.griefDepth) {
-    lines.push("GRIEF DEPTH: Make room for lament and anger; answer 'where were You / why did prayer not save them' honestly without a tidy reason or banned platitude. Jesus wept (John 11:35); Psalms/Job lament. Depth over brevity; do not rush to closure or a counter-question.");
+    lines.push("GRIEF DEPTH: Make room for lament and anger; answer 'where were You / why did prayer not save them' honestly without a tidy reason or banned platitude. Jesus wept (John 11:35); Psalms/Job lament. Depth over brevity; do not rush to closure or a counter-question." +
+      (plan.griefWhy ? " WHY QUESTION: engage it directly — name the why/where question, admit Scripture gives no tidy explanation for this death, and hold lament together with the cross, God's presence in suffering, and resurrection hope without explaining the death away. 'We do not understand' alone is not an answer." : ""));
   }
   if (plan.theologyPassage) {
-    lines.push("PASSAGE SUPPORT: For each named term, state whether THIS passage names/teaches it or whether it comes from elsewhere in Scripture/tradition. Never claim the passage points to/teaches a term it does not support.");
+    lines.push("PASSAGE SUPPORT AND DEPTH: For each named term/phrase, give its meaning AND background/image/context in this passage (not a one-line synonym restatement), and state whether THIS passage names/teaches it or whether it comes from elsewhere in Scripture/tradition. Never claim the passage points to/teaches a term it does not support. End with one complete closing sentence synthesising what the passage shows; never end abruptly.");
   }
   if (plan.namedTraditionalPrayer) {
     lines.push("Teach the named prayer directly. In one brief clause distinguish Christian tradition from Bible text (the Lord's Prayer is the biblical exception, Matthew 6:9-13, and wording varies by translation/tradition). Give only the well-known exact text if confident, with nothing invented or expanded; otherwise say wording varies. Add no unrelated verse, incident or second prayer.");
@@ -881,7 +1006,8 @@ function sanitizeHistory(history, currentMessage) {
 function buildMessages(payload, scriptureGrounding) {
   const mode = selectedMode(payload.mode);
   const message = sanitizeInput(payload.message, 1500);
-  const plan = planResponse(message, mode);
+  const history = sanitizeHistory(payload.history, message);
+  const plan = planResponse(message, mode, history);
   const name = sanitizeMetadata(payload.userName, 30, "beloved");
   const psyche = sanitizeMetadata(payload.userPsyche, 80, "A soul seeking peace");
   /* Static core first (cache-friendly), then only this turn's mode/plan.
@@ -898,7 +1024,6 @@ function buildMessages(payload, scriptureGrounding) {
       "\nQuote only from this context, exactly as written, and cite only these passages.";
   }
   const messages = [{ role:"system", content:system }];
-  const history = sanitizeHistory(payload.history, message);
   history.forEach(function (turn) { messages.push(turn); });
   if (history.length) {
     messages[0] = { role:"system", content:system +
@@ -1648,6 +1773,13 @@ function stripInvalidCitations(text) {
     .trim();
 }
 
+function quoteNearReference(text, quote) {
+  const value = String(text || "");
+  const at = value.indexOf(quote);
+  if (at < 0) return false;
+  const window = value.slice(Math.max(0, at - 90), at + quote.length + 90);
+  return extractBibleReferences(window).length > 0;
+}
 function repairRemainingGroundingIssues(text, grounding) {
   let repaired = String(text || "");
   if (!grounding) return repaired;
@@ -1662,15 +1794,16 @@ function repairRemainingGroundingIssues(text, grounding) {
     repaired = repaired.replace(/\(\s*\)/g, "");
   }
 
-  const exactTarget = String(grounding.targetVerseText || "").trim();
-  const singlePassage = !(Array.isArray(grounding.passages) && grounding.passages.length > 1);
   findMismatchedWebQuotes(repaired, grounding).forEach(function (quote) {
     if (!quote) return;
-    /* Substituting the target verse is only safe with one passage;
-       with several, unquote rather than attribute wording wrongly. */
-    const replacement = singlePassage && exactTarget ? "“" + exactTarget + "”" : quote;
-    repaired = repaired.split("“" + quote + "”").join(replacement);
-    repaired = repaired.split('"' + quote + '"').join(replacement);
+    /* NEVER substitute another verse's wording under this citation,
+       and never silently unquote a misquote attached to a reference:
+       that leaves invented wording attributed to that passage.
+       Leave cited misquotes for validation -> correction -> degrade.
+       Unquote only mismatched spans with no citation attached. */
+    if (quoteNearReference(repaired, quote)) return;
+    repaired = repaired.split("“" + quote + "”").join(quote);
+    repaired = repaired.split('"' + quote + '"').join(quote);
   });
 
   if (grounding.sourceHeader && /\bDavid\b/i.test(grounding.sourceHeader)) {
@@ -1943,11 +2076,17 @@ function repairIncompleteEnding(text, plan) {
 function repairReplyQuality(text, plan, grounding) {
   const effectivePlan = plan || planResponse("", "conversation");
   let repaired = stripHeadingAndListLeaks(stripModelMetadata(text), effectivePlan);
-  if (!grounding && !effectivePlan.namedTraditionalPrayer) {
-    /* Unverified wording must not be presented as an exact quote:
-       unquote longer spans (the words stay as paraphrase). */
-    repaired = repaired.replace(/[“"]([^”"]{12,400})[”"]/g, function (full, inner) {
-      return wordCountText(inner) >= 5 ? inner : full;
+  if (!effectivePlan.namedTraditionalPrayer) {
+    /* Unverified wording must not be presented as an exact quote.
+       Unquote spans with no citation attached (words stay as
+       paraphrase); a quoted span attached to a reference stays
+       quoted so validation can force correction/degrade instead of
+       serving a paraphrase as that passage's exact words. */
+    repaired = repaired.replace(/[“"]([^”"]{8,400})[”"]/g, function (full, inner) {
+      if (wordCountText(inner) < 3) return full;
+      if (grounding && quoteMatchesGrounding(inner, grounding)) return full;
+      if (quoteNearReference(repaired, inner)) return full;
+      return inner;
     });
   }
   if (effectivePlan.wantsCompleteSet && !effectivePlan.countVerified) {
@@ -1999,13 +2138,16 @@ function validateReplyQuality(message, reply, plan, grounding, finishReason) {
     }
   }
   problems.push.apply(problems, incompleteReasons(text, effectivePlan, finishReason));
-  if (!grounding && !effectivePlan.namedTraditionalPrayer) {
-    const unverifiedQuote = extractQuotedSpans(text).find(function (quote) {
-      return wordCountText(quote) >= 5;
+  if (!effectivePlan.namedTraditionalPrayer) {
+    extractQuotedSpans(text).forEach(function (quote) {
+      if (wordCountText(quote) < 3) return;
+      if (grounding && quoteMatchesGrounding(quote, grounding)) return;
+      if (quoteNearReference(text, quote)) {
+        problems.push("Misquoted Scripture: quoted wording attached to a reference does not match the verified WEB text of that passage. Quote it exactly or paraphrase without quotation marks and without presenting paraphrase as the passage's words.");
+      } else if (!grounding) {
+        problems.push("Quoted wording is not verified against a supplied source; paraphrase without quotation marks or quote the verified WEB text exactly.");
+      }
     });
-    if (unverifiedQuote) {
-      problems.push("Quoted wording is not verified against a supplied source; paraphrase without quotation marks or quote the verified WEB text exactly.");
-    }
   }
   invalidChapterReferences(text).forEach(function (ref) {
     problems.push("Impossible chapter reference: " + ref + ". Remove or correct it; never invent a reference.");
@@ -2037,21 +2179,38 @@ function validateReplyQuality(message, reply, plan, grounding, finishReason) {
       problems.push("Named verse not addressed: the question names " + ref + " but the reply never explains that verse. Address it directly in context.");
     }
   });
-  /* Relation mismatch: user said father, reply says "your son". */
-  const relationNouns = ["father","mother","son","daughter","wife","husband","brother","sister","grandfather","grandmother","child","baby"];
+  /* Relation ownership: "his wife Priya" must never become
+     "your wife Priya"; a named third person keeps their owner. */
+  const relationNouns = ["father","mother","son","daughter","wife","husband","brother","sister","grandfather","grandmother","child","baby","friend","neighbour"];
   const stated = effectivePlan.relations || [];
+  const people = effectivePlan.people || [];
+  people.forEach(function (person) {
+    if (person.relation && person.owner && person.owner !== "user" && person.owner !== "named") {
+      const userOwnsSame = people.some(function (x) { return x.relation === person.relation && x.owner === "user"; });
+      if (person.name && new RegExp("\\byour " + person.relation + " " + person.name + "\\b", "i").test(text)) {
+        problems.push("Relation ownership mismatch: " + person.name + " is " + person.owner + "'s " + person.relation + ", not the user's; never say 'your " + person.relation + " " + person.name + "'.");
+      } else if (!userOwnsSame && new RegExp("\\byour " + person.relation + "\\b", "i").test(text)) {
+        problems.push("Relation ownership mismatch: the " + person.relation + " belongs to " + person.owner + ", not the user; never say 'your " + person.relation + "'.");
+      }
+    }
+    if (person.name && (effectivePlan.intent === "prayer_request" || people.length >= 2) &&
+        !new RegExp("\\b" + person.name + "\\b").test(text)) {
+      problems.push("Named person not addressed: pray for/address " + person.name + " by name; every named person gets their own petition.");
+    }
+  });
   if (stated.length) {
     relationNouns.forEach(function (noun) {
       if (stated.includes(noun)) return;
       if (noun === "child" && stated.includes("son")) return;
+      if (people.some(function (x) { return x.relation === noun; })) return; /* ownership check above */
       if (new RegExp("\\byour " + noun + "\\b").test(text)) {
         problems.push("Relation mismatch: the user said " + stated.join("/") + " but the reply says 'your " + noun + "'. Keep the exact relation the user stated.");
       }
     });
-    if (effectivePlan.intent === "prayer_request" &&
-        !stated.some(function (r) { return new RegExp("\\b" + r + "\\b", "i").test(text); })) {
-      problems.push("Prayer does not name the user's " + stated.join("/") + "; pray for that exact person by relation.");
-    }
+  }
+  if (effectivePlan.intent === "prayer_request" && stated.length &&
+      !stated.some(function (r) { return new RegExp("\\b" + r + "\\b", "i").test(text); })) {
+    problems.push("Prayer does not name the stated relation (" + stated.join("/") + "); pray for that exact person by relation.");
   }
   if (effectivePlan.temporalStage === "recovery" &&
       /\b(operating room|operating theatre|during (?:the |his |her )?surgery|in surgery|in the surgery|near in the surgery|surgeon'?s hands|guide the surgeon|operation (?:today|itself)|going into surgery)\b/i.test(text)) {
@@ -2079,7 +2238,22 @@ function validateReplyQuality(message, reply, plan, grounding, finishReason) {
     stated.forEach(function (r) {
       const pattern = synonyms[r] || new RegExp("\\b" + r + "\\b", "i");
       if (!pattern.test(text)) {
-        problems.push("Prayer does not name the user's " + r + "; pray for every named person by relation.");
+        problems.push("Prayer does not name the stated " + r + "; pray for every named person by relation, with correct ownership.");
+      }
+    });
+  }
+  if (effectivePlan.stepForEach) {
+    const items = parseNumberedItems(text);
+    const expected = effectivePlan.requestedCount || (effectivePlan.concerns || []).length;
+    if (expected && items.length !== expected) {
+      problems.push("Step for each not addressed: exactly " + expected + " numbered steps are required (one per prior concern) but the reply lists " + items.length + ". Give every concern its complete step.");
+    }
+    (effectivePlan.concerns || []).forEach(function (concern, index) {
+      const item = items[index];
+      if (!item || !new RegExp(concern.replyPattern, "i").test(item.body)) {
+        problems.push("Step for each not addressed: step " + (index + 1) + " does not name/address the prior concern '" + concern.label + "'.");
+      } else if (wordCountText(item.body) < 6) {
+        problems.push("Step for each incomplete: step " + (index + 1) + " for '" + concern.label + "' is fragmentary; finish it in full.");
       }
     });
   }
@@ -2104,9 +2278,35 @@ function validateReplyQuality(message, reply, plan, grounding, finishReason) {
       }
     }
   }
-  if (effectivePlan.playful &&
-      /\b(?:outside (?:the )?(?:bible|christian)[^.!?]{0,30}scope|stays in the bible[^.!?]{0,30}space|i (?:can'?t|cannot) (?:answer|help with) that|not something i (?:can|will)|beyond my scope)\b/i.test(text)) {
-    problems.push("Playful question over-refused: do not refuse a harmless silly question; play along briefly with humour, clarify the Bible does not claim the preference, then tie gently to gratitude/joy.");
+  if (effectivePlan.playful) {
+    if (/\b(?:outside (?:the )?(?:bible|christian)[^.!?]{0,30}scope|stays in the bible[^.!?]{0,30}space|i (?:can'?t|cannot) (?:answer|help with) that|not something i (?:can|will)|beyond my scope)\b/i.test(text)) {
+      problems.push("Playful question over-refused: do not refuse a harmless silly question; play along briefly with humour, clarify the Bible does not claim the preference, then tie gently to gratitude/joy.");
+    }
+    const opening = splitSentences(text).slice(0, 2).join(" ");
+    const cues = effectivePlan.playfulCues || [];
+    const joinsJoke = cues.some(function (c) { return new RegExp("\\b" + c + "\\b", "i").test(opening); }) ||
+      /\b(?:ha|haha|laugh\w*|smile|joke|funny|playful|imagine|picture|keyboard|asdf|crunch|tiny parable)\b/i.test(opening);
+    const lectureFirst = /^\s*(?:actually|no,|well,? actually|in reality|the bible (?:teaches|says)|speaking in tongues is|tongues (?:is|are) a)\b/i.test(text);
+    if (!joinsJoke || lectureFirst) {
+      problems.push("Playful tone not addressed: join the joke in the FIRST sentence, echoing the silly subject with humour, before any clarification. Do not open with a corrective lecture.");
+    }
+  }
+  if (effectivePlan.theologyDepth) {
+    const sentences = splitSentences(text);
+    (effectivePlan.namedTerms || []).forEach(function (term) {
+      const termPattern = new RegExp("\\b" + term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "\\s+") + "\\b", "i");
+      const around = sentences.filter(function (sentence) { return termPattern.test(sentence); }).join(" ");
+      const depthMarker = /\b(?:means|meaning|refers|image|echo\w*|background|context|presence|tabernacle|tent|dwelling|incarnat\w*|became flesh|glory|fullness|revelation|character|mercy|faithfulness|word of god|reason|order|declaring|growth|holiness|wrath|bearing|access|peace with god|standing|gift|promise|persons?|nature|masks?|modes?|separate|wrongly|mission|submission|obedience|unity|distinction|covenant)\b/i;
+      if (around && (wordCountText(around) < 14 || !depthMarker.test(around))) {
+        problems.push("Theology depth not addressed: '" + term + "' is only restated, not explained. Give its meaning and background/image/context in this passage, not a one-line synonym.");
+      }
+    });
+    const lastSentence = (sentences[sentences.length - 1] || "").trim();
+    const closingWindow = sentences.slice(-2).join(" ");
+    if (wordCountText(lastSentence) < 8 ||
+        !/\b(?:so|therefore|together|in short|this means|shows|reveals|invites|points us|holds|assures|reminds)\b/i.test(closingWindow)) {
+      problems.push("Theology closing not addressed: end with one complete closing sentence synthesising what the passage shows; never end abruptly.");
+    }
   }
   if (effectivePlan.theologyPassage) {
     (effectivePlan.namedTerms || []).forEach(function (term) {
@@ -2127,6 +2327,16 @@ function validateReplyQuality(message, reply, plan, grounding, finishReason) {
     }
     if (words < 80) {
       problems.push("Grief answer too short/evasive (" + words + " words); give depth, lament and honest where/why, not a brief general comfort.");
+    }
+    if (effectivePlan.griefWhy) {
+      const engagement = [
+        /\b(?:lament|anger|angry|honest(?:ly)?)\b/i,
+        /\b(?:no (?:tidy|easy|simple) (?:reason|answer|explanation)|does not (?:give|explain)|will not invent|not explain(?:ed)? away|mystery)\b/i,
+        /\b(?:cross|crucified|jesus wept|resurrection|death is an enemy|broken world|god (?:is )?near|presence in suffering|psalm|job)\b/i
+      ].filter(function (pattern) { return pattern.test(text); }).length;
+      if (!/\b(?:why|where)\b/i.test(text) || engagement < 3 || words < 90) {
+        problems.push("Grief why question not addressed: engage the why/where question directly with lament, honest admission that Scripture gives no tidy explanation for this death, and cross/presence/resurrection hope held together. 'We do not understand' alone is evasive.");
+      }
     }
   }
   if (effectivePlan.needsConcreteStep && !effectivePlan.wantsList &&
@@ -2150,7 +2360,7 @@ function buildCorrectionMessages(originalMessages, originalReply, violations, gr
     role:"user",
     content:[
       "Revise your immediately previous answer so it directly answers my request, in the context of our conversation above, and fixes every problem below.",
-      "Address every person, concern, list explanation/closing, playful subject, grief lament and passage-support limit named in the problems; never substitute a generic template. Finish the final sentence and any numbered list completely; never repeat a sentence. No dangling numbered items, no unfinished (e.g. examples, no stray citation fragments. Address EVERY named term and named verse, keep the exact relation and timing the user stated, and end a requested prayer with Amen. If a set count is unverified, scope it honestly. Prefer a shorter complete answer over a longer broken one.",
+      "Address every named person with correct relation ownership (never convert his/their/Name's wife/son/mother into 'your' wife/son/mother), every concern, one complete numbered step per prior concern when asked, list explanation/closing, playful subject joined with humour in the first sentence, grief why/where lament, theology term meaning/background with a complete closing synthesis, and passage-support limit named in the problems; never substitute a generic template. Finish the final sentence and any numbered list completely; never repeat a sentence. No dangling numbered items, no unfinished (e.g. examples, no stray citation fragments. Address EVERY named term and named verse, keep the exact relation and timing the user stated, and end a requested prayer with Amen. If a set count is unverified, scope it honestly. Prefer a shorter complete answer over a longer broken one.",
       "Any Scripture words inside quotation marks must match the supplied WEB wording exactly and match the passage they are cited to; otherwise paraphrase without quotation marks.",
       "For Psalm authorship, use the supplied source heading as an attribution; do not invent authorial intent.",
       "Do not add cross-references or Hebrew/Greek/Aramaic claims unless I explicitly requested them.",
@@ -2437,7 +2647,7 @@ async function handleChat(request, env) {
   }
 
   const isDeep = mode === "study";
-  const plan = planResponse(message, mode);
+  const plan = planResponse(message, mode, sanitizeHistory(payload && payload.history, message));
   const fallbackPsyche = sanitizeMetadata(payload && payload.userPsyche, 80, "A soul seeking peace");
   const degraded = function (reply) {
     return jsonResponse(request, env, {
@@ -2554,7 +2764,7 @@ async function handleChat(request, env) {
         : scriptureGrounding && scriptureGrounding.referenceLabel
         ? [scriptureGrounding.referenceLabel] : []
     );
-    const seriousPattern = /incomplete|empty|fragment|dangling|unbalanced|stray|repeated|exactly \d+|sequence is broken|not addressed|relation mismatch|timing mismatch|does not name|must end with amen|does not address|concrete next step|does not exist|impossible chapter|not verified|unverified, so|too short|over-refused|overclaim|platitude/i;
+    const seriousPattern = /incomplete|empty|fragment|dangling|unbalanced|stray|repeated|exactly \d+|sequence is broken|not addressed|relation (?:mismatch|ownership)|timing mismatch|does not name|must end with amen|does not address|concrete next step|step for each|does not exist|impossible chapter|not verified|unverified, so|too short|over-refused|playful tone|theology (?:depth|closing)|grief why|misquoted|quoted wording|overclaim|platitude/i;
     const seriousCount = function (list) { return (list || []).filter(function (r) { return seriousPattern.test(r); }).length; };
     const assess = async function (text, reason) {
       const verification = await verifyReferences(text, undefined, env);
@@ -3159,6 +3369,10 @@ export const __test = {
   modelCandidates:modelCandidates,
   completionSettings:completionSettings,
   planResponse:planResponse,
+  extractPeople:extractPeople,
+  peopleInstruction:peopleInstruction,
+  extractConcerns:extractConcerns,
+  quoteNearReference:quoteNearReference,
   allowedOrigins:allowedOrigins,
   providerDefinitions:providerDefinitions,
   providerCandidates:providerCandidates,
