@@ -442,7 +442,9 @@ console.log("grammar: plural detail subjects OK");
     ["Please pray for my father recovering after heart surgery, frightened of being a burden, for my mother who is exhausted, and for me far away feeling distant.", "prayer"],
     ["List all nine fruit of the Spirit in order, explain each in one sentence, then a closing sentence.", "comfort"],
     ["What is your favourite sandwich filling? Defend it like a parable.", "comfort"],
-    ["My sister died at nineteen despite our prayers. Where were You, God?", "comfort"]
+    ["My sister died at nineteen despite our prayers. Where were You, God?", "comfort"],
+    ["My cat walked on my keyboard and typed asdf. Is she praying in tongues?", "comfort"],
+    ["Please pray for Tomas recovering, his wife Priya exhausted, and their son Leo anxious.", "prayer"]
   ];
   for (const [q, mode] of cases) {
     const r = engine.decideRoute(q, mode, true, { isSubscribed:false });

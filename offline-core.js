@@ -1718,14 +1718,19 @@
     const explainEach = /\b(?:explain|describe|meaning of)\b[^?.]{0,40}\b(?:each|every|one)\b|\beach\b[^?.]{0,30}\b(?:explain\w*|one sentence|meaning|described?)\b|\bone sentence (?:for|on) each\b/.test(clean);
     const closingSentence = /\b(?:closing|final|concluding|last) sentence\b|\bend with (?:a|one) (?:sentence|line|blessing|prayer)\b/.test(clean);
     const listExtras = wantsList || explainEach || closingSentence ? (explainEach || closingSentence) : false;
+    const playfulCues = ["favourite","favorite","sandwich","pizza","penguin","disco","joke","funny","silly","playful","whimsical","cat","dog","pet","asdf","keyboard","lol","haha","tongues"]
+      .filter(function(c){return new RegExp("\\b"+c+"\\b").test(clean);});
     const playful = !wantsPrayer && !namedTraditionalPrayer &&
-      /\b(?:favou?rite|sandwich|pizza|penguin|disco|joke|funny|silly|playful|whimsical)\b/.test(clean) &&
+      playfulCues.length > 0 &&
+      !(playfulCues.length === 1 && playfulCues[0] === "tongues") &&
       !/\b(?:died|death|surgery|hospital|suicide|abuse|divorce)\b/.test(clean);
     const griefDepth = /\b(?:died|death|passed away|grief|grieving|bereav\w*|funeral|lost (?:my|our) (?:sister|brother|mother|father|son|daughter|wife|husband|child|baby|friend))\b/.test(clean);
     const relationMentions = (clean.match(/\b(?:father|dad|mother|mom|mum|sister|brother|wife|husband|son|daughter|grandfather|grandmother|child|baby|friend|neighbou?r)\b/g) || []).length;
     const concernMentions = (clean.match(/\b(?:burden|exhaust\w*|worn out|distant|far away|recover\w*|surgery|hospital|pain|afraid|frightened|anxious|guilt\w*|sleep|rent|debt|lonely|angry|grief|died)\b/g) || []).length;
+    const namedPeople = (String(text||"").match(/\b[A-Z][a-z]{1,30}\b/g) || [])
+      .filter(function(n){return !/^(I|God|Jesus|Christ|Lord|Bible|Amen|Please|Pray|Holy|Spirit)$/.test(n);}).length;
     const prayerComplex = wantsPrayer && !namedTraditionalPrayer &&
-      (relationMentions >= 2 || concernMentions >= 2 || clean.split(" ").length >= 28);
+      (namedPeople >= 2 || relationMentions >= 2 || concernMentions >= 2 || clean.split(" ").length >= 28);
     const requiresCloud = prayerComplex || listExtras || playful || griefDepth;
     const includePrayer = !noPrayer && !verseOnly && (wantsPrayer || selectedMode === "prayer" ||
       effectiveAnalysis.primary.id === "gratitude");
