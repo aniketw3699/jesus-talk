@@ -411,5 +411,29 @@ console.log("grammar: plural detail subjects OK");
   console.log("ai-first routing/St Michael OK");
 }
 
+
+// Deterministic complete Bible book sets (local, never generic)
+{
+  const countItems = (t)=>(t.match(/^\d+\./gm)||[]).length;
+  const nt = engine.buildExperience("List all 27 New Testament books", "comfort");
+  assert.strictEqual(nt.route, "local-complete-set");
+  assert.strictEqual(countItems(nt.reply), 27, nt.reply);
+  assert.match(nt.reply, /1\. Matthew/); assert.match(nt.reply, /27\. Revelation/);
+  const ot = engine.buildExperience("Name the books of the Old Testament", "comfort");
+  assert.strictEqual(countItems(ot.reply), 39, ot.reply);
+  assert.match(ot.reply, /1\. Genesis/); assert.match(ot.reply, /39\. Malachi/);
+  const all = engine.buildExperience("List all 66 books of the Bible", "comfort");
+  assert.strictEqual(countItems(all.reply), 66, all.reply);
+  assert.match(all.reply, /40\. Matthew/); assert.match(all.reply, /66\. Revelation/);
+  for (const [q,n] of [["List the four Gospels",4],["Teach me the Ten Commandments",10],
+      ["List the tribes of Israel",12],["What is the fruit of the Spirit?",9],
+      ["List the books of Moses",5],["List the twelve apostles",12]]) {
+    const r = engine.buildExperience(q, "comfort");
+    assert.strictEqual(countItems(r.reply), n, q+": "+r.reply);
+    assert.strictEqual(engine.decideRoute(q, "comfort", true, {}).route, "local", q+" stays local");
+  }
+  console.log("complete book/set routing OK");
+}
+
 console.log("\nSample reply (" + wordCount(texts[1]) + " words):\n---\n" + texts[1] + "\n---");
 console.log("ALL TESTS PASSED");

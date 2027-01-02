@@ -2007,10 +2007,22 @@
   }
 
 
+  const OT_BOOK_NAMES=["Genesis","Exodus","Leviticus","Numbers","Deuteronomy","Joshua","Judges","Ruth","1 Samuel","2 Samuel","1 Kings","2 Kings","1 Chronicles","2 Chronicles","Ezra","Nehemiah","Esther","Job","Psalms","Proverbs","Ecclesiastes","Song of Solomon","Isaiah","Jeremiah","Lamentations","Ezekiel","Daniel","Hosea","Joel","Amos","Obadiah","Jonah","Micah","Nahum","Habakkuk","Zephaniah","Haggai","Zechariah","Malachi"];
+  const NT_BOOK_NAMES=["Matthew","Mark","Luke","John","Acts","Romans","1 Corinthians","2 Corinthians","Galatians","Ephesians","Philippians","Colossians","1 Thessalonians","2 Thessalonians","1 Timothy","2 Timothy","Titus","Philemon","Hebrews","James","1 Peter","2 Peter","1 John","2 John","3 John","Jude","Revelation"];
+  function numberedBooks(intro, books) {
+    return intro + "\n" + books.map(function(b,i){return (i+1)+". "+b;}).join("\n") + ".";
+  }
   const LOCAL_SETS=[
+    [/books of the new testament|new testament books|\b27 books\b|twenty-seven books/, numberedBooks("The 27 books of the New Testament, in order:", NT_BOOK_NAMES)],
+    [/books of the old testament|old testament books|\b39 books\b|thirty-nine books/, numberedBooks("The 39 books of the Old Testament, in order:", OT_BOOK_NAMES)],
+    [/books of moses|pentateuch|torah/, "The five books of Moses (the Pentateuch/Torah):\n1. Genesis\n2. Exodus\n3. Leviticus\n4. Numbers\n5. Deuteronomy."],
+    [/books of the bible|books in the bible|bible books|\b66 books\b|sixty-six books|all the books/, numberedBooks("The 66 books of the Bible (39 Old Testament + 27 New Testament), in order:", OT_BOOK_NAMES.concat(NT_BOOK_NAMES))],
+    [/\bgospels\b/, "The four Gospels:\n1. Matthew\n2. Mark\n3. Luke\n4. John."],
+    [/ten commandments|\bcommandments\b/, "The Ten Commandments (Exodus 20:1-17; Deuteronomy 5:6-21):\n1. You shall have no other gods before God.\n2. You shall not make or worship an idol.\n3. You shall not misuse the name of the LORD your God.\n4. Remember the Sabbath day and keep it holy.\n5. Honour your father and mother.\n6. You shall not murder.\n7. You shall not commit adultery.\n8. You shall not steal.\n9. You shall not give false testimony against your neighbour.\n10. You shall not covet what belongs to your neighbour."],
+    [/tribes of israel|\btribes\b/, "The twelve tribes of Israel, named from Jacob's sons (Genesis 49; Numbers 1):\n1. Reuben\n2. Simeon\n3. Levi\n4. Judah\n5. Dan\n6. Naphtali\n7. Gad\n8. Asher\n9. Issachar\n10. Zebulun\n11. Joseph (often counted through Ephraim and Manasseh in land lists, with Levi set apart)\n12. Benjamin."],
+    [/fruit of the spirit|fruits of the spirit/, "The fruit of the Spirit (Galatians 5:22-23):\n1. Love\n2. Joy\n3. Peace\n4. Patience\n5. Kindness\n6. Goodness\n7. Faithfulness\n8. Gentleness\n9. Self-control."],
     [/apostles|disciples/, "The twelve apostles Jesus chose (Matthew 10:2-4; Luke 6:13-16):\n1. Simon Peter\n2. Andrew\n3. James son of Zebedee\n4. John\n5. Philip\n6. Bartholomew\n7. Thomas\n8. Matthew\n9. James son of Alphaeus\n10. Thaddaeus (Judas son of James)\n11. Simon the Zealot\n12. Judas Iscariot, later replaced by Matthias (Acts 1:26)."],
     [/plagues/, "The ten plagues on Egypt (Exodus 7-12):\n1. Water turned to blood\n2. Frogs\n3. Gnats/lice\n4. Flies\n5. Livestock disease\n6. Boils\n7. Hail\n8. Locusts\n9. Darkness\n10. Death of the firstborn, after which Pharaoh let Israel go."],
-    [/books of moses|pentateuch|torah/, "The five books of Moses (the Pentateuch/Torah):\n1. Genesis\n2. Exodus\n3. Leviticus\n4. Numbers\n5. Deuteronomy."],
     [/armou?r of god/, "The armour of God (Ephesians 6:13-17):\n1. Belt of truth\n2. Breastplate of righteousness\n3. Shoes of the gospel of peace\n4. Shield of faith\n5. Helmet of salvation\n6. Sword of the Spirit, which is the word of God. Prayer follows in verse 18."],
     [/gifts of the spirit|spiritual gifts/, "Gifts of the Spirit listed in 1 Corinthians 12:8-10:\n1. Wisdom\n2. Knowledge\n3. Faith\n4. Healing\n5. Miracles\n6. Prophecy\n7. Discernment of spirits\n8. Tongues\n9. Interpretation of tongues. Other lists appear in Romans 12 and Ephesians 4."],
     [/beatitudes/, "The Beatitudes (Matthew 5:3-10):\n1. Poor in spirit — theirs is the kingdom of heaven\n2. Those who mourn — they will be comforted\n3. The meek — they will inherit the earth\n4. Those who hunger and thirst for righteousness — they will be filled\n5. The merciful — they will obtain mercy\n6. The pure in heart — they will see God\n7. The peacemakers — they will be called children of God\n8. Those persecuted for righteousness — theirs is the kingdom of heaven."],
