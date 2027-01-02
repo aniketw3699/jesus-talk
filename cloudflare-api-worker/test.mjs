@@ -464,6 +464,46 @@ assert.equal(notFound.status, 404);
   __test.resetProviderGuardrailsForTest();
 }
 
+
+// --- Bible book sets + multi-concern personal guidance ---
+{
+  for (const [q,count] of [["List all 27 New Testament books",27],
+      ["Name the books of the Old Testament",39],
+      ["List all 66 books of the Bible",66],
+      ["List the twenty-seven books of the New Testament",27]]) {
+    const plan = __test.planResponse(q, "conversation");
+    assert.equal(plan.knownCount, count, q);
+    assert.equal(plan.requestedCount, count, q);
+    assert.equal(plan.countVerified, true, q);
+    assert.equal(plan.wantsCompleteSet, true, q);
+  }
+  const ntPlan = __test.planResponse("List all 27 New Testament books", "conversation");
+  const ntList = "The 27 books of the New Testament, in order:\n" +
+    Array.from({length:27},(_,i)=>`${i+1}. Book${i+1}`).join("\n") + ".";
+  assert.deepEqual(__test.incompleteReasons(ntList, ntPlan, ""), [],
+    "one-word book names are complete list items, not fragments");
+  assert(__test.incompleteReasons("God made us in His image (Genesis 1:27) and loves us dearly today.", ntPlan, "")
+    .some((r)=>/exactly 27/.test(r)), "generic no-list answer must fail list validation");
+  const kings = __test.planResponse("List every king of Israel and Judah, complete list", "conversation");
+  assert.equal(kings.wantsCompleteSet, true);
+  assert.equal(kings.countVerified, false, "kings count unverified: scope honestly, never claim exhaustive");
+
+  const msg = "My bakery sales fell because of roadworks, rent is due, I cannot sleep, and I feel guilty praying about money. What should I do this week?";
+  const plan = __test.planResponse(msg, "comfort");
+  const labels = plan.concerns.map((c)=>c.label).join(",");
+  for (const need of ["guilt","money","work","sleep"]) assert.match(labels, new RegExp(need));
+  assert.equal(plan.needsConcreteStep, true);
+  const missing = __test.validateReplyQuality(msg,
+    "God is near to you in this hard season and He hears every prayer you bring to Him with a sincere and trusting heart. Rest in His peace and remember that He has not forgotten you or your family in this difficult time of waiting and uncertainty.",
+    plan, null);
+  assert(missing.some((r)=>/guilt/.test(r)), "missing guilt concern must be flagged: "+missing.join(" | "));
+  assert(missing.some((r)=>/concrete next step/.test(r)), "missing concrete step must be flagged");
+  const good = __test.validateReplyQuality(msg,
+    "Praying about money is not selfish, so let that guilt go: God invites honest prayer about daily needs. Your bakery sales and the roadworks are a real pressure, and rent due adds fear, so this week write down every expense, call your landlord before the due date to ask for a short extension, and put a simple sign where customers can still reach you. For sleep, read Psalm 4 slowly tonight and leave the list with God instead of rehearsing it in bed.",
+    plan, null);
+  assert.deepEqual(good, [], "multi-concern answer addressing all + steps must pass: "+good.join(" | "));
+}
+
 console.log("PASS: Cloudflare API Worker unit/contract tests.");
 
 // Guest Ask Deeper must survive a misconfigured Firestore service account.
@@ -908,5 +948,6 @@ function mockKv() {
     __test.resetProviderGuardrailsForTest();
   }
 }
+
 
 console.log("PASS: completeness, entitlement lifecycle, voice caps and chat guard tests.");
