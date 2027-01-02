@@ -3342,6 +3342,13 @@
     }
 
     async function answerWithDeviceKnowledge(text, recipient = '') {
+      /* Priority dispatch (medical/decision/plan/prayer/list/theology/
+         playful/personal) beats device-knowledge templates. */
+      const dispatchEngine = window.OneIntoOneOffline;
+      if (dispatchEngine && typeof dispatchEngine.priorityDispatchKind === 'function' &&
+          dispatchEngine.priorityDispatchKind(text, 'comfort', { history: activeConversationHistory })) {
+        return false;
+      }
       const knowledge = window.ONEINTOONE_LOCAL_KNOWLEDGE;
       if (!knowledge || typeof knowledge.answer !== 'function') return false;
       try {
@@ -3564,7 +3571,13 @@
     async function answerWithPrivateLocalMode(text, recipient = '', reason = 'offline', turnMode = 'comfort') {
       const engine = window.OneIntoOneOffline;
       let experience = null;
-      if (engine && typeof engine.buildExperience === 'function') {
+      /* Every local answer passes the priority dispatch first
+         (safety/medical > decision > plan > prayer/list/theology >
+         playful format > personal), whatever the route/reason. */
+      if (engine && typeof engine.buildLocalDispatch === 'function') {
+        experience = engine.buildLocalDispatch(text, turnMode, { history: activeConversationHistory });
+      }
+      if (!experience && engine && typeof engine.buildExperience === 'function') {
         experience = engine.buildExperience(text, turnMode, { history: activeConversationHistory });
       }
       let reply = experience && experience.reply
@@ -3604,6 +3617,10 @@
       if (engine && typeof engine.buildQualityFallback === 'function') {
         const fb = engine.buildQualityFallback(text, turnMode, { history: activeConversationHistory });
         reply = fb && fb.reply ? fb.reply : "";
+      }
+      if (!reply && engine && typeof engine.buildLocalDispatch === 'function') {
+        const dispatched = engine.buildLocalDispatch(text, turnMode, { history: activeConversationHistory });
+        reply = dispatched && dispatched.reply ? dispatched.reply : "";
       }
       if (!reply && engine && typeof engine.buildExperience === 'function') {
         reply = engine.buildExperience(text, turnMode, { history: activeConversationHistory }).reply;

@@ -2201,7 +2201,10 @@
       [/painful knee|knee pain|hurts? (?:my )?knee|ankle pain|back pain|injured|injury/, "Pain is information from the body God gave you, not a test of toughness to ignore. Rest the painful part, avoid loading it, and get professional medical or physiotherapy advice before returning to hard exercise."],
       [/inbox|emails? piling|unread emails?/, "An overflowing inbox feels like a hundred small accusations; triage only what is urgent today, archive or defer the rest, and do not let other people's priorities set the whole morning."],
       [/forgotten verse|memory verse|verse i (?:keep )?forget|memoris|memoriz/, "A forgotten verse is relearned by small repetition, not shame: read it aloud, cover a phrase at a time, recall it, then write it from memory and check."],
-      [/filter coffee|masala chai/, "A small daily pleasure like coffee or chai can be received with gratitude, not guilt."]
+      [/filter coffee|masala chai/, "A small daily pleasure like coffee or chai can be received with gratitude, not guilt."],
+      [/dog.*bark|barking.*(?:3am|3 am|night)|neighbou?r.*dog/, "A neighbour's dog barking at 3am steals sleep and patience at once; that exhaustion is real. Pray for rest tonight, and tomorrow take one kind, concrete step: a friendly note or knock at a reasonable hour saying the barking is waking you and asking if the dog can be kept inside at night. Kind and clear beats silently fuming (Proverbs 15:1; Romans 12:18)."],
+      [/(?:dog|cat|pet).*(?:bark|cry|cries|howl|noise)|neighbou?r.*(?:dog|cat|noise)/, "Being woken in the night by a neighbour's animal steals sleep and patience; pray for rest, then take one kind, concrete step tomorrow at a reasonable hour: a friendly note or knock explaining it is waking you and asking if the animal can be kept inside at night. Kind and clear beats silently fuming (Proverbs 15:1; Romans 12:18)."],
+      [/snooz.*alarm|prayer alarm|alarm.*snooz/, "Snoozing the prayer alarm does not make you a bad Christian; it makes you a tired human whose intention was real. Grace first, then a tiny plan that tired-you can actually keep."]
     ];
     let lines = [];
     defs.forEach(function(d){ if (d[0].test(clean) && !lines.includes(d[1])) lines.push(d[1]); });
@@ -2406,8 +2409,22 @@
       /\bdecide between\b|\bhelp me decide\b/.test(clean) ||
       /\bcoin flip\b|\bflip a coin\b|\bheads or tails\b/.test(clean) ||
       /\btext (?:my )?ex\b[^?.]{0,60}\bor\b[^?.]{0,40}\bblock\b/.test(clean) ||
-      /\b(?:take|accept) (?:the|a|this) [^?.]{0,60}\bjob\b[^?.]{0,80}\bor\b/.test(clean);
+      /\b(?:take|accept) (?:the|a|this) [^?.]{0,60}\bjob\b[^?.]{0,80}\bor\b/.test(clean) ||
+      /\bpros and cons\b|\badvantages and disadvantages\b/.test(clean);
     if (!decisionCue) return null;
+    if (/pros and cons|advantages and disadvantages/.test(clean)) {
+      if (/night[- ]shift/.test(clean)) {
+        return "Pros and cons of a night-shift job, honestly:\n" +
+          "Pros: often higher pay or shift allowance, quieter commute, daytime free for appointments or family needs, and sometimes a clearer team role at night.\n" +
+          "Cons: sleep turned upside down, health and mood strain, missing evenings and Sundays with family and church, eating and exercise routines slipping, and safety driving home tired.\n" +
+          "Criterion: can you protect real sleep, one shared family rhythm, and worship/rest each week, not just earn more? Recommendation: only accept with a written trial and review date, blackout sleep hours protected like work hours, and a plan for Sundays and family time. If those cannot be protected, the pay is buying exhaustion. God gives rest as gift, not laziness (Exodus 20:8-10; Matthew 11:28).";
+      }
+      const subj = (clean.match(/(?:pros and cons of|advantages and disadvantages of)\s+(?:taking\s+|doing\s+|buying\s+)?([^?.]{3,60})/)||[])[1] || "this choice";
+      return "Pros and cons of " + subj.trim() + ", honestly:\n" +
+        "Pros: name the real goods it could bring — provision, growth, freedom, service, or joy — without exaggerating them.\n" +
+        "Cons: name the real costs — time, health, family rhythm, money, conscience, and what it would displace.\n" +
+        "Criterion: which side still looks wise after prayer, sleep, and one trusted person's questions? Recommendation: choose the option you can explain honestly before God, protect rest and family, and review on a set date rather than drifting. Pray for wisdom (James 1:5).";
+    }
     const noMoveOn = /don'?t (?:say|tell me to) move on|no ['\"]?move on|not .*move on/.test(clean);
     if (/coin flip|flip a coin|heads or tails/.test(clean) && /\bex\b|block/.test(clean)) {
       return "Ha — the coin is confident, but the coin does not know your history, so do not let it decide this one. Here is the wiser test: will texting your ex bring peace and honesty, or reopen the same wound tonight? My recommendation: do not text tonight. If contact keeps pulling you back or hurting you, block or mute as a boundary, not as revenge, and tell a trusted friend what you have decided. Wait at least 24 hours before reversing it. Guard your heart (Proverbs 4:23); a funny coin flip is fine for pizza toppings, not for your peace.";
@@ -2434,7 +2451,13 @@
     const b = m ? strip(m[2]) : "the other path";
     return "You are weighing \"" + a + "\" against \"" + b + "\". Use this criterion: which is more loving, more honest, and more reversible if it proves wrong? Weigh cost to others, peace of conscience, and whether you can undo it. On that criterion, my gentle recommendation is to start with the smaller, reversible step first — " + a + " — and set a date to review before committing to " + b + ". " +
       (noMoveOn ? "I will not dismiss this with 'move on'; take it at the pace love and honesty allow. " : "") +
-      "Pray for wisdom (James 1:5), tell one trusted person your reasoning, and let peace, not panic, set the timing.";
+      "Pray for wisdom (James 1:5), tell one trusted person your reasoning, and let peace, not panic, set the timing. " +
+      ["Write the criterion down so fear cannot quietly move it later.",
+       "Sleep on it once if the deadline allows; tired minds make permanent choices.",
+       "Ask what love requires here, not only what relief promises.",
+       "If both paths have good in them, choose the one that protects people and rest.",
+       "Review on the date you set, with evidence, not only emotion.",
+       "Let Scripture, conscience and trusted counsel agree before you rush."][Math.abs(stableHash(raw)) % 6];
   }
 
   const FALLBACK_NUMBERS={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12};
@@ -2553,8 +2576,19 @@
       :"Give me wisdom, courage and peace for what is in front of me. ";
     const who=people&&people.length?(" I lift "+people.join(", ")+" to You by name, each in their own need. "):" ";
     const short=/short|whisper|brief|one line/.test(clean);
-    if(short) return "Whisper this slowly:\n\nLord Jesus, be with me "+occasion+". "+body.trim()+" I trust You with the outcome. Amen.";
-    return "Lord Jesus, be with me "+occasion+". "+body+who+"Remind me I am loved before I perform, held before I know the outcome, and never alone. Give me a clear mind, a gentle heart, and grace for whatever comes. In Your name, Amen.";
+    if(short) return "Whisper this slowly:\n\nPrayer: Lord Jesus, be with me "+occasion+". "+body.trim()+" I trust You with the outcome. Amen.";
+    const closings = [
+      "Remind me I am loved before I perform, held before I know the outcome, and never alone.",
+      "Let Your peace guard my heart while I wait and while I act.",
+      "Teach me to trust Your nearness more than my feelings in this moment.",
+      "Give me strength for today and rest for tonight, in Your mercy.",
+      "Hold what I cannot carry, and show me the next faithful step.",
+      "Let gratitude and honesty live together in me as I pray.",
+      "Be my refuge when fear is loud and my wisdom when choices are hard.",
+      "Renew my hope morning by morning, as Your mercies never fail."
+    ];
+    const closing = closings[Math.abs(stableHash(raw)) % closings.length];
+    return "Prayer: Lord Jesus, be with me "+occasion+". "+body+who+closing+" Give me a clear mind, a gentle heart, and grace for whatever comes. In Your name, Amen.";
   }
   function fallbackTheology(raw,clean){
     if(/pray/.test(clean)&&/(outside time|already knows|knows everything|omniscien|change (anything|god|his mind)|why pray)/.test(clean))
@@ -2584,9 +2618,9 @@
 
 
   function fallbackMedical(raw, clean) {
-    const emergency = /chest pain|can't breathe|cannot breathe|difficulty breathing|face drooping|slurred speech|severe bleeding|suicid|kill myself|end my life/.test(clean);
+    const emergency = /chest (?:pain|tight|tightness|pressure|hurts)|chest is (?:tight|hurting|painful)|tight chest|breathing hurts|hurts to breathe|hardly breathe|struggling to breathe|short(?:ness)? of breath|can't breathe|cannot breathe|difficulty breathing|face drooping|slurred speech|severe bleeding|suicid|kill myself|end my life/.test(clean);
     if (emergency) {
-      return "This needs urgent help now, not a chat answer. If there is chest pain, trouble breathing, stroke signs, severe bleeding, or you may act on thoughts of harming yourself, call your local emergency number now or go to the nearest emergency department, and tell a trusted person nearby. God is near (Psalm 34:18), and receiving urgent human help is a faithful next step.";
+      return "This needs urgent help now, not a joke or a chat answer. Chest tightness or pain, or breathing that hurts, must be treated as an emergency until professionals say otherwise: call your local emergency number now or go to the nearest emergency department, do not drive yourself, sit down, and tell a trusted person nearby. The same applies to stroke signs, severe bleeding, or thoughts of harming yourself. God is near (Psalm 34:18), and receiving urgent human help is a faithful next step. We can pray while help is coming, not instead of calling it.";
     }
     const pain = /painful|pain|hurts|aching|swollen|swelling|injured|injury|sprain|strain|torn|fracture|broken/.test(clean);
     const bodyPart = (clean.match(/\b(knee|ankle|back|shoulder|hip|foot|feet|wrist|elbow|neck|hamstring|calf|shin|achilles)\b/)||[])[1];
@@ -2595,6 +2629,19 @@
     const procedureRisk = /(biopsy|surgery|operation|procedure)/.test(clean) && /(eat|food|snack|drink|fast)/.test(clean);
     if (procedureRisk) {
       return "Follow the clinic's fasting and preparation instructions exactly for the biopsy, surgery or procedure; do not add a snack or drink that could conflict with them. If you are unsure, phone the clinic and ask. Rest, let someone accompany you if possible, and pray honestly about the fear (Psalm 41:3).";
+    }
+    if (/\b(dizzy|dizziness|faint|fainting|light[- ]?headed|shaky|shaking|unsteady)\b/.test(clean)) {
+      const fasting = /fast|fasting|haven't eaten|not eaten|no food/.test(clean);
+      return "Do not drive while dizzy, faint or shaky. Sit or lie down now somewhere safe, tell someone nearby, and do not get up quickly." +
+        (fasting ? " After fasting, if you can safely swallow, take water and something with sugar/food as your fast and health allow, and end the fast if symptoms continue; God is not honoured by collapsing (Matthew 11:28)." : "") +
+        " If dizziness is severe, repeated, or comes with chest pain, breathing trouble, weakness, slurred speech, fainting or vomiting, seek urgent medical help now. Rest first, drive only when fully steady and safe, and pray honestly for strength (Psalm 41:3).";
+    }
+    const swollenPart = (clean.match(/\b(knee|ankle|foot|wrist|elbow|shoulder|hip|leg|arm|joint)\b/)||[])[1];
+    const prayVsDoctor = /pray only|only pray|pray or|or (?:see a |go to (?:a |the )?)?doctor|doctor or pray|get it checked|see a doctor/.test(clean);
+    if ((/swollen|swelling/.test(clean) && swollenPart) || (prayVsDoctor && (pain || /swollen|fever|infection|bleeding|numb/.test(clean)))) {
+      const part = swollenPart || "affected part";
+      const days = (clean.match(/\b(\d+)\s*days?\b/)||[])[1];
+      return "Pray and see a doctor — prayer and medical care are not rivals, and 'pray only' is not the faithful option for a swollen " + part + (days ? " that has lasted " + days + " days" : "") + ". Book medical care promptly today, rest and protect the " + part + ", avoid loading or twisting it, and note fever, redness, warmth, inability to bear weight or move it, numbness, or worsening pain — those need urgent care. Pray while you act: Lord, guide the clinician, calm fear, and heal in Your mercy (Psalm 41:3). Amen.";
     }
     if (!pain || !activity) return null; /* aching feet after a shift is personal/prayer, not medical dispatch */
     const part = bodyPart || "body";
@@ -2605,12 +2652,12 @@
       " Rest it, avoid loading or twisting it, and get professional medical or physiotherapy advice promptly, especially if there is swelling, locking, giving way, inability to bear weight, fever, numbness, or pain that is worsening or not settling. Gentle movement only if a clinician or physiotherapist advises it. Caring for your body is stewardship, not weak faith (1 Corinthians 6:19-20); waiting on the LORD includes receiving limits honestly (Isaiah 40:31).";
   }
   function fallbackPlayfulFormat(raw, clean) {
-    const form = /haiku/.test(clean) ? "haiku" : /limerick/.test(clean) ? "limerick"
-      : /rhyme|rhyming/.test(clean) ? "rhyme" : /poem|poetry/.test(clean) ? "poem"
-      : /song|sing/.test(clean) ? "song" : null;
+    const form = /\brap\b|\brapping\b/.test(clean) ? "rap" : /\bhaiku\b/.test(clean) ? "haiku" : /\blimerick\b/.test(clean) ? "limerick"
+      : /\brhyme\b|\brhyming\b/.test(clean) ? "rhyme" : /\bpoem\b|\bpoetry\b/.test(clean) ? "poem"
+      : /\bsong\b|\bsing\b/.test(clean) ? "song" : null;
     if (!form) return null;
     let n = fallbackExactCount(clean, "lines?|verses?|stanzas?");
-    if (!n) n = form === "haiku" ? 3 : form === "limerick" ? 5 : 4;
+    if (!n) n = form === "haiku" ? 3 : form === "limerick" ? 5 : form === "rap" ? 8 : 4;
     let topic, lines, point;
     if (/lost sheep|sheep/.test(clean)) {
       topic = "the lost sheep";
@@ -2694,6 +2741,13 @@
   function fallbackDetailedPlan(raw, clean) {
     const wantsPlan = /\b(plan|routine|schedule|structure)\b/.test(clean);
     if (!wantsPlan) return null;
+    if (/snooz.*alarm|prayer alarm/.test(clean)) {
+      return "Ha — the snooze button has won another round; you are loved before you are disciplined, so no shame spiral. Here is a tiny plan tired-you can keep:\n" +
+        "1. Tonight: put the phone/alarm across the room and lay out Bible and water beside the chair.\n" +
+        "2. When it rings: feet on floor, splash water, sit in the chair before deciding anything.\n" +
+        "3. Pray only two honest minutes: thank God for one mercy, name one need, sit quietly. Two real minutes beat a guilty zero.\n" +
+        "4. If you snooze again, pray one sentence in bed and try again tomorrow; grace, not punishment (Lamentations 3:22-23).";
+    }
     const scrolling = /scroll|phone/.test(clean) && /tonight|night|2am|2 am|late|bed/.test(clean);
     if (scrolling) {
       const late = (clean.match(/(?:till|until|to)\s+(\d{1,2}(?::\d{2})?\s*(?:am|pm)?)/)||[])[1];
@@ -2752,6 +2806,57 @@
     return "Here is a realistic " + totalMin + "-minute plan for " + when + ", built around exactly what you named:\n" + lines.join("\n");
   }
 
+  /* Single priority dispatch for EVERY local/guest answer, whatever
+     route produced it (local route, offline, declined Ask Deeper,
+     cloud busy/quota, device knowledge). Order is fixed:
+     safety/medical > decision > plan > prayer/list/theology >
+     playful format/scene > personal specifics. Returns null only
+     when no priority intent is present, so ordinary personal chat
+     can still use the varied normal experience. */
+  function priorityDispatchKind(text, mode, options) {
+    const raw = String(text || "").trim();
+    const clean = normalize(raw);
+    if (!clean) return null;
+    if (fallbackMedical(raw, clean)) return "medical";
+    if (fallbackDecision(raw, clean, options || {})) return "decision";
+    if (fallbackDetailedPlan(raw, clean) || fallbackTimeBoxedPlan(raw, clean)) return "plan";
+    const listIntent = /\b(list|give me|name|show me)\b[^?.]{0,40}\b(ways|steps|prayers|verses|reasons|things|practices)\b/.test(clean) ||
+      /\b(five|seven|ten|\d+)\s+(ways|steps|prayers|verses|reasons)\b/.test(clean);
+    if (listIntent) return "list";
+    if (fallbackTheology(raw, clean)) return "theology";
+    const quoted = Array.from(raw.matchAll(/[\u201c\"']([A-Za-z][A-Za-z -]{2,50})[\u201d\"']/g))
+      .map(function(m){return m[1].toLowerCase().trim();});
+    if (Object.keys(FALLBACK_GLOSSARY).some(function(k){ return clean.includes(k) || quoted.includes(k); })) return "theology";
+    const prayerIntent = /\b(give me|write|say|whisper|short|please)\b[^?.]{0,50}\bprayer\b/.test(clean) ||
+      /\bpray for (?:me|us|my|him|her|them)\b/.test(clean) || /\bprayer please\b/.test(clean) ||
+      /^\s*(pray for|please pray)\b/.test(clean);
+    /* Explicit prayer dispatch only when specific (named people,
+       occasion, write/short prayer, named specifics). Generic
+       "pray for me, I am anxious" keeps the varied normal experience
+       locally; cloud-busy quality fallback still answers it. */
+    if (prayerIntent && (/\b(write|give me|whisper|short|brief)\b[^?.]{0,40}\bprayer\b/.test(clean) ||
+        /\bpray for (?!me\b|us\b)/.test(clean) || fallbackPeople(raw).length ||
+        /barking|cat cries|neighbou?r.*(?:dog|cat)|snooz|biopsy|surgery|hospital|driving test|exam|interview|died|grief|widowed|night[- ]shift|invisible|patient died/.test(clean))) return "prayer";
+    const serious = /\b(biopsy|cancer|died|death|grief|surgery|hospital|funeral|patient died|chest|breathing|swollen|dizzy|faint)\b/.test(clean);
+    if (!serious && fallbackPlayfulFormat(raw, clean)) return "playful-format";
+    if (!serious && !/\b(pray|prayer)\b/.test(clean) && fallbackPlayfulScene(raw, clean)) return "playful-scene";
+    if (!serious && !/\b(pray|prayer)\b/.test(clean) && !/barking|neighbou?r/.test(clean) &&
+        /\b(cricket|cat|dog|pet|asdf|keyboard|sandwich|pizza|penguin|disco|socks|joke|funny|silly|playful|favourite|favorite|coffee|chai|group chat|disciples|rap|sheep)\b/.test(clean)) return "playful";
+    /* Personal specifics: concrete named situations the generic
+       normal experience kept missing (dog barking, snoozed alarm,
+       snapped-at relation, shame/hiding, empty chair, etc.). */
+    if (/barking|neighbou?r.*(?:dog|cat)|snooz.*alarm|prayer alarm|snapp(?:ed|ing) at|disgusting|hiding from god|empty chair|two cups|chair by the window|binge[- ]?scroll|scrolling (?:till|until)|inbox|forgotten verse|elderly (?:dad|father)|repeats the same stories|night[- ]shift nurse|widowed mother|invisible at church|patient died/.test(clean)) return "personal";
+    return null;
+  }
+  function buildLocalDispatch(text, mode, options) {
+    const kind = priorityDispatchKind(text, mode, options);
+    if (!kind) return null;
+    const result = buildQualityFallback(text, mode, options);
+    result.route = "local-dispatch-" + kind;
+    result.analysis = Object.assign({}, result.analysis, { dispatch:kind, depth:"deep" });
+    return result;
+  }
+
   function buildQualityFallback(text, mode, options) {
     const raw = String(text || "").trim();
     const clean = normalize(raw);
@@ -2766,12 +2871,13 @@
     const uniquePeople = fallbackPeople(raw);
     const wantsPrayer = plan.wantsPrayer || /\b(pray|prayer)\b/.test(clean);
     const serious = plan.griefDepth || /\b(biopsy|cancer|died|death|grief|surgery|hospital|funeral|patient died)\b/.test(clean);
-    const playful = !serious && !wantsPrayer &&
-      /\b(cricket|cat|dog|pet|asdf|keyboard|sandwich|pizza|penguin|disco|socks|joke|funny|silly|playful|favourite|favorite|coffee|chai|group chat|disciples|rhyme|poem|song|haiku|limerick|sheep)\b/.test(clean);
+    const playful = !serious && !wantsPrayer && !/barking|neighbou?r/.test(clean) &&
+      /\b(cricket|cat|dog|pet|asdf|keyboard|sandwich|pizza|penguin|disco|socks|joke|funny|silly|playful|favourite|favorite|coffee|chai|group chat|disciples|rhyme|poem|song|rap|haiku|limerick|sheep)\b/.test(clean);
     const lines = [];
     const listIntent = /\b(list|give me|name|show me)\b[^?.]{0,40}\b(ways|steps|prayers|verses|reasons|things|practices)\b/.test(clean) ||
       /\b(five|seven|ten|\d+)\s+(ways|steps|prayers|verses|reasons)\b/.test(clean);
     const prayerIntent = /\b(give me|write|say|whisper|short|please)\b[^?.]{0,50}\bprayer\b/.test(clean) ||
+      /\bpray for (?:me|us|my|him|her|them)\b/.test(clean) || /\bprayer please\b/.test(clean) ||
       /^\s*(pray for|please pray)\b/.test(clean) || mode === "prayer";
     const theologyAnswer = fallbackTheology(raw, clean);
     const medicalAnswer = fallbackMedical(raw, clean);
@@ -2795,7 +2901,7 @@
       lines.push(theologyAnswer);
     } else if (prayerIntent && !glossaryHits.length) {
       const concernLines0 = fallbackConcernLines(clean, raw);
-      if (concernLines0.length && !/short|whisper|brief/.test(clean)) lines.push(concernLines0[0]);
+      if (concernLines0.length && !/short|whisper|brief/.test(clean)) lines.push(concernLines0.join(" "));
       lines.push(fallbackPrayer(raw, clean, uniquePeople));
     } else if (glossaryHits.length) {
       glossaryHits.forEach(function(k){ lines.push(FALLBACK_GLOSSARY[k]); });
@@ -2857,10 +2963,11 @@
       }
     }
     const reply = lines.join("\n\n");
+    const refs = Array.from(new Set(Array.from(reply.matchAll(/\b(?:Genesis|Exodus|Leviticus|Numbers|Deuteronomy|Joshua|Judges|Ruth|Samuel|Kings|Chronicles|Ezra|Nehemiah|Esther|Job|Psalms?|Proverbs|Ecclesiastes|Isaiah|Jeremiah|Lamentations|Ezekiel|Daniel|Hosea|Joel|Amos|Obadiah|Jonah|Micah|Nahum|Habakkuk|Zephaniah|Haggai|Zechariah|Malachi|Matthew|Mark|Luke|John|Acts|Romans|Corinthians|Galatians|Ephesians|Philippians|Colossians|Thessalonians|Timothy|Titus|Philemon|Hebrews|James|Peter|Jude|Revelation)\s+\d+(?::\d+(?:[-\u2013]\d+)?)?/g)).map(function(m){return m[0];})));
     return { route:"local-quality-fallback", reply:reply,
       analysis:{ topic:analyze(raw).primary.id, intent:plan.intent, confidence:0.8,
-        includeVerse:true, includePrayer:wantsPrayer, wordCount:wordCount(reply) },
-      scriptureRefs:[], journey:"", privacy:"local" };
+        includeVerse:refs.length>0, includePrayer:/Prayer:/.test(reply), wordCount:wordCount(reply) },
+      scriptureRefs:refs, journey:"", privacy:"local" };
   }
   function buildExperience(text, mode, options) {
     const selectedMode = mode || "comfort";
@@ -2901,6 +3008,16 @@
         analysis:{ topic:analysis.primary.id, topicLabel:analysis.primary.label, intent:"verse_only",
           confidence:1, needs:[], includeIncident:false, includeVerse:true, includePrayer:false },
         scriptureRefs:[ref], journey:"", privacy:"local" };
+    }
+    /* Priority dispatch beats deep-module/person/QA/normal templates:
+       medical, decision, plan, prayer/list/theology, playful format
+       and named personal specifics must never collapse to generic. */
+    const dispatchKind = priorityDispatchKind(text, selectedMode, options);
+    /* Deep Bible modules are richer than fallback theology locally;
+       cloud-busy quality fallback still uses theology dispatch. */
+    if (dispatchKind && !(dispatchKind === "theology" && deepModule)) {
+      const dispatched = buildLocalDispatch(text, selectedMode, options);
+      if (dispatched) return dispatched;
     }
     const qaEarly = window.OneIntoOneBibleQA;
     if (qaEarly && deepModule && deepModule.id === "deep_suffering" &&
@@ -3087,6 +3204,11 @@
     if (plan.intent === "named_traditional_prayer" && plan.namedPrayerId) {
       return Object.assign({ route:"local", reason:"exact-named-prayer" }, base);
     }
+    /* Medical/safety dispatch is local and immediate, even when the
+       prompt also says joke/playful/pray: never cloud, never playful. */
+    if (priorityDispatchKind(text, selectedMode, opts) === "medical") {
+      return Object.assign({ route:"local", reason:"medical-safety-dispatch", dispatch:"medical" }, base);
+    }
     /* Multi-person prayer, list+explain/closing, playful and grief
        depth must go cloud: local templates omit people/concerns,
        explanations and lament. Never substitute them online. */
@@ -3197,6 +3319,8 @@
     buildExperience:buildExperience,
     buildResponse:function(text, mode, options) { return buildExperience(text, mode, options).reply; },
     buildQualityFallback:buildQualityFallback,
+    buildLocalDispatch:buildLocalDispatch,
+    priorityDispatchKind:priorityDispatchKind,
     planIntent:planIntent,
     decideRoute:decideRoute,
     shouldHandleLocally:shouldHandleLocally,

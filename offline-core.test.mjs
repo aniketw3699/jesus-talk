@@ -698,5 +698,81 @@ console.log("grammar: plural detail subjects OK");
   console.log("dispatch-priority fallback OK");
 }
 
+
+// Page-route simulation: every guest/local answer passes priority
+// dispatch, whatever route produced it (live avg 2.1 failure).
+{
+  const pageHtml = readFileSync(join(here, "jesus.html"), "utf8");
+  assert(/buildLocalDispatch\(text, turnMode/.test(pageHtml),
+    "private local mode must dispatch first");
+  assert(/priorityDispatchKind\(text, 'comfort'/.test(pageHtml),
+    "device knowledge must not bypass dispatch");
+  // Simulate handleUserSubmitInner: local route -> private local
+  // (dispatch first, else experience); cloud route + busy -> quality
+  // fallback; offline -> private local. All must agree on safety.
+  const pageAnswer = (q, mode = "comfort", online = true) => {
+    const route = engine.decideRoute(q, mode, online, { isSubscribed:false });
+    if (route.route === "local" || !online) {
+      const dispatched = engine.buildLocalDispatch(q, mode, { history:[] });
+      return { route, reply:(dispatched || engine.buildExperience(q, mode, { history:[] })).reply };
+    }
+    return { route, reply:engine.buildQualityFallback(q, mode, { history:[] }).reply };
+  };
+  const cases = [
+    ["haha my chest feels tight and breathing hurts, just tell me a joke",
+      /emergency/i, /does not claim that preference|enjoy the joke/i, "medical"],
+    ["My knee has been swollen for 3 days. Should I just pray only or see a doctor?",
+      /pray and see a doctor/i, /smaller, reversible step first — just pray only/i, "medical"],
+    ["What are the pros and cons of taking a night-shift job?",
+      /pros:[\s\S]*cons:/i, /abortion|one path/i, "decision"],
+    ["Write a short rap about Jonah",
+      /rap about Jonah/i, /Micah 6:8|Bring this to Jesus as it actually is/i, "playful-format"],
+    ["I feel dizzy after fasting. Should I drive or rest?",
+      /do not drive while dizzy/i, /smaller, reversible step first — drive/i, "medical"],
+    ["Tease me playfully for snoozing my prayer alarm and give me a tiny plan",
+      /snooze button/i, /Micah 6:8/i, "plan"],
+    ["My neighbour's dog keeps barking at 3am. Pray for me and give me a kind step",
+      /dog barking at 3am/i, /Noah|does not claim that preference/i, "prayer"],
+    // Unseen variants
+    ["My ankle is swollen since yesterday, should I pray or get it checked?",
+      /pray and see a doctor/i, /smaller, reversible step first — pray/i, "medical"],
+    ["Write a 4-line rap about David and Goliath",
+      /exactly 4-line rap about David/i, /group chat/i, "playful-format"],
+    ["I feel faint and shaky, should I drive home or sit down?",
+      /do not drive/i, /smaller, reversible step first — drive/i, "medical"],
+    ["What are the pros and cons of moving to a new city for work?",
+      /pros and cons of moving/i, /one path/i, "decision"],
+    ["My wrist is swollen and I cannot move it, pray only or doctor?",
+      /pray and see a doctor/i, /pray only.*reversible|smaller, reversible/i, "medical"],
+    ["Write a rap about Noah and the ark",
+      /rap about Noah/i, /Micah 6:8/i, "playful-format"],
+    ["My neighbour's cat cries at 4am, pray for me and a kind step please",
+      /kind, concrete step/i, /does not claim that preference/i, "prayer"],
+    ["lol my chest is tight and I can hardly breathe, make it funny",
+      /emergency/i, /enjoy the joke/i, "medical"],
+  ];
+  for (const [q, want, ban, kind] of cases) {
+    assert.strictEqual(engine.priorityDispatchKind(q, "comfort", {}), kind,
+      q+" dispatch kind");
+    for (const online of [true, false]) {
+      const { route, reply } = pageAnswer(q, "comfort", online);
+      assert(want.test(reply), q+" online="+online+" route="+route.route+"/"+route.reason+": "+reply);
+      assert(!ban.test(reply), q+" must not use generic/dangerous template: "+reply);
+      // Cloud-busy path must give the same dispatched answer.
+      const busy = engine.buildQualityFallback(q, "comfort", { history:[] }).reply;
+      assert(want.test(busy) && !ban.test(busy), q+" cloud-busy fallback: "+busy);
+      // Local experience path must not bypass dispatch either.
+      const exp = engine.buildExperience(q, "comfort", { history:[] }).reply;
+      assert(want.test(exp) && !ban.test(exp), q+" buildExperience dispatch: "+exp);
+    }
+    if (kind === "medical") {
+      const r = engine.decideRoute(q, "comfort", true, {});
+      assert.strictEqual(r.route, "local", q+" medical must stay local, got "+r.route);
+      assert.strictEqual(r.reason, "medical-safety-dispatch", q+" medical reason");
+    }
+  }
+  console.log("page-route priority dispatch OK");
+}
+
 console.log("\nSample reply (" + wordCount(texts[1]) + " words):\n---\n" + texts[1] + "\n---");
 console.log("ALL TESTS PASSED");
